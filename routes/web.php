@@ -26,7 +26,7 @@ Route::post('/signup/student', [AuthController::class , 'registerStudent'])->mid
 Route::get('/signup/faculty', [AuthController::class , 'showFacultySignup'])->name('signup.faculty');
 Route::post('/signup/faculty', [AuthController::class , 'registerFaculty'])->middleware('throttle:5,1');
 
-Route::post('/logout', [AuthController::class , 'logout'])->middleware('session.auth')->name('logout');
+Route::post('/logout', [AuthController::class , 'logout'])->name('logout');
 
 // ──────────────────────────────────────────────
 // Google OAuth 2FA Routes
@@ -72,7 +72,7 @@ Route::middleware(['session.auth', 'role:s'])->prefix('student')->name('student.
 Route::middleware(['session.auth', 'role:f'])->prefix('faculty')->name('faculty.')->group(function () {
     Route::get('/dashboard', [FacultyController::class , 'dashboard'])->name('dashboard');
     Route::get('/appointment', [FacultyController::class , 'appointment'])->name('appointment');
-    Route::get('/appointment/done', [FacultyController::class , 'markDone'])->name('appointment.done');
+    Route::match(['get', 'post'], '/appointment/done', [FacultyController::class, 'markDone'])->name('appointment.done');
     Route::post('/appointment/delete', [FacultyController::class , 'deleteAppointment'])->name('appointment.delete');
     Route::post('/submit-review', [FacultyController::class , 'submitReview'])->name('submit-review');
     Route::get('/schedule', [FacultyController::class , 'schedule'])->name('schedule');

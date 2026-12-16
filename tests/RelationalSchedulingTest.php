@@ -1,0 +1,68 @@
+<?php
+
+namespace Tests;
+
+use App\Models\Student\Student;
+use App\Services\Scheduling;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Symfony\Component\HttpKernel\Exception\HttpException;
+
+// Run explicitly after migrating an empty runner-local database. Never use RefreshDatabase here.
+class RelationalSchedulingTest extends TestCase
+{
+    public function test_schedule_lifecycle_on_a_disposable_server(): void
+    {
+        $driver = getenv('CONSULTEASE_TEST_ENGINE');
+        if (!in_array($driver, ['mysql', 'pgsql'], true)) {
+            $this->markTestSkipped('Select a disposable local database engine explicitly.');
+        }
+        $host = getenv('DB_HOST');
+        $this->assertContains($host, ['127.0.0.1', '/var/run/postgresql']);
+        $this->assertSame('consultease_checks', getenv('DB_DATABASE'));
+        config([
+            'database.default' => $driver,
+            "database.connections.$driver.url" => null,
+            "database.connections.$driver.host" => $host,
+            "database.connections.$driver.database" => 'consultease_checks',
+        ]);
+        $this->assertSame(0, DB::table('schedule')->count());
+        $this->assertSame(0, DB::table('student')->count());
+        $this->assertSame(0, DB::table('faculty')->count());
+
+        DB::beginTransaction();
+        try {
+            $hash = Hash::make(bin2hex(random_bytes(16)));
+            $faculty = DB::table('faculty')->insertGetId([
+                'facemail' => 'faculty@example.test', 'facname' => 'Faculty', 'facpassword' => $hash,
+            ], 'facid');
+            $creator = Student::create(['semail' => 'creator@example.test', 'sname' => 'Creator', 'spassword' => $hash]);
+            $other = Student::create(['semail' => 'other@example.test', 'sname' => 'Other', 'spassword' => $hash]);
+            DB::table('faculty_availability')->insert([
+                'facid' => $faculty, 'day_of_week' => date('N'), 'start_time' => '08:00', 'end_time' => '11:00',
+            ]);
+            $service = app(Scheduling::class);
+            $this->assertTrue($service->create($creator, [
+                'docid' => $faculty, 'title' => 'Lab', 'nop' => 1, 'date' => date('Y-m-d'), 'time' => '08:00',
+            ]));
+            $id = DB::table('schedule')->sole()->scheduleid;
+            $this->assertNull($service->book($other, $id));
+            $this->assertNotNull($service->book($creator, $id));
+            $this->withSession(['user' => $creator->semail, 'usertype' => 's'])
+                ->post('/student/schedule', ['search' => date('Y-m-d')])
+                ->assertOk()->assertSee('Session Full')->assertDontSee('Delete Session');
+            try {
+                $service->deleteSession($creator, $id);
+                $this->fail('Another student has an appointment.');
+            } catch (HttpException $exception) {
+                $this->assertSame(403, $exception->getStatusCode());
+            }
+            $service->cancel($other, DB::table('appointment')->sole()->appoid);
+            $service->deleteSession($creator, $id);
+            $this->assertDatabaseCount('schedule_creators', 0);
+            $this->assertDatabaseCount('schedule', 0);
+        } finally {
+            DB::rollBack();
+        }
+    }
+}

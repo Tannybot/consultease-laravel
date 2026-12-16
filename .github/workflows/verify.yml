@@ -1,0 +1,67 @@
+name: Verify ConsultEase
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  application:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: mbstring, fileinfo, pdo_sqlite, pdo_pgsql
+          coverage: none
+          tools: composer:v2
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            frontend/package-lock.json
+
+      - name: Verify the locked Laravel application
+        run: |
+          composer validate --no-check-publish
+          composer install --no-interaction --no-progress --prefer-dist --no-plugins --no-scripts
+          find app bootstrap config database routes tests -name '*.php' -print0 | xargs -0 -n1 php -l
+          php vendor/bin/phpunit
+
+      - name: Check migrations and the daily task on a new runner-local PostgreSQL database
+        env:
+          APP_ENV: testing
+          DB_CONNECTION: pgsql
+          CONSULTEASE_TEST_ENGINE: pgsql
+          DB_HOST: /var/run/postgresql
+          DB_DATABASE: consultease_checks
+        run: |
+          sudo systemctl start postgresql
+          sudo -u postgres createuser "$USER"
+          sudo -u postgres createdb --owner="$USER" "$DB_DATABASE"
+          export DB_USERNAME="$USER"
+          export APP_KEY="base64:$(openssl rand -base64 32)"
+          php artisan migrate --no-interaction
+          php artisan appointments:expire
+          php vendor/bin/phpunit tests/RelationalSchedulingTest.php
+
+      - name: Verify existing Mix build
+        run: |
+          npm ci --ignore-scripts --no-audit
+          npm run prod
+
+      - name: Verify TypeScript and Laravel browser workflows
+        working-directory: frontend
+        run: |
+          npm ci --ignore-scripts --no-audit
+          npm run lint
+          npm test
+          npm run build
+          npx playwright install --with-deps chromium
+          npm run test:e2e

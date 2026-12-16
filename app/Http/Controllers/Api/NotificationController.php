@@ -53,6 +53,7 @@ class NotificationController extends Controller
         $notifications = WebNotification::where('user_id', $userId)
             ->where('user_type', $typeString)
             ->orderBy('created_at', 'desc')
+            ->orderBy('id', 'desc')
             ->get();
 
         $unreadCount = $notifications->where('is_read', false)->count();
@@ -65,23 +66,26 @@ class NotificationController extends Controller
 
     public function markAsRead(Request $request)
     {
-        $id = $request->input('id');
+        $request->validate([
+            'id' => 'sometimes|required|integer|min:1',
+            'through_id' => 'sometimes|required|integer|min:1',
+        ]);
         [$userId, $typeString] = $this->resolveCurrentNotificationUser();
 
         if (!$userId || !$typeString) {
             return response()->json(['error' => 'Unauthenticated'], 401);
         }
 
-        if ($id) {
-            WebNotification::where('id', $id)
-                ->where('user_id', $userId)
-                ->where('user_type', $typeString)
-                ->update(['is_read' => true]);
-        } else {
-            WebNotification::where('user_id', $userId)
-                ->where('user_type', $typeString)
-                ->update(['is_read' => true]);
+        $query = WebNotification::where('user_id', $userId)
+            ->where('user_type', $typeString)
+            ->where('is_read', false);
+        if ($request->has('id')) {
+            $query->where('id', $request->input('id'));
         }
+        if ($request->has('through_id')) {
+            $query->where('id', '<=', $request->input('through_id'));
+        }
+        $query->update(['is_read' => true]);
 
         return response()->json(['success' => true]);
     }

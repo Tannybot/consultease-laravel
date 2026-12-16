@@ -130,7 +130,7 @@
                     <h2>Cancel this booking?</h2>
                     <a class="close" href="{{ url('/student/appointment') }}">&times;</a>
                     <div class="content">
-                        You are about to cancel this appointment.<br><br>
+                        If you created this session and yours is the last booking, the session will also be removed.<br><br>
                         Faculty name: <b>{{ urldecode($docParam) }}</b><br>
                         Session title: <b>{{ urldecode($titleParam) }}</b>
                     </div>
@@ -149,6 +149,9 @@
         </div>
     @endif
 
+    @if($booked)
+        @include('student.booking-email')
+    @endif
     @include('shared.notifications')
 </body>
 </html>

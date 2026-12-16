@@ -449,7 +449,10 @@
                 <div class="popup">
                     <a class="close" href="{{ url('/faculty/settings') }}">&times;</a>
                     <p class="avail-title">Set Your Availability</p>
-                    <p class="avail-subtitle">Configure your available time slots for each day of the week</p>
+                    <p class="avail-subtitle">Set your available times. Clear both times to remove a slot.</p>
+                    @if($errors->any())
+                        <div role="alert" class="status-banner status-banner--error">{{ $errors->first() }}</div>
+                    @endif
                     <form action="{{ route('faculty.settings.edit') }}" method="POST">
                         @csrf
                         <input type="hidden" name="action" value="update_availability">
@@ -458,22 +461,22 @@
                             @for($d=1; $d<=7; $d++)
                                 @php
                                     $day_name = $days[$d-1];
-                                    $slots = isset($availabilities[$d]) ? $availabilities[$d] : [];
-                                    $startVal = isset($slots[0]) ? $slots[0]['start_time'] : '';
-                                    $endVal = isset($slots[0]) ? $slots[0]['end_time'] : '';
+                                    $slots = $availabilities[$d] ?? [['start_time' => '', 'end_time' => '']];
                                 @endphp
                                 <div class="day-card">
                                     <div class="day-name">{{ $day_name }}</div>
-                                    <div class="time-row">
-                                        <div class="time-field">
-                                            <label>Start</label>
-                                            <input type="time" name="start_time[{{ $d }}][]" value="{{ $startVal }}">
+                                    @foreach($slots as $index => $slot)
+                                        <div class="time-row">
+                                            <div class="time-field">
+                                                <label for="start-{{ $d }}-{{ $index }}">Start</label>
+                                                <input id="start-{{ $d }}-{{ $index }}" type="time" step="1" name="start_time[{{ $d }}][]" value="{{ $slot['start_time'] }}">
+                                            </div>
+                                            <div class="time-field">
+                                                <label for="end-{{ $d }}-{{ $index }}">End</label>
+                                                <input id="end-{{ $d }}-{{ $index }}" type="time" step="1" name="end_time[{{ $d }}][]" value="{{ $slot['end_time'] }}">
+                                            </div>
                                         </div>
-                                        <div class="time-field">
-                                            <label>End</label>
-                                            <input type="time" name="end_time[{{ $d }}][]" value="{{ $endVal }}">
-                                        </div>
-                                    </div>
+                                    @endforeach
                                 </div>
                             @endfor
                         </div>

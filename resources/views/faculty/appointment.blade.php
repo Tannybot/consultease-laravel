@@ -245,7 +245,7 @@
 <body>
     @php
         // Pure PHP helper function to render calendar
-        function build_calendar($month, $year, $schedules, $appointments) {
+        $buildCalendar = function ($month, $year, $schedules, $appointments) {
             $daysOfWeek = array('Sun','Mon','Tue','Wed','Thu','Fri','Sat');
             $firstDayOfMonth = mktime(0,0,0,$month,1,$year);
             $numberDays = date('t',$firstDayOfMonth);
@@ -285,7 +285,7 @@
                         $content .= '<br><small>' . count($appointments[$currentDate]) . ' booked</small>';
                     }
                 }
-                $calendar .= "<td class='$class' data-date='$currentDate'>$content</td>";
+                $calendar .= "<td class='$class' data-date='$currentDate' tabindex='0' role='button' aria-label='$currentDate'>$content</td>";
 
                 $currentDay++;
                 $dayOfWeek++;
@@ -299,7 +299,7 @@
             $calendar .= "</tr>";
             $calendar .= "</table>";
             return $calendar;
-        }
+        };
     @endphp
 
     <div class="container">
@@ -328,7 +328,7 @@
 
             <div class="appt-layout">
                 <div class="appt-calendar-panel">
-                    {!! build_calendar(date('m'), date('Y'), $schedules, $appointments) !!}
+                    {!! $buildCalendar(date('m'), date('Y'), $schedules, $appointments) !!}
                     <div class="cal-legend">
                         <span><span class="dot dot-session"></span> Has Sessions</span>
                         <span><span class="dot dot-booked"></span> Has Bookings</span>
@@ -398,14 +398,54 @@
         </div>
    @endif
 
+    @foreach($schedules as $date => $sessions)
+        <template id="day-{{ $date }}">
+            <div class="details-section-title">Sessions ({{ count($sessions) }})</div>
+            @foreach($sessions as $session)
+                <div class="session-item">
+                    <div class="sess-title">{{ $session['title'] }}</div>
+                    <div class="sess-time">&#128337; {{ $session['scheduletime'] }}</div>
+                </div>
+            @endforeach
+            @if(!empty($appointments[$date]))
+                <div class="details-section-title">Bookings ({{ count($appointments[$date]) }})</div>
+                @foreach($appointments[$date] as $booking)
+                    <div class="booking-item">
+                        <div class="book-student">{{ $booking['sname'] }}</div>
+                        <div class="book-meta">{{ $booking['title'] }} · {{ $booking['scheduletime'] }} · #{{ $booking['apponum'] }}</div>
+                        <div class="book-actions">
+                            <form action="{{ route('faculty.appointment.done') }}" method="POST">
+                                @csrf
+                                <input type="hidden" name="id" value="{{ $booking['appoid'] }}">
+                                <button class="btn-done" type="submit">&#10003; Done</button>
+                            </form>
+                            <form action="{{ route('faculty.appointment') }}" method="GET">
+                                <input type="hidden" name="action" value="drop">
+                                <input type="hidden" name="id" value="{{ $booking['appoid'] }}">
+                                <input type="hidden" name="name" value="{{ $booking['sname'] }}">
+                                <input type="hidden" name="apponum" value="{{ $booking['apponum'] }}">
+                                <button class="btn-cancel" type="submit">&#10005; Cancel</button>
+                            </form>
+                        </div>
+                    </div>
+                @endforeach
+            @endif
+        </template>
+    @endforeach
+
     <script>
-        var schedules = @json($schedules);
-        var appointments = @json($appointments);
+
         var activeDay = null;
 
         document.addEventListener('DOMContentLoaded', function() {
             var days = document.querySelectorAll('.day');
             days.forEach(function(day) {
+                day.addEventListener('keydown', function(event) {
+                    if (event.key === 'Enter' || event.key === ' ') {
+                        event.preventDefault();
+                        this.click();
+                    }
+                });
                 day.addEventListener('click', function() {
                     var date = this.getAttribute('data-date');
                     if (activeDay) activeDay.classList.remove('active-day');
@@ -439,50 +479,14 @@
             var options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
             dateLabel.textContent = d.toLocaleDateString('en-US', options);
 
-            var html = '';
-            var hasSessions = schedules[date] && schedules[date].length > 0;
-            var hasAppts = appointments[date] && appointments[date].length > 0;
-
-            if (!hasSessions && !hasAppts) {
-                html = '<div class="details-empty"><span class="icon">&#128196;</span><p>No sessions or bookings on this date</p></div>';
-                body.innerHTML = html;
-                return;
-            }
-
-            if (hasSessions) {
-                html += '<div class="details-section-title">Sessions (' + schedules[date].length + ')</div>';
-                schedules[date].forEach(function(sess) {
-                    html += '<div class="session-item">';
-                    html += '<div class="sess-title">' + sess.title + '</div>';
-                    html += '<div class="sess-time">&#128337; ' + sess.scheduletime + '</div>';
-                    html += '</div>';
-                });
-            }
-
-            if (hasAppts) {
-                html += '<div class="details-section-title">Bookings (' + appointments[date].length + ')</div>';
-                appointments[date].forEach(function(appt) {
-                    html += '<div class="booking-item">';
-                    html += '<div class="book-student">' + appt.sname + '</div>';
-                    html += '<div class="book-meta">' + appt.title + ' &#183; ' + appt.scheduletime + ' &#183; #' + appt.apponum + '</div>';
-                    html += '<div class="book-actions">';
-                    html += '<button type="button" class="btn-done" onclick="markDone(' + appt.appoid + ')">&#10003; Done</button>';
-                    html += '<button type="button" class="btn-cancel" onclick="cancelAppointment(' + appt.appoid + ', \'' + appt.sname.replace(/'/g, "\\'") + '\')">&#10005; Cancel</button>';
-                    html += '</div>';
-                    html += '</div>';
-                });
-            }
-
-            body.innerHTML = html;
-        }
-
-        function markDone(appoid) {
-            window.location.href = '{{ url('/faculty/appointment/done') }}?id=' + appoid;
-        }
-
-        function cancelAppointment(appoid, sname) {
-            if (confirm('Are you sure you want to cancel this appointment for ' + sname + '?')) {
-                window.location.href = '{{ url('/faculty/appointment') }}?action=drop&id=' + appoid + '&name=' + sname;
+            const template = document.getElementById('day-' + date);
+            if (template) {
+                body.replaceChildren(template.content.cloneNode(true));
+            } else {
+                const empty = document.createElement('p');
+                empty.className = 'details-empty';
+                empty.textContent = 'No sessions or bookings on this date';
+                body.replaceChildren(empty);
             }
         }
 

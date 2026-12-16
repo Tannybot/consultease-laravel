@@ -31,61 +31,44 @@ class AuthController extends Controller
 
         $webuser = WebUser::where('email', $email)->first();
 
-        if ($webuser) {
-            $utype = $webuser->usertype;
-            $authenticated = false;
-
-            if ($utype == 's') {
-                $student = Student::where('semail', $email)->first();
-                if ($student && $this->verifyPassword($password, $student->spassword)) {
-                    if (!$this->passwordIsHashed($student->spassword)) {
-                        $student->spassword = $this->hashPassword($password);
-                        $student->save();
-                    }
-                    $authenticated = true;
-                }
-            }
-            elseif ($utype == 'a') {
-                $admin = Admin::where('aemail', $email)->first();
-                if ($admin && $this->verifyPassword($password, $admin->apassword)) {
-                    if (!$this->passwordIsHashed($admin->apassword)) {
-                        $admin->apassword = $this->hashPassword($password);
-                        $admin->save();
-                    }
-                    $authenticated = true;
-                }
-            }
-            elseif ($utype == 'f') {
-                $faculty = Faculty::where('facemail', $email)->first();
-                if ($faculty && $this->verifyPassword($password, $faculty->facpassword)) {
-                    if (!$this->passwordIsHashed($faculty->facpassword)) {
-                        $faculty->facpassword = $this->hashPassword($password);
-                        $faculty->save();
-                    }
-                    $authenticated = true;
-                }
-            }
-
-            if ($authenticated) {
-                // Check if Google 2FA is enabled for this user
-                if ($webuser->google_2fa_enabled && $webuser->google_id) {
-                    // Store credentials temporarily for 2FA verification
-                    Session::put('2fa_pending_email', $email);
-                    Session::put('2fa_pending_usertype', $utype);
-                    return redirect()->route('google.verify');
-                }
-
-                // Normal login — no 2FA
-                $request->session()->regenerate();
-                Session::put('user', $email);
-                Session::put('usertype', $utype);
-                return $this->redirectToDashboard($utype);
-            }
-
-            return back()->with('error', 'Wrong credentials: Invalid email or password');
+        $role = $webuser->usertype ?? null;
+        $accounts = [
+            's' => [Student::class, 'semail', 'spassword'],
+            'f' => [Faculty::class, 'facemail', 'facpassword'],
+            'a' => [Admin::class, 'aemail', 'apassword'],
+        ];
+        $profile = null;
+        if (isset($accounts[$role])) {
+            [$model, $identity, $field] = $accounts[$role];
+            $profile = $model::where($identity, $email)->first();
         }
 
-        return back()->with('error', 'We cant found any account for this email.');
+        $stored = $profile ? $profile->{$field} : null;
+        // Never reactivate short plaintext admin credentials from the legacy seeder.
+        if (($role === 'a' && strlen((string) $stored) < 8) || !$this->verifyPassword($password, $stored)) {
+            return back()->with('error', 'Wrong credentials: Invalid email or password');
+        }
+        if (!$this->passwordIsHashed($stored)) {
+            $profile->{$field} = $this->hashPassword($password);
+            $profile->save();
+        }
+
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+        if ($webuser->google_2fa_enabled) {
+            if (!$webuser->google_id) {
+                return $this->redirectToLogin()->with('error', 'Google verification is unavailable. Contact administration.');
+            }
+            Session::put('2fa_pending_email', $webuser->email);
+            Session::put('2fa_pending_usertype', $role);
+
+            return redirect()->route('google.verify');
+        }
+
+        Session::put('user', $webuser->email);
+        Session::put('usertype', $role);
+
+        return $this->redirectToDashboard($role);
     }
 
     /**
@@ -104,9 +87,10 @@ class AuthController extends Controller
      */
     public function redirectToGoogle()
     {
-        // Determine the purpose: 2fa verification or account linking
-        $purpose = Session::has('2fa_pending_email') ? '2fa' : 'link';
-        Session::put('google_oauth_purpose', $purpose);
+        if (!Session::has('2fa_pending_email') && !Session::has('user')) {
+            return $this->redirectToLogin();
+        }
+        Session::put('google_oauth_purpose', Session::has('2fa_pending_email') ? '2fa' : 'link');
 
         return Socialite::driver('google')
             ->with(['prompt' => 'select_account'])
@@ -124,7 +108,10 @@ class AuthController extends Controller
             return $this->redirectToLogin()->with('error', 'Google authentication failed. Please try again.');
         }
 
-        $purpose = Session::get('google_oauth_purpose', '2fa');
+        $purpose = Session::pull('google_oauth_purpose');
+        if (!in_array($purpose, ['2fa', 'link'], true)) {
+            return $this->redirectToLogin()->with('error', 'Session expired. Please login again.');
+        }
 
         if ($purpose === '2fa') {
             return $this->handleGoogle2FAVerification($googleUser);
@@ -147,13 +134,14 @@ class AuthController extends Controller
 
         $webuser = WebUser::where('email', $email)->first();
 
-        if (!$webuser || $webuser->google_id !== $googleUser->getId()) {
+        if (!$webuser || $webuser->usertype !== $usertype || !$webuser->google_2fa_enabled
+            || !$webuser->google_id || $webuser->google_id !== $googleUser->getId()) {
             // Clear pending session
             Session::forget(['2fa_pending_email', '2fa_pending_usertype', 'google_oauth_purpose']);
             return $this->redirectToLogin()->with('error', 'Google account mismatch. Please use the Google account linked to your ConsultEase account.');
         }
 
-        // 2FA verified — complete login
+        Session::regenerate(true);
         Session::forget(['2fa_pending_email', '2fa_pending_usertype', 'google_oauth_purpose']);
         Session::put('user', $email);
         Session::put('usertype', $usertype);
@@ -307,22 +295,25 @@ class AuthController extends Controller
         $name = trim($request->input('fname') . ' ' . $request->input('lname'));
         $email = $request->input('newemail');
 
-        Student::insert([
-            'semail' => $email,
-            'sname' => $name,
-            'spassword' => $this->hashPassword($request->input('newpassword')),
-            'saddress' => $request->input('address'),
-            'snic' => '',
-            'sdob' => $request->input('dob'),
-            'stel' => $request->input('tele')
-        ]);
+        DB::transaction(function () use ($request, $email, $name) {
+            Student::insert([
+                'semail' => $email,
+                'sname' => $name,
+                'spassword' => $this->hashPassword($request->input('newpassword')),
+                'saddress' => $request->input('address'),
+                'snic' => '',
+                'sdob' => $request->input('dob'),
+                'stel' => $request->input('tele')
+            ]);
 
-        WebUser::insert([
-            'email' => $email,
-            'usertype' => 's'
-        ]);
+            WebUser::insert([
+                'email' => $email,
+                'usertype' => 's'
+            ]);
+        });
 
-        $request->session()->regenerate();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
         Session::put('user', $email);
         Session::put('usertype', 's');
         Session::put('username', $request->input('fname'));
@@ -351,26 +342,29 @@ class AuthController extends Controller
 
         $name = trim($request->input('fname') . ' ' . $request->input('lname'));
         $email = $request->input('newemail');
-        $subjectId = $this->resolveSubjectId($request->input('subject'));
+        DB::transaction(function () use ($request, $email, $name) {
+            $subjectId = $this->resolveSubjectId($request->input('subject'));
 
-        if (!$subjectId) {
-            return back()->withInput()->with('error', 'Please select or enter a valid subject.');
-        }
+            if (!$subjectId) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['subject' => 'Please select or enter a valid subject.']);
+            }
 
-        Faculty::insert([
-            'facemail' => $email,
-            'facname' => $name,
-            'facpassword' => $this->hashPassword($request->input('newpassword')),
-            'factel' => $request->input('tele'),
-            'subject' => $subjectId
-        ]);
+            Faculty::insert([
+                'facemail' => $email,
+                'facname' => $name,
+                'facpassword' => $this->hashPassword($request->input('newpassword')),
+                'factel' => $request->input('tele'),
+                'subject' => $subjectId
+            ]);
 
-        WebUser::insert([
-            'email' => $email,
-            'usertype' => 'f'
-        ]);
+            WebUser::insert([
+                'email' => $email,
+                'usertype' => 'f'
+            ]);
+        });
 
-        $request->session()->regenerate();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
         Session::put('user', $email);
         Session::put('usertype', 'f');
         Session::put('username', $request->input('fname'));

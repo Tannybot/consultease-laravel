@@ -3,8 +3,9 @@
 namespace App\Http\Controllers\Faculty;
 
 use App\Http\Controllers\Controller;
+use App\Services\Scheduling;
 use Illuminate\Http\Request;
-use App\Models\Faculty\Faculty;
+use Illuminate\Validation\ValidationException;
 use App\Models\Auth\WebUser;
 use Illuminate\Support\Facades\Session;
 use Illuminate\Support\Facades\DB;
@@ -43,11 +44,12 @@ class FacultyController extends Controller
 
         $today = date('Y-m-d');
 
-        // Fetch all schedules for the faculty
+        // Limit the page payload to the month rendered by the calendar.
+        $endOfMonth = date('Y-m-t');
         $schedules = [];
         $scheduleRecords = DB::table('schedule')
             ->where('facid', $faculty->facid)
-            ->where('scheduledate', '>=', $today)
+            ->whereBetween('scheduledate', [$today, $endOfMonth])
             ->orderBy('scheduledate', 'asc')
             ->orderBy('scheduletime', 'asc')
             ->get();
@@ -66,7 +68,7 @@ class FacultyController extends Controller
             ->join('appointment', 'schedule.scheduleid', '=', 'appointment.scheduleid')
             ->join('student', 'student.sid', '=', 'appointment.pid')
             ->where('schedule.facid', $faculty->facid)
-            ->where('schedule.scheduledate', '>=', $today)
+            ->whereBetween('schedule.scheduledate', [$today, $endOfMonth])
             ->whereNotIn('appointment.status', ['done', 'canceled', 'expired'])
             ->select(
             'appointment.appoid', 'schedule.scheduleid', 'schedule.title',
@@ -95,18 +97,42 @@ class FacultyController extends Controller
         ));
     }
 
+    private function assignedAppointment(int $id)
+    {
+        $faculty = $this->authenticatedFaculty();
+        abort_unless($faculty, 403);
+
+        return DB::table('appointment')->where('appoid', $id)
+            ->whereIn('scheduleid', DB::table('schedule')->select('scheduleid')->where('facid', $faculty->facid));
+    }
+
     public function deleteAppointment(Request $request)
     {
-        $appoid = $request->input('appoid');
-        DB::table('appointment')->where('appoid', $appoid)->delete();
+        $data = $request->validate(['appoid' => 'required|integer|min:1']);
+        abort_unless($this->assignedAppointment($data['appoid'])->delete(), 404);
+
         return redirect()->route('faculty.appointment');
     }
 
     public function markDone(Request $request)
     {
-        $appoid = $request->query('id');
-        // Depending on system logic, maybe update status or delete
-        DB::table('appointment')->where('appoid', $appoid)->update(['status' => 'done']);
+        $data = $request->validate(['id' => 'required|integer|min:1']);
+        $booking = $this->assignedAppointment($data['id']);
+        $scheduleId = $booking->value('scheduleid');
+        abort_unless($scheduleId, 404);
+        if (!$request->isMethod('post')) {
+            $session = DB::table('schedule')->where('scheduleid', $scheduleId)->first();
+            abort_unless($session, 404);
+
+            return view('shared.confirm-appointment', [
+                'session' => $session,
+                'action' => route('faculty.appointment.done', ['id' => $data['id']]),
+                'back' => route('faculty.appointment'),
+                'label' => 'Mark as done',
+            ]);
+        }
+        $booking->update(['status' => 'done']);
+
         return redirect()->route('faculty.appointment');
     }
 
@@ -143,15 +169,19 @@ class FacultyController extends Controller
         $sessionDetails = null;
         $sessionStudents = [];
 
-        if ($action == 'view' && !empty($id)) {
+        if ($action === 'view') {
+            $request->validate(['id' => 'required|integer|min:1']);
             $sessionDetails = DB::table('schedule')
                 ->join('faculty', 'schedule.facid', '=', 'faculty.facid')
+                ->where('schedule.facid', $faculty->facid)
                 ->where('schedule.scheduleid', $id)
-                ->first();
+                ->select('schedule.*', 'faculty.facname')->first();
+            abort_unless($sessionDetails, 404);
 
             $sessionStudents = DB::table('appointment')
                 ->join('student', 'student.sid', '=', 'appointment.pid')
                 ->where('appointment.scheduleid', $id)
+                ->select('student.sid', 'student.sname', 'student.stel', 'appointment.apponum')
                 ->get();
         }
 
@@ -160,15 +190,13 @@ class FacultyController extends Controller
         ));
     }
 
-    public function deleteSession(Request $request)
+    public function deleteSession(Request $request, Scheduling $scheduling)
     {
-        $id = $request->input('id');
+        $actor = $this->authenticatedFaculty();
+        if (!$actor) { return $this->redirectToLogin(); }
 
-        // Cascade delete any appointments tied to this session block
-        DB::table('appointment')->where('scheduleid', $id)->delete();
-
-        // Delete the schedule session row itself
-        DB::table('schedule')->where('scheduleid', $id)->delete();
+        $data = $request->validate(['id' => 'required|integer|min:1']);
+        $scheduling->deleteSession($actor, $data['id']);
 
         return redirect()->route('faculty.schedule');
     }
@@ -206,7 +234,7 @@ class FacultyController extends Controller
         if ($action == 'availability' && !empty($id)) {
             $availRecords = DB::table('faculty_availability')
                 ->where('facid', $id)
-                ->orderBy('day_of_week')
+                ->orderBy('day_of_week')->orderBy('start_time')
                 ->get();
             foreach ($availRecords as $row) {
                 $availabilities[$row->day_of_week][] = (array)$row;
@@ -252,33 +280,44 @@ class FacultyController extends Controller
             return $this->redirectToLogin();
         }
 
-        if ($request->has('action') && $request->input('action') == 'update_availability') {
-            $facid = $faculty->facid;
-            $start_times = $request->input('start_time');
-            $end_times = $request->input('end_time');
-
-            DB::table('faculty_availability')->where('facid', $facid)->delete();
-
-            if (!empty($start_times) && !empty($end_times)) {
-                $inserts = [];
-                for ($d = 1; $d <= 7; $d++) {
-                    if (isset($start_times[$d]) && isset($end_times[$d])) {
-                        for ($i = 0; $i < count($start_times[$d]); $i++) {
-                            if (!empty($start_times[$d][$i]) && !empty($end_times[$d][$i])) {
-                                $inserts[] = [
-                                    'facid' => $facid,
-                                    'day_of_week' => $d,
-                                    'start_time' => $start_times[$d][$i],
-                                    'end_time' => $end_times[$d][$i]
-                                ];
-                            }
-                        }
+        if ($request->input('action') === 'update_availability') {
+            $data = $request->validate([
+                'start_time' => 'required|array:1,2,3,4,5,6,7',
+                'end_time' => 'required|array:1,2,3,4,5,6,7',
+                'start_time.*' => 'required|array',
+                'end_time.*' => 'required|array',
+                'start_time.*.*' => 'nullable|date_format:H:i,H:i:s',
+                'end_time.*.*' => 'nullable|date_format:H:i,H:i:s',
+            ]);
+            $slots = [];
+            foreach (array_keys($data['start_time'] + $data['end_time']) as $day) {
+                $starts = $data['start_time'][$day] ?? [];
+                $ends = $data['end_time'][$day] ?? [];
+                foreach (array_keys($starts + $ends) as $index) {
+                    $start = $starts[$index] ?? null;
+                    $end = $ends[$index] ?? null;
+                    if (!$start && !$end) {
+                        continue;
                     }
-                }
-                if (count($inserts) > 0) {
-                    DB::table('faculty_availability')->insert($inserts);
+                    if (!$start || !$end || strtotime($start) >= strtotime($end)) {
+                        throw ValidationException::withMessages([
+                            'start_time' => 'Enter both times with the end after the start, or clear both to remove the slot.',
+                        ]);
+                    }
+                    $slots[] = [
+                        'facid' => $faculty->facid, 'day_of_week' => $day,
+                        'start_time' => $start, 'end_time' => $end,
+                    ];
                 }
             }
+
+            DB::transaction(function () use ($faculty, $slots) {
+                abort_unless(DB::table('faculty')->where('facid', $faculty->facid)->lockForUpdate()->first(), 404);
+                DB::table('faculty_availability')->where('facid', $faculty->facid)->delete();
+                if ($slots) {
+                    DB::table('faculty_availability')->insert($slots);
+                }
+            });
 
             return redirect()->route('faculty.settings')->with('success', 'Availability updated');
         }

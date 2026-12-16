@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Services\Scheduling;
 use Illuminate\Http\Request;
 use App\Models\Admin\Admin;
 use Illuminate\Support\Facades\Session;
@@ -190,22 +191,22 @@ class AdminController extends Controller
 
     public function deleteFaculty(Request $request)
     {
-        $id = $request->input('id');
-        $faculty = DB::table('faculty')->where('facid', $id)->first();
+        if (!$this->authenticatedAdmin()) { return $this->redirectToLogin(); }
+        $id = $request->validate(['id' => 'required|integer|min:1'])['id'];
 
-        if ($faculty) {
-            $email = $faculty->facemail;
-
-            // Cascade delete all schedules and appointments for this faculty
-            $schedules = DB::table('schedule')->where('facid', $id)->get();
-            foreach ($schedules as $s) {
-                DB::table('appointment')->where('scheduleid', $s->scheduleid)->delete();
+        DB::transaction(function () use ($id) {
+            $faculty = DB::table('faculty')->where('facid', $id)->lockForUpdate()->first();
+            if (!$faculty) {
+                return;
             }
-            DB::table('schedule')->where('facid', $id)->delete();
 
+            $schedules = DB::table('schedule')->where('facid', $id)->orderBy('scheduleid')
+                ->lockForUpdate()->pluck('scheduleid');
+            DB::table('appointment')->whereIn('scheduleid', $schedules)->delete();
+            DB::table('schedule')->whereIn('scheduleid', $schedules)->delete();
             DB::table('faculty')->where('facid', $id)->delete();
-            DB::table('webuser')->where('email', $email)->delete();
-        }
+            DB::table('webuser')->where('email', $faculty->facemail)->delete();
+        });
 
         return redirect('/admin/faculty');
     }
@@ -265,15 +266,13 @@ class AdminController extends Controller
         ));
     }
 
-    public function deleteSession(Request $request)
+    public function deleteSession(Request $request, Scheduling $scheduling)
     {
-        $id = $request->input('id');
+        $actor = $this->authenticatedAdmin();
+        if (!$actor) { return $this->redirectToLogin(); }
 
-        // Cascade delete any appointments tied to this session block
-        DB::table('appointment')->where('scheduleid', $id)->delete();
-
-        // Delete the schedule session row itself
-        DB::table('schedule')->where('scheduleid', $id)->delete();
+        $data = $request->validate(['id' => 'required|integer|min:1']);
+        $scheduling->deleteSession($actor, $data['id']);
 
         return redirect('/admin/schedule');
     }

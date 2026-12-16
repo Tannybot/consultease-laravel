@@ -17,6 +17,17 @@ trait CreatesApplication
 
         $app->make(Kernel::class)->bootstrap();
 
+        // Pin the resolved configuration too, even when a local .env sets DATABASE_URL.
+        $app['config']->set([
+            'app.key' => 'base64:'.base64_encode(random_bytes(32)),
+            'database.default' => 'sqlite',
+            'database.connections.sqlite.url' => null,
+            'database.connections.sqlite.database' => ':memory:',
+            'database.connections.sqlite.foreign_key_constraints' => true,
+            'session.driver' => 'array',
+            'cache.default' => 'array',
+        ]);
+
         return $app;
     }
 }

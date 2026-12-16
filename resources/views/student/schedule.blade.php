@@ -74,6 +74,11 @@
                 </form>
             </div>
 
+            @if($errors->any())
+                <div class="status-banner status-banner--error" role="alert">{{ $errors->first() }}</div>
+            @elseif(session('success'))
+                <div class="status-banner status-banner--success" role="status">{{ session('success') }}</div>
+            @endif
             @if(session('error'))
                 <div class="status-banner status-banner--error">{{ session('error') }}</div>
             @endif
@@ -105,8 +110,8 @@
                     <div class="record-card-grid">
                         @foreach($schedules as $sched)
                             @php
-                                $currentBookings = isset($scheduleCapacities[$sched->scheduleid]) ? $scheduleCapacities[$sched->scheduleid] : 0;
-                                $isBooked = in_array($sched->scheduleid, $myBookings);
+                                $currentBookings = $sched->total;
+                                $isBooked = $sched->bookingId !== null;
                                 $isFull = $currentBookings >= $sched->nop;
                             @endphp
 
@@ -124,25 +129,24 @@
 
                                 <div class="record-card__actions">
                                     @if($isBooked)
-                                        @php $bookedAppoId = $myAppointments[$sched->scheduleid]; @endphp
+                                        @php $bookedAppoId = $sched->bookingId; @endphp
                                         <a href="?action=drop&id={{ $bookedAppoId }}&title={{ urlencode($sched->title) }}&doc={{ urlencode($sched->facname) }}" class="non-style-link">
                                             <button class="login-btn btn-primary-soft btn">Cancel Booking</button>
                                         </a>
                                     @elseif($isFull)
                                         <button class="login-btn btn" style="background-color:#ffe0e0;color:#cc0000;cursor:not-allowed;" disabled>Session Full</button>
                                     @else
-                                        <a
-                                            href="{{ url('/student/appointment?action=add&id='.$sched->scheduleid) }}"
-                                            class="non-style-link"
-                                            onclick="sendEmailJSAndBook(event, '{{ addslashes($sched->facname) }}', '{{ addslashes($student->sname) }}', '{{ addslashes($sched->facemail) }}', '{{ addslashes($sched->title) }}', '{{ $sched->scheduledate }}', '{{ $sched->scheduletime }}', this.href)"
-                                        >
-                                            <button class="login-btn btn-primary btn">Book Now</button>
-                                        </a>
+                                        <form action="{{ route('student.appointment.filter', ['action' => 'add', 'id' => $sched->scheduleid]) }}" method="POST">
+                                            @csrf
+                                            <button type="submit" class="login-btn btn-primary btn">Book Now</button>
+                                        </form>
                                     @endif
 
-                                    <a href="?action=delete-session&id={{ $sched->scheduleid }}&title={{ urlencode($sched->title) }}&doc={{ urlencode($sched->facname) }}" class="non-style-link">
-                                        <button class="login-btn btn" style="background-color:#ffdddd;color:#9b1c1c;">Delete Session</button>
-                                    </a>
+                                    @if($sched->canDelete)
+                                        <a href="?action=delete-session&id={{ $sched->scheduleid }}&title={{ urlencode($sched->title) }}&doc={{ urlencode($sched->facname) }}" class="non-style-link">
+                                            <button class="login-btn btn" style="background-color:#ffdddd;color:#9b1c1c;">Delete Session</button>
+                                        </a>
+                                    @endif
                                 </div>
                             </div>
                         @endforeach
@@ -238,7 +242,7 @@
                 <h2>Cancel this appointment?</h2>
                 <a class="close" href="{{ url('/student/schedule') }}">&times;</a>
                 <div class="content">
-                    You are about to cancel this appointment.<br><br>
+                    If you created this session and yours is the last booking, the session will also be removed.<br><br>
                     Faculty name: <b>{{ urldecode($docParam ?? request()->query('doc', '')) }}</b><br>
                     Session title: <b>{{ urldecode($titleParam) }}</b>
                 </div>
@@ -255,14 +259,14 @@
             </center>
         </div>
     </div>
-@elseif($action=='delete-session')
+@elseif($action == 'delete-session' && optional($schedules->firstWhere('scheduleid', $id))->canDelete)
     <div id="popup1" class="overlay">
         <div class="popup">
             <center>
                 <h2>Delete this session?</h2>
                 <a class="close" href="{{ url('/student/schedule') }}">&times;</a>
                 <div class="content">
-                    You are about to completely delete this session for everyone.<br><br>
+                    This removes the session and any booking you made for it.<br><br>
                     Faculty name: <b>{{ urldecode($docParam ?? request()->query('doc', '')) }}</b><br>
                     Session title: <b>{{ urldecode($titleParam) }}</b>
                 </div>
@@ -281,82 +285,7 @@
     </div>
 @endif
 
-<script type="text/javascript" src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
-<script type="text/javascript">
-    (function () {
-        emailjs.init("{{ env('EMAILJS_USER_ID') }}");
-    })();
 
-    function sendEmailJSAndBook(event, facultyName, studentName, facultyEmail, sessionTitle, sessionDate, sessionTime, bookingUrl) {
-        event.preventDefault();
-
-        const button = event.currentTarget.querySelector('button');
-        const originalText = button ? button.innerHTML : '';
-
-        if (button) {
-            button.innerHTML = 'Sending...';
-            button.disabled = true;
-        }
-
-        const templateParams = {
-            faculty_name: facultyName,
-            student_name: studentName,
-            to_email: facultyEmail,
-            session_title: sessionTitle,
-            date: sessionDate,
-            time: sessionTime
-        };
-
-        const serviceId = "{{ env('EMAILJS_SERVICE_ID') }}";
-        const templateId = "{{ env('EMAILJS_TEMPLATE_ID') }}";
-
-        emailjs.send(serviceId, templateId, templateParams)
-            .then(function () {
-                return fetch("{{ route('notifications.log') }}", {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'X-CSRF-TOKEN': '{{ csrf_token() }}'
-                    },
-                    body: JSON.stringify({
-                        user_id: '{{ $useremail }}',
-                        user_type: 'student',
-                        title: 'Booking Email Sent',
-                        message: 'Successfully sent booking request email to ' + facultyName + ' for ' + sessionDate + ' at ' + sessionTime
-                    })
-                }).catch(function () {
-                    return null;
-                });
-            })
-            .then(function () {
-                window.location.href = bookingUrl;
-            })
-            .catch(function () {
-                if (button) {
-                    button.innerHTML = originalText || 'Book Now';
-                    button.disabled = false;
-                }
-
-                alert('The notification failed to send, but we will still proceed with the booking.');
-
-                fetch("{{ route('notifications.log') }}", {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'X-CSRF-TOKEN': '{{ csrf_token() }}'
-                    },
-                    body: JSON.stringify({
-                        user_id: '{{ $useremail }}',
-                        user_type: 'student',
-                        title: 'Booking Email Failed',
-                        message: 'Failed to send automated email to ' + facultyName + '. The system still booked your appointment.'
-                    })
-                }).finally(function () {
-                    window.location.href = bookingUrl;
-                });
-            });
-    }
-</script>
 
 @include('shared.notifications')
 </body>

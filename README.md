@@ -1,3 +1,44 @@
+# ConsultEase
+
+Students schedule consultations, faculty manage availability and appointments, and administrators oversee the directory and sessions. The live application is Laravel with Blade. A separately built React feature handles the notification drawer.
+
+Start with [architecture](ARCHITECTURE.md), [route inventory](FEATURE_INVENTORY.md), [migration plan](MIGRATION_PLAN.md) and [verification history](PROGRESS.md). The inventory captures the original behavior. [Changelog](CHANGELOG.md) records the changes since then.
+
+## Local development
+
+Use PHP 8.2 with Composer 2, mbstring, fileinfo, OpenSSL, the PDO driver for your local database, and PDO SQLite for tests. Use Node 22.19 or later in the 22.x series. Run these commands from the repository root.
+
+```sh
+composer install
+php vendor/bin/phpunit
+cd frontend
+npm ci
+npm run build
+npm run lint
+npm test
+npx playwright install chromium
+npm run test:e2e
+```
+
+PHPUnit uses SQLite in memory and a test-only random key. Playwright starts its own loopback PHP server on port 18763 against a new temporary SQLite file. It requires the frontend build and PHP on PATH. To use an installed Chromium, set CHROMIUM_PATH to its executable. No real Google or email account is needed for these checks.
+
+For an interactive **new local development database**, copy .env.example to .env only if no environment file exists, set APP_URL and your isolated database connection, then run the following from the root. Only generate a key for a new installation. Keep existing application keys unchanged.
+
+```sh
+php artisan key:generate
+php artisan migrate
+php artisan storage:link
+php artisan serve
+```
+
+Register a faculty account, set available hours, then register a student to try scheduling. Administrator provisioning is optional. The database seeder reads **process environment** variables CONSULTEASE_ADMIN_EMAIL and CONSULTEASE_ADMIN_PASSWORD (12–72 bytes). Supply them only to the local seeding process using your secret manager. Run `php artisan db:seed` only on the intended new development database. It does not reset existing credentials.
+
+The root npm scripts are the independent legacy Mix build. Build the new asset in frontend/ and ship public/build/notifications.js with the server. Without it the original drawer is used. For Google sign-in configure the three GOOGLE_ variables in .env.example. The existing browser EmailJS integration attempts delivery after a confirmed reservation. Use the isolated browser tests for offline testing. In deployment the Laravel scheduler needs an external runner for appointment expiry.
+
+**Existing installations** need the additive schedule_creators migration before the new scheduling code is enabled. Verify keys and a restorable backup first. See [rollout and rollback](MIGRATION_PLAN.md). The locked Laravel version is past its support window. Treat the audit and security work as a prerequisite to deployment review.
+
+## Original Laravel framework documentation
+
 <p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400"></a></p>
 
 <p align="center">

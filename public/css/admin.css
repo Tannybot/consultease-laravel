@@ -182,6 +182,11 @@
     height: 100%;
 }
 
+.hamburger-btn,
+.menu-overlay {
+    display: none;
+}
+
 /* Mobile responsiveness */
 @media screen and (max-width: 768px) {
 
@@ -323,11 +328,6 @@
 .container {
     min-height: 100vh;
     align-items: stretch;
-}
-
-.hamburger-btn,
-.menu-overlay {
-    display: none;
 }
 
 body.menu-open {

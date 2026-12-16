@@ -2262,6 +2262,44 @@ body.notification-open {
   overflow: hidden;
 }
 
+dialog.notification-panel {
+  inset: 0 0 0 auto;
+  margin: 0;
+  padding: 0;
+  max-width: 100%;
+  max-height: 100%;
+  border: 0;
+}
+
+dialog.notification-panel:not([open]) {
+  display: none;
+}
+
+dialog.notification-panel::backdrop {
+  background: rgba(12, 30, 17, 0.42);
+  backdrop-filter: blur(3px);
+}
+
+#notificationContent {
+  display: contents;
+}
+
+dialog .notification-list {
+  min-height: 0;
+  max-height: none;
+}
+
+button.notification-item {
+  flex: none;
+  text-align: left;
+  font: inherit;
+  overflow-wrap: anywhere;
+}
+
+.notification-item .time {
+  display: block;
+}
+
 .notification-backdrop {
   position: fixed;
   inset: 0;

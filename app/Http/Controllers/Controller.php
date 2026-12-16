@@ -91,7 +91,7 @@ class Controller extends BaseController
             return false;
         }
 
-        return password_get_info($storedPassword)['algo'] !== 0;
+        return !empty(password_get_info($storedPassword)['algo']);
     }
 
     protected function verifyPassword(string $plainPassword, ?string $storedPassword): bool
@@ -104,6 +104,7 @@ class Controller extends BaseController
             return Hash::check($plainPassword, $storedPassword);
         }
 
-        return hash_equals($storedPassword, $plainPassword);
+        // Do not treat unsupported or damaged modular password hashes as plaintext.
+        return $storedPassword[0] !== '$' && hash_equals($storedPassword, $plainPassword);
     }
 }

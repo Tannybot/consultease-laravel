@@ -1,3 +1,18 @@
+@if(is_file(public_path('build/notifications.js')))
+    <dialog id="notificationPanel" class="notification-panel" aria-labelledby="notificationPanelTitle"
+            data-list="{{ route('notifications.fetch') }}" data-read="{{ route('notifications.read') }}"
+            data-csrf="{{ csrf_token() }}">
+        <div class="notification-header">
+            <h3 id="notificationPanelTitle">Notifications</h3>
+            <form method="dialog">
+                <button class="close-panel" id="closeNotificationPanel" aria-label="Close notifications" autofocus>&times;</button>
+            </form>
+        </div>
+        <div id="notificationContent"></div>
+    </dialog>
+    <script type="module" src="{{ asset('build/notifications.js') }}?v={{ filemtime(public_path('build/notifications.js')) }}"></script>
+@else
+{{-- Keep the original Blade drawer available for deployments without the Vite asset. --}}
 <div class="notification-backdrop" id="notificationBackdrop" aria-hidden="true"></div>
 
 <div class="notification-panel" id="notificationPanel" aria-hidden="true" aria-labelledby="notificationPanelTitle">
@@ -73,7 +88,6 @@
 
                 if (willOpen) {
                     fetchNotifications();
-                    markAllAsRead();
                 }
             });
         }
@@ -157,15 +171,19 @@
                     });
 
                     notifList.innerHTML = html;
+                    if (data.unread_count && notifPanel.classList.contains('open')) {
+                        markAllAsRead(data.notifications.reduce((max, item) => Math.max(max, item.id), 0));
+                    }
                 })
                 .catch(function () {
                     renderMessage('Failed to connect to the server.', 'error');
                 });
         }
 
-        function markAllAsRead() {
+        function markAllAsRead(throughId) {
             fetch('{{ route("notifications.read") }}', {
                 method: 'POST',
+                body: JSON.stringify({ through_id: throughId }),
                 headers: {
                     'Content-Type': 'application/json',
                     'X-CSRF-TOKEN': '{{ csrf_token() }}'
@@ -176,3 +194,4 @@
         }
     });
 </script>
+@endif

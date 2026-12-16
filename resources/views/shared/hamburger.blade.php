@@ -36,10 +36,17 @@
                 window.setNotificationPanelState(false);
             }
 
+            const wasOpen = menu.classList.contains('open');
+            menu.inert = mobileQuery.matches && !nextState;
             menu.classList.toggle('open', nextState);
             overlay.classList.toggle('open', nextState);
             document.body.classList.toggle('menu-open', nextState);
             toggleButton.setAttribute('aria-expanded', nextState ? 'true' : 'false');
+            if (nextState) {
+                menu.querySelector('nav a')?.focus({ preventScroll: true });
+            } else if (wasOpen && mobileQuery.matches) {
+                toggleButton.focus({ preventScroll: true });
+            }
         };
 
         document.addEventListener('keydown', function (event) {
@@ -48,12 +55,11 @@
             }
         });
 
-        function syncMenuToViewport(event) {
-            if (!event.matches) {
-                window.toggleMenu(false);
-            }
+        function syncMenuToViewport() {
+            window.toggleMenu(false);
         }
 
+        syncMenuToViewport();
         if (typeof mobileQuery.addEventListener === 'function') {
             mobileQuery.addEventListener('change', syncMenuToViewport);
         } else if (typeof mobileQuery.addListener === 'function') {
