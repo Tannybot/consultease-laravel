@@ -2,33 +2,23 @@
 
 namespace App\Exceptions;
 
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Exceptions\Handler as ExceptionHandler;
-use Throwable;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\ValidationException;
 
 class Handler extends ExceptionHandler
 {
-    /**
-     * A list of the exception types that are not reported.
-     *
-     * @var array<int, class-string<Throwable>>
-     */
-    protected $dontReport = [
-        //
-    ];
+    /** Only these scalar fields are redisplayed by the access forms. */
+    protected function invalid($request, ValidationException $exception)
+    {
+        $fields = ['useremail', 'newemail', 'fname', 'lname', 'address', 'dob', 'tele', 'subject'];
+        $values = array_filter($request->only($fields), 'is_string');
 
-    /**
-     * A list of the inputs that are never flashed for validation exceptions.
-     *
-     * @var array<int, string>
-     */
-    protected $dontFlash = [
-        'current_password',
-        'password',
-        'password_confirmation',
-        'userpassword',
-        'newpassword',
-        'cpassword',
-    ];
+        return redirect($exception->redirectTo ?? url()->previous())
+            ->withInput($values)
+            ->withErrors($exception->errors(), $exception->errorBag);
+    }
 
     /**
      * Register the exception handling callbacks for the application.
@@ -37,8 +27,17 @@ class Handler extends ExceptionHandler
      */
     public function register()
     {
-        $this->reportable(function (Throwable $e) {
-            //
+        $this->renderable(function (QueryException $e, $request) {
+            return $request->expectsJson()
+                ? response()->json(['message' => 'Unable to complete the request.'], 500)
+                : response('Unable to complete the request. Please try again later.', 500);
+        });
+
+        $this->reportable(function (QueryException $e) {
+            // QueryException messages include interpolated bindings, including credentials.
+            Log::error('Database operation failed', ['sqlstate' => (string) $e->getCode()]);
+
+            return false;
         });
     }
 }

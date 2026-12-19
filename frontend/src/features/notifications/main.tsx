@@ -42,9 +42,7 @@ if (trigger && panel && content) {
     root.render(null);
     document.body.classList.remove("notification-open");
     trigger.setAttribute("aria-expanded", "false");
-    const menuToggle = document.getElementById("menuToggleButton");
-    const target = menuToggle?.offsetWidth ? menuToggle : trigger;
-    target.focus({ preventScroll: true });
+    trigger.focus({ preventScroll: true });
   });
   panel.addEventListener("click", (event) => {
     if (event.target === panel && event.clientX < panel.getBoundingClientRect().left) panel.close();

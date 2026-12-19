@@ -4,6 +4,8 @@ Students schedule consultations, faculty manage availability and appointments, a
 
 Start with [architecture](ARCHITECTURE.md), [route inventory](FEATURE_INVENTORY.md), [migration plan](MIGRATION_PLAN.md) and [verification history](PROGRESS.md). The inventory captures the original behavior. [Changelog](CHANGELOG.md) records the changes since then.
 
+See the [engineering review](ENGINEERING_REVIEW.md) for the latest dependency findings, test results and deployment precautions. Existing sessions must sign in again when the profile binding is deployed.
+
 ## Local development
 
 Use PHP 8.2 with Composer 2, mbstring, fileinfo, OpenSSL, the PDO driver for your local database, and PDO SQLite for tests. Use Node 22.19 or later in the 22.x series. Run these commands from the repository root.
@@ -22,7 +24,7 @@ npm run test:e2e
 
 PHPUnit uses SQLite in memory and a test-only random key. Playwright starts its own loopback PHP server on port 18763 against a new temporary SQLite file. It requires the frontend build and PHP on PATH. To use an installed Chromium, set CHROMIUM_PATH to its executable. No real Google or email account is needed for these checks.
 
-For an interactive **new local development database**, copy .env.example to .env only if no environment file exists, set APP_URL and your isolated database connection, then run the following from the root. Only generate a key for a new installation. Keep existing application keys unchanged.
+For an interactive **new local development database**, copy .env.example to .env only if no environment file exists. The example uses SQLite. For a new installation create an empty database/database.sqlite file only if absent, or set DB_DATABASE to a new absolute path. Set APP_URL and verify the isolated connection before running the following from the root. Only generate a key for a new installation. Keep existing application keys unchanged.
 
 ```sh
 php artisan key:generate
@@ -30,6 +32,8 @@ php artisan migrate
 php artisan storage:link
 php artisan serve
 ```
+
+Set NOTIFICATIONS_BUNDLE=false to select the Blade drawer. Use this environment variable with `npm run test:e2e -- notifications.spec.ts` in frontend/ to exercise the fallback. Cross-origin clients need approved comma-separated origins in CORS_ALLOWED_ORIGINS. The defaults support same-origin requests. Set EMAILJS_USER_ID, EMAILJS_SERVICE_ID and EMAILJS_TEMPLATE_ID only to public browser identifiers. A missing configuration leaves bookings intact and reports the delivery failure. Use APP_DEBUG=false and SESSION_SECURE_COOKIE=true for HTTPS deployments.
 
 Register a faculty account, set available hours, then register a student to try scheduling. Administrator provisioning is optional. The database seeder reads **process environment** variables CONSULTEASE_ADMIN_EMAIL and CONSULTEASE_ADMIN_PASSWORD (12–72 bytes). Supply them only to the local seeding process using your secret manager. Run `php artisan db:seed` only on the intended new development database. It does not reset existing credentials.
 

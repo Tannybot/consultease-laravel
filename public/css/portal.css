@@ -1,0 +1,60 @@
+@import url('font-inter.css');
+
+:root {
+    --pine: #003e32;
+    --forest: #032f28;
+    --green: #07634c;
+    --mint: #b5f592;
+    --ink: #10372f;
+    --muted: #556f69;
+    --line: #dce8e3;
+    --paper: #f5f9f7;
+    --shadow: 0 4px 16px #0f503009;
+    --radius: 18px;
+}
+*, *::before, *::after { box-sizing: border-box; }
+body {
+    margin: 0;
+    font: 400 14px/1.5 Inter, sans-serif;
+    background: var(--paper);
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+}
+a { color: var(--green); text-decoration: none; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button, input[type="submit"], input[type="reset"] { cursor: pointer; }
+button { background: none; border: 0; }
+:focus-visible { outline: 3px solid #40ac87; outline-offset: 3px; }
+h1, h2, h3, p { margin: 0; }
+h1, h2, h3 { letter-spacing: -.035em; line-height: 1.18; }
+.ce-icon { display: inline-block; vertical-align: middle; flex: none; }
+.ce-brand {
+    display: inline-flex; gap: 10px; align-items: center; width: fit-content;
+    color: white; font-weight: 750; font-size: 23px; line-height: 1; letter-spacing: -.055em;
+}
+.ce-brand span span { color: var(--mint); }
+.ce-kicker {
+    font-size: 10px; font-weight: 750; letter-spacing: .14em; text-transform: uppercase;
+    color: var(--green); line-height: 1.5;
+}
+.ce-button, .access .btn {
+    border: 1px solid transparent; border-radius: 10px;
+    display: inline-flex; align-items: center; justify-content: center; gap: 9px;
+    padding: 11px 18px; min-height: 43px; background-color: var(--green); color: #fff;
+    font-size: 13px; font-weight: 650; line-height: 1.4; text-align: center;
+    transition: background-color .15s, box-shadow .15s;
+}
+.ce-button:hover, .access .btn:hover { background-color: var(--forest); }
+.ce-button .ce-icon { width: 17px; height: 17px; }
+.ce-button.bright { background: var(--mint); color: var(--forest); }
+.ce-button.bright:hover { background: #d1ffb4; }
+.ce-button.ghost { background: #00362980; border-color: #a4eaad99; color: #fff; }
+.ce-button.ghost:hover { background: var(--green); }
+.ce-button.soft, .access .btn-primary-soft { color: var(--green); background: #e8f5ee; }
+.ce-button.soft:hover, .access .btn-primary-soft:hover { background: #d8efdf; }
+.ce-link { display: inline-flex; align-items: center; gap: 6px; color: var(--green); font-weight: 650; }
+.ce-link:hover { text-decoration: underline; }
+.ce-link .ce-icon { width: 16px; height: 16px; }
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition: none !important; animation: none !important; }
+}

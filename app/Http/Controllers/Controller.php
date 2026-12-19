@@ -5,53 +5,69 @@ namespace App\Http\Controllers;
 use App\Models\Admin\Admin;
 use App\Models\Faculty\Faculty;
 use App\Models\Student\Student;
+use App\Services\Profiles;
+use App\Services\RoleSession;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Foundation\Bus\DispatchesJobs;
 use Illuminate\Foundation\Validation\ValidatesRequests;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Routing\Controller as BaseController;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Session;
 
 class Controller extends BaseController
 {
     use AuthorizesRequests, DispatchesJobs, ValidatesRequests;
-
-    protected function sessionUserEmail(): ?string
-    {
-        return Session::get('user');
-    }
-
-    protected function sessionUserType(): ?string
-    {
-        return Session::get('usertype');
-    }
 
     protected function redirectToLogin(): RedirectResponse
     {
         return redirect()->route('login');
     }
 
-    protected function authenticatedStudent(): ?Student
+    protected function authenticatedStudent(): Student
     {
-        $email = $this->sessionUserEmail();
-
-        return $email ? Student::where('semail', $email)->first() : null;
+        return request()->attributes->get('role_profile');
     }
 
-    protected function authenticatedFaculty(): ?Faculty
+    protected function authenticatedFaculty(): Faculty
     {
-        $email = $this->sessionUserEmail();
-
-        return $email ? Faculty::where('facemail', $email)->first() : null;
+        return request()->attributes->get('role_profile');
     }
 
-    protected function authenticatedAdmin(): ?Admin
+    protected function authenticatedAdmin(): Admin
     {
-        $email = $this->sessionUserEmail();
+        return request()->attributes->get('role_profile');
+    }
 
-        return $email ? Admin::where('aemail', $email)->first() : null;
+    /** Values used by legacy list filters and modal links, including the original field spelling. */
+    protected function validateList(Request $request): void
+    {
+        $rules = [
+            'action' => 'nullable|string|max:40',
+            'error' => 'nullable|string|max:40',
+            'search' => 'nullable|string|max:255',
+            'sheduledate' => 'nullable|date_format:Y-m-d',
+            'docid' => 'nullable|integer|min:1',
+            'title' => 'nullable|string|max:255',
+        ];
+        if ($request->query('id') !== 'none' || !in_array($request->query('action'), ['add-session', 'add'], true)
+            || $request->routeIs('student.appointment*')) {
+            $rules['id'] = 'nullable|integer|min:1';
+        }
+        // A POST field must not mask a malformed query parameter used by a dialog.
+        validator($request->query(), $rules)->validate();
+        if ($request->isMethod('post')) {
+            $request->validate($rules);
+        }
+    }
+
+    protected function roster(int $scheduleId)
+    {
+        return DB::table('appointment')
+            ->join('student', 'student.sid', '=', 'appointment.pid')
+            ->where('appointment.scheduleid', $scheduleId)
+            ->get(['student.sid', 'student.sname', 'student.stel', 'appointment.apponum']);
     }
 
     protected function subjectOptions()
@@ -59,25 +75,56 @@ class Controller extends BaseController
         return DB::table('subject')->orderBy('sname')->get();
     }
 
-    protected function resolveSubjectId($subjectInput)
+    protected function profileData(Request $request, bool $student = false, bool $admin = false): array
     {
-        if (is_numeric($subjectInput)) {
-            $subject = DB::table('subject')->where('id', (int) $subjectInput)->first();
-            if ($subject) {
-                return $subject->id;
+        $rules = [
+            'name' => 'required|string|max:255',
+            'email' => 'required|string|email|max:255',
+            'Tele' => 'required|regex:/^\d{11}$/',
+            'password' => $this->newPasswordRules(),
+            'cpassword' => 'required|same:password',
+            ($student ? 'address' : 'spec') => 'required|string|max:255',
+        ];
+        if (!$admin) {
+            $rules['profile_pic'] = 'bail|nullable|image|mimes:jpg,jpeg,png,webp|max:2048|dimensions:min_width=1,min_height=1';
+        } elseif ($request->routeIs('admin.faculty.edit')) {
+            $rules['id00'] = 'required|integer|min:1';
+            $rules['oldemail'] = 'sometimes|required|string|email|max:255';
+        }
+
+        return $request->validate($rules);
+    }
+
+    protected function editOwnProfile(Request $request, Profiles $profiles): RedirectResponse
+    {
+        $actor = $request->attributes->get('role_profile');
+        $data = $this->profileData($request, $actor instanceof Student);
+        $updated = $profiles->edit($data);
+        if ($updated) {
+            RoleSession::start($updated, $request->session()->get('usertype'));
+        }
+
+        return redirect()->route($actor->getTable().'.settings', [
+            'action' => 'edit', 'id' => $actor->getKey(), 'error' => $updated ? '4' : '1',
+        ]);
+    }
+
+    protected function deleteOwnProfile(Request $request, Profiles $profiles): RedirectResponse
+    {
+        $profiles->delete();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        return $this->redirectToLogin();
+    }
+
+    protected function newPasswordRules(): array
+    {
+        return ['bail', 'required', 'string', 'min:8', 'not_regex:/\x00/', function ($attribute, $value, $fail) {
+            if (config('hashing.driver') === 'bcrypt' && strlen($value) > 72) {
+                $fail('The password must be at most 72 bytes.');
             }
-        }
-
-        $subjectName = trim((string) $subjectInput);
-        if ($subjectName === '') {
-            return null;
-        }
-
-        $existingSubject = DB::table('subject')->where('sname', $subjectName)->first();
-
-        return $existingSubject
-            ? $existingSubject->id
-            : DB::table('subject')->insertGetId(['sname' => $subjectName]);
+        }];
     }
 
     protected function hashPassword(string $plainPassword): string

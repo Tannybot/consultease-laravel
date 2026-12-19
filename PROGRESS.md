@@ -49,3 +49,29 @@ The two local server processes used independent data folders, random credentials
 - Confirm the deployment schema, client usage, backup restore and data reconciliation before rollout. No production dataset was supplied. No historical creator backfill or database transfer was performed. Exercise true concurrent bookings and stale edits on a representative deployment. A fresh-engine smoke test does not establish production data parity.
 - Verify Google account linking and callback with a test OAuth tenant, successful EmailJS delivery with an approved recipient, profile upload storage, CSV edge cases and any untracked clients. Check the fallback drawer on legacy deployment targets. Resolve long or reused notification emails, account deletion retention, login/session lifecycle and remaining multi-table profile edits before migrating identity.
 - Confirm CORS origins and external integrations. Plan a supported Laravel upgrade. Decide how reviews and the purpose field should persist. Before a FastAPI read pilot, document the trusted role/identity bridge and provision an isolated representative dataset. No native mobile project or live backend cutover was introduced.
+
+## 2026-12-20 | Baseline, dependency patches and session controls
+
+- Reviewed the existing tree at 8416832, including the in-progress Blade redesign and local browser tests. The local SQLite file and environment are excluded from Git. No real data was loaded. Baseline passed 28 PHP tests / 274 assertions, 3 Vitest cases, 10 Chromium cases, both builds, Composer validation and frontend lint.
+- Updated 15 locked PHP packages on stable lines, Vitest to 4.1.12 and the Mix lock including Axios 0.36. Rebuilt the generated Mix JS with production settings in a separate directory. Composer advisories fell from 129 to 39. The frontend npm audit fell from 2 to zero and Mix from 52 to 24. Plan a supported framework upgrade and avoid exposing the development server.
+- Verified 34 PHP tests / 455 assertions on SQLite memory after profile-bound sessions, OAuth intent, header and credential handling changes. Sessions from previous deployments require login. Set CORS_ALLOWED_ORIGINS for approved cross-origin clients before rollout. No external OAuth call or live deployment. Next check transactional account changes and notification ownership.
+
+## 2026-12-20 | Account integrity
+
+- Added Profiles and ProfileTest. Revalidated the target identity, treated oldemail as an optional stale-form check, grouped edits and self-deletion into transactions and rejected invalid or duplicate credentials before changing files. An induced SQLite error confirmed rollback of the upload, subject, profile, webuser and notification changes. A malformed photo test prompted an image dimension check.
+- On SQLite in memory 40 tests / 531 assertions passed. Long notification addresses fit the existing 50-character column. Reissued addresses no longer receive unclaimed messages. The API continues to return the current email. No migration ran on existing data. Test production storage separately and review retention before deployment. Next check filter validation, dashboard and directory projections, confirmations, fallback notifications and export behavior.
+
+## 2026-12-20 | Portal queries, filters and browser flows
+
+- Updated list and dialog handlers, card queries, scheduling confirmations, faculty CSV and the notification fallback. The first expanded desktop booking check found a 404 after cancellation redirected to the removed record. Redirects now return to the originating list. Confirmed both successful and failed EmailJS behavior using isolated JavaScript responses. Restricted booking test requests to the local application and test stubs.
+- Confirmed the Blade drawer's slide transition was still in progress during the first bounds assertion. Wait for the transition to finish, assert the same bounds, and keep closed items inert. Both screen sizes passed against the React build and forced Blade path.
+- The static audit found a historical administrator credential in Git. No value was recorded in this report. Rotate any affected deployment accounts. The local ignored environment has debug enabled. The example now defaults to debug off and avoids a machine-specific path.
+
+## 2026-12-20 | Final local verification
+
+| Check | Result |
+| --- | --- |
+| PHP and routes | 47 tests / 668 assertions passed on SQLite memory. All 42 role route registrations checked for guest and wrong-role access. 62 routes listed. Composer validation and runtime platform check, lint of 92 PHP and 52 compiled view files and Git whitespace checks passed. |
+| Disposable engines | MySQL 8.0.44 and PostgreSQL 16.16 each applied 16 migrations, ran expiry on empty tables and passed the relational test with 20 assertions, including long-address inbox migration. Two concurrent PHP processes on each engine competed for one seat. Exactly one was accepted, one reported full, and one row was persisted. Both servers were stopped. |
+| Frontend | Typecheck, lint, formatting, 3 Vitest cases and both production builds passed. A clean Mix rebuild matched the generated JS. Chromium passed 14 main tests plus 2 fallback tests on desktop and phone, including tokenless rejection on all 35 POST routes. No external delivery was authorized or used. |
+| Remaining work | See [the engineering review](ENGINEERING_REVIEW.md) for the changed files, dependency audit, rollback and decisions. Resolve the remaining framework and build-tool advisories, review identity uniqueness and retention, check a restored deployment snapshot and validate authorized integration tenants. Hosted CI, live services, other browser engines and deployment performance remain unverified. |

@@ -8,15 +8,17 @@
         'time' => $booked->scheduletime,
     ];
 @endphp
-<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
+@if(config('services.emailjs.user_id') && config('services.emailjs.service_id') && config('services.emailjs.template_id'))
+<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js" referrerpolicy="no-referrer"></script>
+@endif
 <script>
     (async function () {
         const details = {{ Js::from($emailParams) }};
         let sent = false;
         try {
-            emailjs.init("{{ env('EMAILJS_USER_ID') }}");
-            const serviceId = "{{ env('EMAILJS_SERVICE_ID') }}";
-            const templateId = "{{ env('EMAILJS_TEMPLATE_ID') }}";
+            const { user_id, service_id: serviceId, template_id: templateId } = {{ Js::from(config('services.emailjs')) }};
+            if (!user_id || !serviceId || !templateId || !window.emailjs) throw new Error();
+            emailjs.init(user_id);
             await emailjs.send(serviceId, templateId, details);
             sent = true;
         } catch {

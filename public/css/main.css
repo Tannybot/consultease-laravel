@@ -1,5 +1,4 @@
 @import url('font-inter.css');
-@import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700&display=swap');
 
 :root {
   --primarycolor: #228B22;
@@ -28,7 +27,7 @@ body {
   margin: 0;
   padding: 0;
   border-spacing: 0;
-  font-family: 'Montserrat', Arial, 'Inter', sans-serif;
+  font-family: 'Inter', Arial, sans-serif;
   color: #333;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -78,7 +77,7 @@ body {
   border-radius: var(--radius);
   transition: var(--transition);
   outline: none;
-  font-family: 'Montserrat', Arial, 'Inter', sans-serif;
+  font-family: 'Inter', Arial, sans-serif;
 }
 
 .input-text:hover {
@@ -93,7 +92,7 @@ body {
 }
 
 .input-text::placeholder {
-  font-family: 'Montserrat', Arial, 'Inter', sans-serif;
+  font-family: 'Inter', Arial, sans-serif;
   color: #aaa;
 }
 
@@ -112,7 +111,7 @@ body {
   letter-spacing: 0.3px;
   transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
   border-radius: var(--radius);
-  font-family: 'Montserrat', Arial, 'Inter', sans-serif;
+  font-family: 'Inter', Arial, sans-serif;
   font-weight: 500;
   border: 1px solid transparent;
 }
@@ -179,7 +178,7 @@ body {
   border-radius: var(--radius);
   background-color: #f8f8f8;
   border: 1px solid #e8e8e8;
-  font-family: 'Montserrat', Arial, 'Inter', sans-serif;
+  font-family: 'Inter', Arial, sans-serif;
 }
 
 

@@ -2,6 +2,7 @@
 
 namespace Tests;
 
+use App\Services\RoleSession;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -39,7 +40,9 @@ abstract class ConsultEaseTestCase extends TestCase
     {
         $name = $role === 'a' ? 'admin' : $role.$id;
 
-        return $this->withSession(['user' => "$name@example.test", 'usertype' => $role]);
+        RoleSession::start(RoleSession::find("$name@example.test", $role), $role);
+
+        return $this;
     }
 
     protected function scheduleInput(): array

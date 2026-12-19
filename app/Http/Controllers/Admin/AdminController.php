@@ -3,10 +3,9 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Services\Profiles;
 use App\Services\Scheduling;
 use Illuminate\Http\Request;
-use App\Models\Admin\Admin;
-use Illuminate\Support\Facades\Session;
 use Illuminate\Support\Facades\DB;
 
 class AdminController extends Controller
@@ -14,9 +13,6 @@ class AdminController extends Controller
     public function dashboard()
     {
         $admin = $this->authenticatedAdmin();
-        if (!$admin) {
-            return $this->redirectToLogin();
-        }
 
         $today = date('Y-m-d');
         $nextweek = date("Y-m-d", strtotime("+1 week"));
@@ -24,7 +20,7 @@ class AdminController extends Controller
         // Get counts
         $facultyCount = DB::table('faculty')->count();
         $studentCount = DB::table('student')->count();
-        $appointmentCount = DB::table('appointment')->where('appodate', '>=', $today)->count();
+        $appointmentCount = DB::table('appointment')->where('appodate', $today)->count();
         $scheduleCount = DB::table('schedule')->where('scheduledate', $today)->count();
 
         // Get upcoming appointments
@@ -33,9 +29,11 @@ class AdminController extends Controller
             ->join('student', 'student.sid', '=', 'appointment.pid')
             ->join('faculty', 'schedule.facid', '=', 'faculty.facid')
             ->select('appointment.appoid', 'schedule.scheduleid', 'schedule.title', 'faculty.facname', 'student.sname', 'schedule.scheduledate', 'schedule.scheduletime', 'appointment.apponum', 'appointment.appodate')
+            ->whereNotIn('appointment.status', ['done', 'canceled', 'expired'])
             ->where('schedule.scheduledate', '>=', $today)
             ->where('schedule.scheduledate', '<=', $nextweek)
-            ->orderBy('schedule.scheduledate', 'desc')
+            ->orderBy('schedule.scheduledate')
+            ->orderBy('schedule.scheduletime')
             ->get();
 
         // Get upcoming sessions
@@ -44,47 +42,41 @@ class AdminController extends Controller
             ->select('schedule.scheduleid', 'schedule.title', 'faculty.facname', 'schedule.scheduledate', 'schedule.scheduletime', 'schedule.nop')
             ->where('schedule.scheduledate', '>=', $today)
             ->where('schedule.scheduledate', '<=', $nextweek)
-            ->orderBy('schedule.scheduledate', 'desc')
+            ->orderBy('schedule.scheduledate')
+            ->orderBy('schedule.scheduletime')
             ->get();
 
-        // Optional list for search datalist (admin layout)
-        $facultyList = DB::table('faculty')->select('facname', 'facemail')->get();
-
         return view('admin.dashboard', compact(
-            'admin', 'today', 'nextweek', 'facultyCount', 'studentCount', 'appointmentCount', 'scheduleCount', 'upcomingAppointments', 'upcomingSessions', 'facultyList'
+            'admin', 'today', 'nextweek', 'facultyCount', 'studentCount', 'appointmentCount', 'scheduleCount', 'upcomingAppointments', 'upcomingSessions'
         ));
     }
 
     public function faculty(Request $request)
     {
+        $this->validateList($request);
         $admin = $this->authenticatedAdmin();
-        if (!$admin) {
-            return $this->redirectToLogin();
-        }
 
         $today = date('Y-m-d');
         $action = $request->query('action', '');
         $id = $request->query('id', '');
         $error_1 = $request->query('error', '0');
-        $nameget = $request->query('name', '');
+        $nameget = '';
 
-        $facultyList = DB::table('faculty')->select('facname', 'facemail')->get();
-        $subjects = $this->subjectOptions();
-
-        $query = DB::table('faculty');
-        if ($request->isMethod('post') && $request->has('search')) {
+        $subjects = $this->subjectOptions()->keyBy('id');
+        $query = DB::table('faculty')->select('facid', 'facname', 'facemail', 'subject', 'factel');
+        $searching = $request->isMethod('post') && $request->filled('search');
+        if ($searching) {
             $keyword = $request->input('search');
-            $query->where('facemail', $keyword)
-                ->orWhere('facname', 'like', "%$keyword%");
-            $faculties = $query->get();
+            $query->where('facemail', $keyword)->orWhere('facname', 'like', "%$keyword%");
+        } else {
+            $query->orderByDesc('facid');
         }
-        else {
-            $faculties = $query->orderBy('facid', 'desc')->get();
-        }
-
-        $facultyDetails = null;
-        if (($action == 'view' || $action == 'edit') && $id) {
-            $facultyDetails = DB::table('faculty')->where('facid', $id)->first();
+        $faculties = $query->get();
+        $facultyList = $searching ? DB::table('faculty')->get(['facname', 'facemail']) : $faculties;
+        $facultyDetails = $faculties->firstWhere('facid', $id);
+        if ($action === 'drop') {
+            abort_unless($facultyDetails, 404);
+            $nameget = $facultyDetails->facname;
         }
 
         return view('admin.faculty', compact(
@@ -92,173 +84,70 @@ class AdminController extends Controller
         ));
     }
 
-    public function addFaculty(Request $request)
+    public function addFaculty(Request $request, Profiles $profiles)
     {
-        $request->validate([
-            'name' => 'required|string|max:255',
-            'spec' => 'required|string|max:255',
-            'email' => 'required|email|max:255',
-            'Tele' => 'required|regex:/^\d{11}$/',
-            'password' => 'required|string|min:8',
-            'cpassword' => 'required|same:password',
-        ]);
+        $created = $profiles->addFaculty($this->profileData($request, false, true));
 
-        $name = $request->input('name');
-        $spec = $request->input('spec');
-        $email = $request->input('email');
-        $tele = $request->input('Tele');
-        $password = $request->input('password');
-        $cpassword = $request->input('cpassword');
-        $subjectId = $this->resolveSubjectId($spec);
-
-        if (!$subjectId) {
-            return redirect('/admin/faculty?action=add&id=none&error=3');
-        }
-
-        if ($password == $cpassword) {
-            $existingUser = DB::table('webuser')->where('email', $email)->first();
-            if ($existingUser == null) {
-                DB::table('webuser')->insert([
-                    'email' => $email,
-                    'usertype' => 'f'
-                ]);
-                DB::table('faculty')->insert([
-                    'facemail' => $email,
-                    'facname' => $name,
-                    'facpassword' => $this->hashPassword($password),
-                    'factel' => $tele,
-                    'subject' => $subjectId
-                ]);
-                return redirect('/admin/faculty?action=add&id=none&error=4');
-            }
-            else {
-                return redirect('/admin/faculty?action=add&id=none&error=1');
-            }
-        }
-        else {
-            return redirect('/admin/faculty?action=add&id=none&error=2');
-        }
+        return redirect('/admin/faculty?action=add&id=none&error='.($created ? '4' : '1'));
     }
 
-    public function editFaculty(Request $request)
+    public function editFaculty(Request $request, Profiles $profiles)
     {
-        $request->validate([
-            'name' => 'required|string|max:255',
-            'spec' => 'required|string|max:255',
-            'email' => 'required|email|max:255',
-            'Tele' => 'required|regex:/^\d{11}$/',
-            'password' => 'required|string|min:8',
-            'cpassword' => 'required|same:password',
-        ]);
+        $data = $this->profileData($request, false, true);
+        $updated = $profiles->edit($data, $data['id00']);
 
-        $id = $request->input('id00');
-        $name = $request->input('name');
-        $oldemail = $request->input('oldemail');
-        $email = $request->input('email');
-        $tele = $request->input('Tele');
-        $spec = $request->input('spec');
-        $password = $request->input('password');
-        $cpassword = $request->input('cpassword');
-        $subjectId = $this->resolveSubjectId($spec);
-
-        if (!$subjectId) {
-            return redirect("/admin/faculty?action=edit&id=$id&error=3");
-        }
-
-        if ($password == $cpassword) {
-            $existingUser = DB::table('webuser')->where('email', $email)->first();
-            if ($existingUser == null || $email == $oldemail) {
-                DB::table('webuser')->where('email', $oldemail)->update(['email' => $email]);
-                DB::table('faculty')
-                    ->where('facid', $id)
-                    ->update([
-                    'facemail' => $email,
-                    'facname' => $name,
-                    'facpassword' => $this->hashPassword($password),
-                    'factel' => $tele,
-                    'subject' => $subjectId
-                ]);
-                return redirect("/admin/faculty?action=edit&id=$id&error=4");
-            }
-            else {
-                return redirect("/admin/faculty?action=edit&id=$id&error=1");
-            }
-        }
-        else {
-            return redirect("/admin/faculty?action=edit&id=$id&error=2");
-        }
+        return redirect('/admin/faculty?action=edit&id='.$data['id00'].'&error='.($updated ? '4' : '1'));
     }
 
-    public function deleteFaculty(Request $request)
+    public function deleteFaculty(Request $request, Profiles $profiles)
     {
-        if (!$this->authenticatedAdmin()) { return $this->redirectToLogin(); }
         $id = $request->validate(['id' => 'required|integer|min:1'])['id'];
-
-        DB::transaction(function () use ($id) {
-            $faculty = DB::table('faculty')->where('facid', $id)->lockForUpdate()->first();
-            if (!$faculty) {
-                return;
-            }
-
-            $schedules = DB::table('schedule')->where('facid', $id)->orderBy('scheduleid')
-                ->lockForUpdate()->pluck('scheduleid');
-            DB::table('appointment')->whereIn('scheduleid', $schedules)->delete();
-            DB::table('schedule')->whereIn('scheduleid', $schedules)->delete();
-            DB::table('faculty')->where('facid', $id)->delete();
-            DB::table('webuser')->where('email', $faculty->facemail)->delete();
-        });
+        $profiles->delete($id);
 
         return redirect('/admin/faculty');
     }
 
+    private function filteredRecords(Request $request, \Illuminate\Database\Query\Builder $query)
+    {
+        if (!$request->isMethod('post')) {
+            return $query->orderByDesc('schedule.scheduledate')->get();
+        }
+        if ($request->filled('sheduledate')) {
+            $query->where('schedule.scheduledate', $request->input('sheduledate'));
+        }
+        if ($request->filled('docid')) {
+            $query->where('faculty.facid', $request->input('docid'));
+        }
+
+        return $query->get();
+    }
+
     public function schedule(Request $request)
     {
+        $this->validateList($request);
         $admin = $this->authenticatedAdmin();
-        if (!$admin) {
-            return $this->redirectToLogin();
-        }
 
         $today = date('Y-m-d');
         $action = $request->query('action', '');
         $id = $request->query('id', '');
-        $nameget = $request->query('name', '');
+        $nameget = '';
 
-        $facultyList = DB::table('faculty')->orderBy('facname', 'asc')->get();
+        $facultyList = DB::table('faculty')->orderBy('facname')->get(['facid', 'facname']);
 
         $query = DB::table('schedule')
             ->join('faculty', 'schedule.facid', '=', 'faculty.facid')
             ->select('schedule.scheduleid', 'schedule.title', 'faculty.facname', 'schedule.scheduledate', 'schedule.scheduletime', 'schedule.nop');
 
-        if ($request->isMethod('post')) {
-            if ($request->filled('sheduledate')) {
-                $query->where('schedule.scheduledate', $request->input('sheduledate'));
-            }
-            if ($request->filled('docid')) {
-                $query->where('faculty.facid', $request->input('docid'));
-            }
-            $schedules = $query->get();
-        }
-        else {
-            $schedules = $query->orderBy('schedule.scheduledate', 'desc')->get();
-        }
+        $schedules = $this->filteredRecords($request, $query);
 
-        $sessionDetails = null;
+        $sessionDetails = $schedules->firstWhere('scheduleid', $id);
         $appointments = [];
-        if ($action == 'view' && $id) {
-            $sessionDetails = DB::table('schedule')
-                ->join('faculty', 'schedule.facid', '=', 'faculty.facid')
-                ->where('schedule.scheduleid', $id)
-                ->select('schedule.scheduleid', 'schedule.title', 'faculty.facname', 'schedule.scheduledate', 'schedule.scheduletime', 'schedule.nop')
-                ->first();
-
-            if ($sessionDetails) {
-                $appointments = DB::table('appointment')
-                    ->join('student', 'student.sid', '=', 'appointment.pid')
-                    ->join('schedule', 'schedule.scheduleid', '=', 'appointment.scheduleid')
-                    ->where('schedule.scheduleid', $id)
-                    ->select('student.sid', 'student.sname', 'student.stel', 'appointment.apponum')
-                    ->get();
-            }
+        if ($action === 'drop') {
+            abort_unless($sessionDetails, 404);
+            $nameget = $sessionDetails->title;
+        }
+        if ($action === 'view' && $sessionDetails) {
+            $appointments = $this->roster($sessionDetails->scheduleid);
         }
 
         return view('admin.schedule', compact(
@@ -269,7 +158,6 @@ class AdminController extends Controller
     public function deleteSession(Request $request, Scheduling $scheduling)
     {
         $actor = $this->authenticatedAdmin();
-        if (!$actor) { return $this->redirectToLogin(); }
 
         $data = $request->validate(['id' => 'required|integer|min:1']);
         $scheduling->deleteSession($actor, $data['id']);
@@ -279,19 +167,16 @@ class AdminController extends Controller
 
     public function appointment(Request $request)
     {
+        $this->validateList($request);
         $admin = $this->authenticatedAdmin();
-        if (!$admin) {
-            return $this->redirectToLogin();
-        }
 
         $today = date('Y-m-d');
         $action = $request->query('action', '');
         $id = $request->query('id', '');
-        $nameget = $request->query('name', '');
-        $session = $request->query('session', '');
-        $apponum = $request->query('apponum', '');
+        $nameget = '';
+        $session = $apponum = '';
 
-        $facultyList = DB::table('faculty')->orderBy('facname', 'asc')->get();
+        $facultyList = DB::table('faculty')->orderBy('facname')->get(['facid', 'facname']);
 
         $query = DB::table('appointment')
             ->join('schedule', 'schedule.scheduleid', '=', 'appointment.scheduleid')
@@ -300,17 +185,14 @@ class AdminController extends Controller
             ->select('appointment.appoid', 'schedule.scheduleid', 'schedule.title', 'faculty.facname', 'student.sname', 'schedule.scheduledate', 'schedule.scheduletime', 'appointment.apponum', 'appointment.appodate')
             ->whereNotIn('appointment.status', ['expired']);
 
-        if ($request->isMethod('post')) {
-            if ($request->filled('sheduledate')) {
-                $query->where('schedule.scheduledate', $request->input('sheduledate'));
-            }
-            if ($request->filled('docid')) {
-                $query->where('faculty.facid', $request->input('docid'));
-            }
-            $appointments = $query->get();
-        }
-        else {
-            $appointments = $query->orderBy('schedule.scheduledate', 'desc')->get();
+        $appointments = $this->filteredRecords($request, $query);
+
+        if ($action === 'drop') {
+            $record = $appointments->firstWhere('appoid', $id);
+            abort_unless($record, 404);
+            $nameget = $record->sname;
+            $session = $record->title;
+            $apponum = $record->apponum;
         }
 
         return view('admin.appointment', compact(
@@ -320,39 +202,33 @@ class AdminController extends Controller
 
     public function deleteAppointment(Request $request)
     {
-        $id = $request->input('id');
+        $id = $request->validate(['id' => 'required|integer|min:1'])['id'];
         DB::table('appointment')->where('appoid', $id)->delete();
         return redirect('/admin/appointment');
     }
 
     public function student(Request $request)
     {
+        $this->validateList($request);
         $admin = $this->authenticatedAdmin();
-        if (!$admin) {
-            return $this->redirectToLogin();
-        }
 
         $today = date('Y-m-d');
         $action = $request->query('action', '');
         $id = $request->query('id', '');
 
-        $query = DB::table('student');
-        if ($request->isMethod('post') && $request->has('search')) {
+        $query = DB::table('student')->select('sid', 'sname', 'semail', 'stel', 'profile_pic');
+        $searching = $request->isMethod('post') && $request->filled('search');
+        if ($searching) {
             $keyword = $request->input('search');
-            $query->where('semail', $keyword)
-                ->orWhere('sname', 'like', "%$keyword%");
-            $students = $query->get();
+            $query->where('semail', $keyword)->orWhere('sname', 'like', "%$keyword%");
+        } else {
+            $query->orderByDesc('sid');
         }
-        else {
-            $students = $query->orderBy('sid', 'desc')->get();
-        }
-
-        $studentDetails = null;
-        if ($action == 'view' && $id) {
-            $studentDetails = DB::table('student')->where('sid', $id)->first();
-        }
-
-        $studentDataList = DB::table('student')->select('sname', 'semail')->get();
+        $students = $query->get();
+        $studentDataList = $searching ? DB::table('student')->get(['sname', 'semail']) : $students;
+        $studentDetails = $action === 'view' && $id
+            ? DB::table('student')->where('sid', $id)->first(['sid', 'sname', 'semail', 'stel', 'profile_pic', 'sdob', 'saddress'])
+            : null;
 
         return view('admin.student', compact(
             'admin', 'today', 'action', 'id', 'students', 'studentDetails', 'studentDataList'
@@ -361,10 +237,8 @@ class AdminController extends Controller
 
     public function settings(Request $request)
     {
+        $this->validateList($request);
         $admin = $this->authenticatedAdmin();
-        if (!$admin) {
-            return $this->redirectToLogin();
-        }
         $today = date('Y-m-d');
 
         return view('admin.settings', compact('admin', 'today'));

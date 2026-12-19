@@ -25,6 +25,12 @@ trait CreatesApplication
             'database.connections.sqlite.database' => ':memory:',
             'database.connections.sqlite.foreign_key_constraints' => true,
             'session.driver' => 'array',
+            'app.debug' => false,
+            'services.google.client_id' => 'test',
+            'services.google.client_secret' => bin2hex(random_bytes(16)),
+            'services.emailjs' => ['user_id' => null, 'service_id' => null, 'template_id' => null],
+            'mail.default' => 'array',
+            'cors.allowed_origins' => [],
             'cache.default' => 'array',
         ]);
 

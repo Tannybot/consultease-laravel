@@ -15,6 +15,8 @@ return [
 
     'name' => env('APP_NAME', 'Laravel'),
 
+    'notifications_bundle' => env('NOTIFICATIONS_BUNDLE', true),
+
     /*
      |--------------------------------------------------------------------------
      | Application Environment

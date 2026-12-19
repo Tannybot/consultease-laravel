@@ -3,6 +3,7 @@
 namespace Tests;
 
 use App\Models\Student\Student;
+use App\Services\RoleSession;
 use App\Services\Scheduling;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -48,9 +49,20 @@ class RelationalSchedulingTest extends TestCase
             $id = DB::table('schedule')->sole()->scheduleid;
             $this->assertNull($service->book($other, $id));
             $this->assertNotNull($service->book($creator, $id));
-            $this->withSession(['user' => $creator->semail, 'usertype' => 's'])
-                ->post('/student/schedule', ['search' => date('Y-m-d')])
+            DB::table('webuser')->insert(['email' => $creator->semail, 'usertype' => 's']);
+            RoleSession::start(RoleSession::find($creator->semail, 's'), 's');
+            $this->post('/student/schedule', ['search' => date('Y-m-d')])
                 ->assertOk()->assertSee('Session Full')->assertDontSee('Delete Session');
+            $this->postJson('/api/notifications/log', ['title' => 'First', 'message' => 'Notice'])->assertOk();
+            $email = str_repeat('x', 55).'@example.test';
+            $password = bin2hex(random_bytes(16));
+            $this->post('/student/settings/edit', [
+                'name' => 'Creator', 'email' => $email, 'Tele' => '01234567890',
+                'address' => 'Campus', 'password' => $password, 'cpassword' => $password,
+            ])->assertSessionHas('user', $email);
+            $this->getJson('/api/notifications')->assertOk()->assertJsonPath('notifications.0.user_id', $email);
+            $this->assertLessThanOrEqual(50, strlen(DB::table('web_notifications')->value('user_id')));
+
             try {
                 $service->deleteSession($creator, $id);
                 $this->fail('Another student has an appointment.');

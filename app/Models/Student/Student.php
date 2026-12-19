@@ -13,5 +13,7 @@ class Student extends Model
     protected $primaryKey = 'sid';
     public $timestamps = false;
 
+    protected $hidden = ['spassword', 'account_email', 'google_id'];
+
     protected $fillable = ['semail', 'sname', 'spassword', 'saddress', 'snic', 'sdob', 'stel', 'profile_pic'];
 }

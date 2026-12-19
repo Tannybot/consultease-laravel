@@ -31,15 +31,31 @@ test("student inbox uses the Laravel session, CSRF and keyboard controls", async
   const trigger = page.locator("#notification-btn");
   const toggle = page.locator("#menuToggleButton");
   const dialog = page.getByRole("dialog", { name: "Notifications" });
+  if (isMobile) {
+    await toggle.click();
+    await expect(page.getByRole("navigation")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(toggle).toBeFocused();
+  }
   async function open() {
-    if (isMobile) await toggle.click();
     await trigger.click();
     await expect(dialog).toBeVisible();
+    // The Blade fallback slides in. Measure the final position after its CSS transition.
+    await dialog.evaluate(async (panel) => {
+      await Promise.all(panel.getAnimations().map((animation) => animation.finished));
+    });
     const box = await dialog.boundingBox();
     expect(box?.x).toBeGreaterThanOrEqual(0);
     expect(box!.x + box!.width).toBeLessThanOrEqual(page.viewportSize()!.width + 1);
   }
+  await page.route(
+    "**/api/notifications",
+    (route) => route.fulfill({ json: { unexpected: true } }),
+    { times: 1 },
+  );
   await open();
+  await expect(dialog.getByRole("alert")).toContainText("Could not load notifications");
+  await dialog.getByRole("button", { name: "Try again" }).click();
   await expect(dialog.getByText("No new notifications.")).toBeVisible();
   await dialog.getByRole("button", { name: "Close notifications" }).click();
   await expect(dialog).toBeHidden();
@@ -70,7 +86,7 @@ test("student inbox uses the Laravel session, CSRF and keyboard controls", async
   expect((await receipt).status()).toBe(200);
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
-  await expect(isMobile ? toggle : trigger).toBeFocused();
+  await expect(trigger).toBeFocused();
   await open();
   await expect(notice).toBeVisible();
   await expect(dialog.locator(".unread")).toHaveCount(0);

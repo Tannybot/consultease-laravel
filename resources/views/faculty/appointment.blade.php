@@ -1,249 +1,7 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta http-equiv="X-UA-Compatible" content="IE=edge">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="stylesheet" href="{{ asset('css/animations.css') }}">
-    <link rel="stylesheet" href="{{ asset('css/main.css') }}">
-    <link rel="stylesheet" href="{{ asset('css/admin.css') }}">
-         
-    <title>Appointments</title>
-    <style>
-        .popup{ animation: transitionIn-Y-bottom 0.5s; }
-        .sub-table{ animation: transitionIn-Y-bottom 0.5s; }
+@extends('layouts.workspace', ['role' => 'faculty', 'page' => 'appointment'])
 
-        /* --- Appointment Manager Layout --- */
-        .appt-layout {
-            display: flex;
-            gap: 24px;
-            padding: 0 30px;
-            margin-top: 10px;
-            max-width: 100%;
-        }
-        .appt-calendar-panel {
-            flex: 0 0 60%;
-            min-width: 0;
-        }
-        .appt-details-panel {
-            flex: 1;
-            min-width: 280px;
-        }
-
-        /* --- Calendar --- */
-        .calendar {
-            width: 100%;
-            border-collapse: collapse;
-            box-shadow: 0 2px 12px rgba(0,0,0,0.08);
-            border-radius: 12px;
-            overflow: hidden;
-        }
-        .calendar caption {
-            background: linear-gradient(135deg, #228B22, #2da52d);
-            color: white;
-            padding: 16px 20px;
-            font-size: 18px;
-            font-weight: 700;
-            letter-spacing: 0.3px;
-        }
-        .calendar th {
-            background: #f5f7f5;
-            color: #555;
-            font-weight: 600;
-            font-size: 12px;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-            padding: 14px 8px;
-            border-bottom: 1px solid #e5e5e5;
-        }
-        .calendar td {
-            border: 1px solid #f0f0f0;
-            padding: 14px 8px;
-            text-align: center;
-            font-size: 13px;
-            vertical-align: top;
-            height: 70px;
-            transition: background 0.15s;
-            cursor: default;
-        }
-        .calendar .day { cursor: pointer; position: relative; }
-        .calendar .day:hover { background: #f1f3f4; }
-        .calendar .day.active-day {
-            background: #e8f5e9 !important;
-            box-shadow: inset 0 0 0 2px #228B22;
-            border-radius: 4px;
-        }
-        .calendar .has-session {
-            background: #fff8e1;
-            font-weight: 600;
-        }
-        .calendar .has-session:hover { background: #fff3cd; }
-        .calendar .has-appointment {
-            background: #e3f2fd;
-            font-weight: 600;
-        }
-        .calendar .has-appointment:hover { background: #bbdefb; }
-        .calendar .has-session.has-appointment {
-            background: linear-gradient(135deg, #fff8e1 50%, #e3f2fd 50%);
-        }
-        .calendar .day small {
-            display: block;
-            font-size: 9px;
-            margin-top: 3px;
-            font-weight: 500;
-        }
-        .calendar .has-session small { color: #e65100; }
-        .calendar .has-appointment small { color: #1565c0; }
-
-        /* --- Details Panel --- */
-        .details-card {
-            background: white;
-            border-radius: 12px;
-            box-shadow: 0 2px 12px rgba(0,0,0,0.08);
-            overflow: hidden;
-            position: sticky;
-            top: 20px;
-        }
-        .details-header {
-            background: linear-gradient(135deg, #228B22, #2da52d);
-            color: white;
-            padding: 16px 20px;
-            font-size: 15px;
-            font-weight: 700;
-        }
-        .details-header .date-label {
-            font-size: 12px;
-            opacity: 0.85;
-            font-weight: 400;
-            margin-top: 4px;
-        }
-        .details-body {
-            padding: 16px 20px;
-            max-height: 520px;
-            overflow-y: auto;
-        }
-        .details-empty {
-            text-align: center;
-            padding: 48px 16px;
-            color: #aaa;
-        }
-        .details-empty .icon { font-size: 40px; margin-bottom: 10px; display: block; }
-        .details-empty p { font-size: 14px; margin: 0; }
-        .details-section-title {
-            font-size: 11px;
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: 0.6px;
-            color: #888;
-            margin: 16px 0 8px;
-            padding-bottom: 6px;
-            border-bottom: 1px solid #f0f0f0;
-        }
-        .details-section-title:first-child { margin-top: 0; }
-        .session-item, .booking-item {
-            padding: 12px;
-            margin-bottom: 8px;
-            border-radius: 8px;
-            background: #fafafa;
-            border-left: 3px solid #228B22;
-        }
-        .booking-item { border-left-color: #1976d2; }
-        .session-item .sess-title {
-            font-weight: 600;
-            font-size: 14px;
-            color: #333;
-        }
-        .session-item .sess-time {
-            font-size: 12px;
-            color: #777;
-            margin-top: 2px;
-        }
-        .booking-item .book-student {
-            font-weight: 600;
-            font-size: 14px;
-            color: #333;
-        }
-        .booking-item .book-meta {
-            font-size: 12px;
-            color: #777;
-            margin-top: 2px;
-        }
-        .booking-item .book-actions {
-            display: flex;
-            gap: 8px;
-            margin-top: 10px;
-        }
-        .booking-item .book-actions button {
-            padding: 5px 14px;
-            border: none;
-            border-radius: 6px;
-            font-size: 12px;
-            font-weight: 600;
-            cursor: pointer;
-            transition: opacity 0.2s;
-        }
-        .booking-item .book-actions button:hover { opacity: 0.85; }
-        .booking-item .btn-done {
-            background: #e8f5e9;
-            color: #2e7d32;
-        }
-        .booking-item .btn-cancel {
-            background: #fce4ec;
-            color: #c62828;
-        }
-
-        /* --- Legend --- */
-        .cal-legend {
-            display: flex;
-            gap: 16px;
-            margin-top: 12px;
-            font-size: 11px;
-            color: #777;
-        }
-        .cal-legend span {
-            display: flex;
-            align-items: center;
-            gap: 5px;
-        }
-        .cal-legend .dot {
-            width: 10px;
-            height: 10px;
-            border-radius: 50%;
-            display: inline-block;
-        }
-        .cal-legend .dot-session { background: #fff3e0; border: 1px solid #e65100; }
-        .cal-legend .dot-booked { background: #e3f2fd; border: 1px solid #1565c0; }
-
-        /* --- Popups for delete/view --- */
-        .appointment-popup { display: none; }
-        .review-modal {
-            display: none;
-            position: fixed;
-            top: 50%;
-            left: 50%;
-            transform: translate(-50%, -50%);
-            background: white;
-            border-radius: 12px;
-            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
-            padding: 30px;
-            z-index: 1001;
-            max-width: 500px;
-            width: 90%;
-        }
-        .review-modal h3 { margin-top: 0; color: #333; }
-        .stars { display: flex; gap: 5px; margin: 10px 0; }
-        .stars input { display: none; }
-        .stars label { font-size: 30px; color: #ddd; cursor: pointer; }
-        .stars input:checked ~ label,
-        .stars label:hover,
-        .stars label:hover ~ label { color: #ffc107; }
-        .review-modal textarea { width: 100%; height: 80px; margin: 10px 0; }
-        .review-modal .buttons { display: flex; justify-content: flex-end; gap: 10px; }
-    </style>
-    <link href="{{ asset('css/responsive.css') }}" rel="stylesheet">
-</head>
-<body>
-    @php
+@section('content')
+@php
         // Pure PHP helper function to render calendar
         $buildCalendar = function ($month, $year, $schedules, $appointments) {
             $daysOfWeek = array('Sun','Mon','Tue','Wed','Thu','Fri','Sat');
@@ -275,17 +33,20 @@
                 $currentDate = "$year-" . str_pad($month, 2, "0", STR_PAD_LEFT) . "-" . str_pad($currentDay, 2, "0", STR_PAD_LEFT);
                 $class = 'day';
                 $content = $currentDay;
+                $description = $currentDate;
                 $hasSession = isset($schedules[$currentDate]);
                 $hasAppointment = isset($appointments[$currentDate]);
                 if($hasSession){
                     $class .= ' has-session';
+                    $description .= ', ' . count($schedules[$currentDate]) . ' sessions';
                     $content .= '<br><small>' . count($schedules[$currentDate]) . ' sess</small>';
                     if($hasAppointment){
                         $class .= ' has-appointment';
+                        $description .= ', ' . count($appointments[$currentDate]) . ' bookings';
                         $content .= '<br><small>' . count($appointments[$currentDate]) . ' booked</small>';
                     }
                 }
-                $calendar .= "<td class='$class' data-date='$currentDate' tabindex='0' role='button' aria-label='$currentDate'>$content</td>";
+                $calendar .= "<td class='$class' data-date='$currentDate' tabindex='0' role='button' aria-label='$description'>$content</td>";
 
                 $currentDay++;
                 $dayOfWeek++;
@@ -301,32 +62,7 @@
             return $calendar;
         };
     @endphp
-
-    <div class="container">
-                @include('shared.sidebar-faculty', ['activePage' => 'appointment'])
-<div class="dash-body" id="dash-body">
-            <table border="0" width="100%" style="border-spacing:0;margin:0;padding:0;margin-top:25px;">
-                <tr>
-                    <td width="13%">
-                        <a href="{{ url('/faculty/dashboard') }}"><button class="login-btn btn-primary-soft btn btn-icon-back" style="padding-top:11px;padding-bottom:11px;margin-left:20px;width:125px"><font class="tn-in-text">Back</font></button></a>
-                    </td>
-                    <td colspan="1" class="nav-bar" style="display: flex; align-items: center;">
-                        @include('shared.hamburger')
-                        <p style="font-size: 23px;padding-left:12px;font-weight: 600;margin-left:20px;">My Appointments</p>
-                    </td>
-                    <td width="15%">
-                        <p style="font-size:14px;color:rgb(119,119,119);padding:0;margin:0;text-align:right;">Today's Date</p>
-                        <p class="heading-sub12" style="padding:0;margin:0;">
-                            {{ $today }}
-                        </p>
-                    </td>
-                    <td width="10%">
-                        <button class="btn-label" style="display:flex;justify-content:center;align-items:center;"><img src="{{ asset('img/calendar.svg') }}" width="100%"></button>
-                    </td>
-                </tr>
-            </table>
-
-            <div class="appt-layout">
+<div class="appt-layout">
                 <div class="appt-calendar-panel">
                     {!! $buildCalendar(date('m'), date('Y'), $schedules, $appointments) !!}
                     <div class="cal-legend">
@@ -338,65 +74,58 @@
                     <div class="details-card">
                         <div class="details-header">
                             <div>Booking Details</div>
-                            <div class="date-label" id="details-date-label">Click a date to view details</div>
+                            <div class="date-label" id="details-date-label">Choose a date</div>
                         </div>
-                        <div class="details-body" id="details-body">
+                        <div class="details-body" id="details-body" aria-live="polite">
                             <div class="details-empty">
-                                <span class="icon">&#128197;</span>
+                                <x-icon name="calendar" />
                                 <p>Select a date on the calendar to view sessions and bookings</p>
                             </div>
                         </div>
                     </div>
                 </div>
             </div>
-        </div>
-   </div>
+@endsection
 
-   <div id="review-modal" class="review-modal">
-       <span class="close" onclick="closeReviewModal()">&times;</span>
+@section('dialogs')
+<dialog id="review-modal" class="review-modal" aria-label="Review student">
+       <button type="button" class="close" aria-label="Close" onclick="closeReviewModal()">&times;</button>
        <h3>Review Student</h3>
        <form id="review-form" action="{{ url('/faculty/submit-review') }}" method="post">
            @csrf
            <input type="hidden" name="appoid" id="review-appoid">
            <label>Rating:</label>
-           <div class="stars">
-               <input type="radio" id="star5" name="rating" value="5"><label for="star5">&#9733;</label>
-               <input type="radio" id="star4" name="rating" value="4"><label for="star4">&#9733;</label>
-               <input type="radio" id="star3" name="rating" value="3"><label for="star3">&#9733;</label>
-               <input type="radio" id="star2" name="rating" value="2"><label for="star2">&#9733;</label>
-               <input type="radio" id="star1" name="rating" value="1"><label for="star1">&#9733;</label>
+           <div class="stars" role="radiogroup" aria-label="Rating">
+               <input type="radio" id="star5" name="rating" value="5" aria-label="5 out of 5"><label for="star5">&#9733;</label>
+               <input type="radio" id="star4" name="rating" value="4" aria-label="4 out of 5"><label for="star4">&#9733;</label>
+               <input type="radio" id="star3" name="rating" value="3" aria-label="3 out of 5"><label for="star3">&#9733;</label>
+               <input type="radio" id="star2" name="rating" value="2" aria-label="2 out of 5"><label for="star2">&#9733;</label>
+               <input type="radio" id="star1" name="rating" value="1" aria-label="1 out of 5"><label for="star1">&#9733;</label>
            </div>
-           <label>Comments (optional):</label>
-           <textarea name="comments" placeholder="Leave your comments here..."></textarea>
+           <label for="review-comments">Comments (optional)</label>
+           <textarea id="review-comments" name="comments" placeholder="Leave your comments here..."></textarea>
            <div class="buttons">
                <button type="button" class="btn btn-primary-soft" onclick="closeReviewModal()">Cancel</button>
                <button type="submit" class="btn btn-primary">Submit Review</button>
            </div>
        </form>
-   </div>
-   @if($action=='drop')
-        <div id="popup1" class="overlay">
-            <div class="popup">
-                <center>
-                    <h2>Are you sure?</h2>
-                    <a class="close" href="{{ url('/faculty/appointment') }}">&times;</a>
-                    <div class="content">
-                        You want to delete this record<br><br>
-                        Student Name: &nbsp;<b>{{ substr($nameget,0,40) }}</b><br>
-                        Appointment number &nbsp; : <b>{{ substr($apponum,0,40) }}</b><br><br>
-                    </div>
-                    <div style="display: flex;justify-content: center;">
-                        <form action="{{ url('/faculty/appointment/delete') }}" method="POST">
-                            @csrf
-                            <input type="hidden" name="appoid" value="{{ $id }}">
-                            <button type="submit" class="btn-primary btn" style="display:flex;justify-content:center;align-items:center;margin:10px;padding:10px;"><font class="tn-in-text">&nbsp;Yes&nbsp;</font></button>
-                        </form>&nbsp;&nbsp;&nbsp;
-                        <a href="{{ url('/faculty/appointment') }}" class="non-style-link"><button class="btn-primary btn" style="display:flex;justify-content:center;align-items:center;margin:10px;padding:10px;"><font class="tn-in-text">&nbsp;&nbsp;No&nbsp;&nbsp;</font></button></a>
-                    </div>
-                </center>
-            </div>
+   </dialog>
+
+@if($action=='drop')
+    <div class="overlay">
+        <div class="popup">
+            <h2>Cancel this booking?</h2>
+            <a class="close" aria-label="Close" href="{{ route('faculty.appointment') }}">&times;</a>
+            <p>This will cancel booking #{{ $apponum }} for {{ $nameget }}.</p>
+            <form class="ce-actions" action="{{ route('faculty.appointment.delete') }}" method="POST">
+                @csrf
+                <input type="hidden" name="appoid" value="{{ $id }}">
+                <button type="submit" class="ce-button destructive">Yes, cancel</button>
+                <a href="{{ route('faculty.appointment') }}" class="ce-button soft">Keep booking</a>
+            </form>
         </div>
-   @endif
+    </div>
+@endif
 
     @foreach($schedules as $date => $sessions)
         <template id="day-{{ $date }}">
@@ -404,7 +133,7 @@
             @foreach($sessions as $session)
                 <div class="session-item">
                     <div class="sess-title">{{ $session['title'] }}</div>
-                    <div class="sess-time">&#128337; {{ $session['scheduletime'] }}</div>
+                    <div class="sess-time"><x-icon name="clock" /> {{ $session['scheduletime'] }}</div>
                 </div>
             @endforeach
             @if(!empty($appointments[$date]))
@@ -460,7 +189,7 @@
             if (urlParams.get('action') === 'review') {
                 const appoid = urlParams.get('id');
                 document.getElementById('review-appoid').value = appoid;
-                document.getElementById('review-modal').style.display = 'block';
+                document.getElementById('review-modal').showModal();
             }
             if (urlParams.get('review') === 'success') {
                 alert('Review submitted successfully!');
@@ -491,11 +220,8 @@
         }
 
         function closeReviewModal() {
-            document.getElementById('review-modal').style.display = 'none';
+            document.getElementById('review-modal').close();
             // Optionally clear URL parameters if wanted
         }
     </script>
-    @include('shared.notifications')
-</body>
-</html>
-
+@endsection

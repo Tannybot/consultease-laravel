@@ -3,13 +3,13 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
+use App\Models\Auth\WebNotification;
 use App\Models\Auth\WebUser;
-use App\Models\Admin\Admin;
-use App\Models\Faculty\Faculty;
-use App\Models\Student\Student;
-use Illuminate\Support\Facades\Session;
+use App\Services\Profiles;
+use App\Services\RoleSession;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Session;
 use Laravel\Socialite\Facades\Socialite;
 
 class AuthController extends Controller
@@ -21,237 +21,142 @@ class AuthController extends Controller
 
     public function authenticate(Request $request)
     {
-        $request->validate([
-            'useremail' => 'required|email|max:255',
-            'userpassword' => 'required|string'
+        $data = $request->validate([
+            'useremail' => 'required|string|email|max:255',
+            'userpassword' => 'required|string|not_regex:/\x00/',
         ]);
-
-        $email = $request->input('useremail');
-        $password = $request->input('userpassword');
-
-        $webuser = WebUser::where('email', $email)->first();
-
-        $role = $webuser->usertype ?? null;
-        $accounts = [
-            's' => [Student::class, 'semail', 'spassword'],
-            'f' => [Faculty::class, 'facemail', 'facpassword'],
-            'a' => [Admin::class, 'aemail', 'apassword'],
-        ];
-        $profile = null;
-        if (isset($accounts[$role])) {
-            [$model, $identity, $field] = $accounts[$role];
-            $profile = $model::where($identity, $email)->first();
-        }
-
+        $email = $data['useremail'];
+        $role = WebUser::whereKey($email)->value('usertype');
+        $profile = in_array($role, ['s', 'f', 'a'], true) ? RoleSession::find($email, $role) : null;
+        $password = $data['userpassword'];
+        $field = $profile ? RoleSession::passwordField($role) : null;
         $stored = $profile ? $profile->{$field} : null;
-        // Never reactivate short plaintext admin credentials from the legacy seeder.
+
+        // Never reactivate short plaintext administrator credentials.
         if (($role === 'a' && strlen((string) $stored) < 8) || !$this->verifyPassword($password, $stored)) {
             return back()->with('error', 'Wrong credentials: Invalid email or password');
         }
+
         if (!$this->passwordIsHashed($stored)) {
-            $profile->{$field} = $this->hashPassword($password);
-            $profile->save();
+            $hash = $this->hashPassword($password);
+            // Do not overwrite a concurrent password reset.
+            $changed = $profile->newQuery()->whereKey($profile->getKey())->where($field, $stored)
+                ->update([$field => $hash]);
+            abort_unless($changed, 409);
+            $profile->{$field} = $hash;
         }
 
-        $request->session()->invalidate();
-        $request->session()->regenerateToken();
-        if ($webuser->google_2fa_enabled) {
-            if (!$webuser->google_id) {
-                return $this->redirectToLogin()->with('error', 'Google verification is unavailable. Contact administration.');
-            }
-            Session::put('2fa_pending_email', $webuser->email);
-            Session::put('2fa_pending_usertype', $role);
-
-            return redirect()->route('google.verify');
+        if ($profile->google_2fa_enabled && !$profile->google_id) {
+            return $this->redirectToLogin()->with('error', 'Google verification is unavailable. Contact administration.');
         }
+        RoleSession::start($profile, $role, (bool) $profile->google_2fa_enabled);
 
-        Session::put('user', $webuser->email);
-        Session::put('usertype', $role);
-
-        return $this->redirectToDashboard($role);
+        return $profile->google_2fa_enabled
+            ? redirect()->route('google.verify')
+            : redirect('/'.$profile->getTable().'/dashboard');
     }
 
-    /**
-     * Show the Google 2FA verification page
-     */
     public function showGoogleVerify()
     {
-        if (!Session::has('2fa_pending_email')) {
-            return $this->redirectToLogin()->with('error', 'Please login first.');
-        }
-        return view('auth.google-verify');
+        return RoleSession::current(true) ? view('auth.google-verify') : $this->redirectToLogin();
     }
 
-    /**
-     * Redirect user to Google OAuth consent screen
-     */
     public function redirectToGoogle()
     {
-        if (!Session::has('2fa_pending_email') && !Session::has('user')) {
-            return $this->redirectToLogin();
-        }
-        Session::put('google_oauth_purpose', Session::has('2fa_pending_email') ? '2fa' : 'link');
-
-        return Socialite::driver('google')
-            ->with(['prompt' => 'select_account'])
-            ->redirect();
+        // Linking starts only through the authenticated CSRF-protected settings form.
+        return RoleSession::current(true) ? $this->beginGoogle('2fa') : $this->redirectToLogin();
     }
 
-    /**
-     * Handle the callback from Google OAuth
-     */
-    public function handleGoogleCallback()
+    public function enableGoogle2FA(Request $request)
     {
-        try {
-            $googleUser = Socialite::driver('google')->user();
-        } catch (\Exception $e) {
-            return $this->redirectToLogin()->with('error', 'Google authentication failed. Please try again.');
+        $profile = $request->attributes->get('role_profile');
+        if ($profile->google_2fa_enabled) {
+            return redirect('/'.$profile->getTable().'/settings')->with('error', 'Google verification is already enabled.');
         }
 
+        return $this->beginGoogle('link');
+    }
+
+    private function beginGoogle(string $purpose)
+    {
+        Session::forget('google_oauth_purpose');
+        if (!config('services.google.client_id') || !config('services.google.client_secret')) {
+            return back()->with('error', 'Google authentication is unavailable. Contact administration.');
+        }
+        try {
+            $redirect = Socialite::driver('google')->with(['prompt' => 'select_account'])->redirect();
+            Session::put('google_oauth_purpose', $purpose);
+
+            return $redirect;
+        } catch (\Exception $e) {
+            return back()->with('error', 'Google authentication is unavailable. Please try again later.');
+        }
+    }
+
+    public function handleGoogleCallback()
+    {
         $purpose = Session::pull('google_oauth_purpose');
         if (!in_array($purpose, ['2fa', 'link'], true)) {
             return $this->redirectToLogin()->with('error', 'Session expired. Please login again.');
         }
+        try {
+            $googleId = Socialite::driver('google')->user()->getId();
+        } catch (\Exception $e) {
+            return $this->redirectToLogin()->with('error', 'Google authentication failed. Please try again.');
+        }
 
         if ($purpose === '2fa') {
-            return $this->handleGoogle2FAVerification($googleUser);
-        } else {
-            return $this->handleGoogleAccountLinking($googleUser);
+            $profile = RoleSession::current(true);
+            if (!$profile || !$profile->google_2fa_enabled || !$profile->google_id || $profile->google_id !== $googleId) {
+                return $this->logout()->with('error', 'Google account mismatch. Please use the linked Google account.');
+            }
+            RoleSession::start($profile, Session::get('2fa_pending_usertype'));
+
+            return redirect('/'.$profile->getTable().'/dashboard');
         }
+
+        if (!is_string($googleId) || $googleId === '' || strlen($googleId) > 255) {
+            return $this->redirectToLogin()->with('error', 'Google authentication failed. Please try again.');
+        }
+
+        return $this->changeGoogleLink($googleId);
     }
 
-    /**
-     * Handle Google 2FA verification after password login
-     */
-    private function handleGoogle2FAVerification($googleUser)
+    public function disableGoogle2FA()
     {
-        $email = Session::get('2fa_pending_email');
-        $usertype = Session::get('2fa_pending_usertype');
-
-        if (!$email || !$usertype) {
-            return $this->redirectToLogin()->with('error', 'Session expired. Please login again.');
-        }
-
-        $webuser = WebUser::where('email', $email)->first();
-
-        if (!$webuser || $webuser->usertype !== $usertype || !$webuser->google_2fa_enabled
-            || !$webuser->google_id || $webuser->google_id !== $googleUser->getId()) {
-            // Clear pending session
-            Session::forget(['2fa_pending_email', '2fa_pending_usertype', 'google_oauth_purpose']);
-            return $this->redirectToLogin()->with('error', 'Google account mismatch. Please use the Google account linked to your ConsultEase account.');
-        }
-
-        Session::regenerate(true);
-        Session::forget(['2fa_pending_email', '2fa_pending_usertype', 'google_oauth_purpose']);
-        Session::put('user', $email);
-        Session::put('usertype', $usertype);
-
-        return $this->redirectToDashboard($usertype);
+        return $this->changeGoogleLink(null);
     }
 
-    /**
-     * Handle linking a Google account to the current user
-     */
-    private function handleGoogleAccountLinking($googleUser)
+    private function changeGoogleLink(?string $googleId)
     {
-        Session::forget('google_oauth_purpose');
+        $role = Session::get('usertype');
+        $settings = null;
+        $profile = DB::transaction(function () use ($googleId, &$settings) {
+            $profile = RoleSession::current(false, true);
+            abort_unless($profile, 403);
+            $settings = '/'.$profile->getTable().'/settings';
+            if ($googleId !== null && ($profile->google_2fa_enabled ||
+                WebUser::where('google_id', $googleId)->where('email', '<>', $profile->account_email)->exists())) {
+                return null;
+            }
 
-        $email = $this->sessionUserEmail();
-        if (!$email) {
-            return $this->redirectToLogin()->with('error', 'Please login first.');
+            $profile->google_id = $googleId;
+            $profile->google_2fa_enabled = $googleId !== null;
+            WebUser::whereKey($profile->account_email)->update([
+                'google_id' => $googleId, 'google_2fa_enabled' => $profile->google_2fa_enabled,
+            ]);
+
+            return $profile;
+        });
+        if (!$profile) {
+            return redirect($settings)
+                ->with('error', 'This Google account is already linked.');
         }
+        RoleSession::start($profile, $role);
 
-        $webuser = WebUser::where('email', $email)->first();
-        if (!$webuser) {
-            return $this->redirectToLogin()->with('error', 'User not found.');
-        }
-
-        // Check if this Google ID is already linked to another account
-        $existing = WebUser::where('google_id', $googleUser->getId())
-            ->where('email', '!=', $email)
-            ->first();
-
-        if ($existing) {
-            $redirectUrl = $this->getSettingsUrl($webuser->usertype);
-            return redirect($redirectUrl)->with('error', 'This Google account is already linked to another ConsultEase account.');
-        }
-
-        // Link the Google account and enable 2FA
-        $webuser->google_id = $googleUser->getId();
-        $webuser->google_2fa_enabled = true;
-        $webuser->save();
-
-        $redirectUrl = $this->getSettingsUrl($webuser->usertype);
-        return redirect($redirectUrl)->with('success', 'Google 2FA has been enabled successfully! Your account is now linked to ' . $googleUser->getEmail());
+        return redirect($settings)
+            ->with('success', $googleId ? 'Google 2FA has been enabled successfully!' : 'Google 2FA has been disabled.');
     }
-
-    /**
-     * Enable Google 2FA — redirect to Google to link account
-     */
-    public function enableGoogle2FA()
-    {
-        if (!Session::has('user')) {
-            return $this->redirectToLogin();
-        }
-
-        Session::put('google_oauth_purpose', 'link');
-
-        return Socialite::driver('google')
-            ->with(['prompt' => 'select_account'])
-            ->redirect();
-    }
-
-    /**
-     * Disable Google 2FA
-     */
-    public function disableGoogle2FA(Request $request)
-    {
-        $email = $this->sessionUserEmail();
-        if (!$email) {
-            return $this->redirectToLogin();
-        }
-
-        $webuser = WebUser::where('email', $email)->first();
-        if ($webuser) {
-            $webuser->google_id = null;
-            $webuser->google_2fa_enabled = false;
-            $webuser->save();
-        }
-
-        $usertype = $this->sessionUserType();
-        $redirectUrl = $this->getSettingsUrl($usertype);
-        return redirect($redirectUrl)->with('success', 'Google 2FA has been disabled.');
-    }
-
-    /**
-     * Redirect to the appropriate dashboard based on user type
-     */
-    private function redirectToDashboard($utype)
-    {
-        switch ($utype) {
-            case 's': return redirect('/student/dashboard');
-            case 'a': return redirect('/admin/dashboard');
-            case 'f': return redirect('/faculty/dashboard');
-            default:  return $this->redirectToLogin();
-        }
-    }
-
-    /**
-     * Get settings URL based on user type
-     */
-    private function getSettingsUrl($utype)
-    {
-        switch ($utype) {
-            case 's': return '/student/settings';
-            case 'f': return '/faculty/settings';
-            case 'a': return '/admin/settings';
-            default:  return '/login';
-        }
-    }
-
-    // ──────────────────────────────────────────────
-    // Signup Methods (unchanged)
-    // ──────────────────────────────────────────────
 
     public function showSignup()
     {
@@ -260,18 +165,9 @@ class AuthController extends Controller
 
     public function processSignupRole(Request $request)
     {
-        $request->validate([
-            'role' => 'required|in:student,faculty',
-        ]);
+        $data = $request->validate(['role' => 'required|string|in:student,faculty']);
 
-        $role = $request->input('role');
-        if ($role == 'student') {
-            return redirect()->route('signup.student');
-        }
-        elseif ($role == 'faculty') {
-            return redirect()->route('signup.faculty');
-        }
-        return back()->with('error', 'Please select a role.');
+        return redirect()->route('signup.'.$data['role']);
     }
 
     public function showStudentSignup()
@@ -279,104 +175,66 @@ class AuthController extends Controller
         return view('auth.signup-student');
     }
 
-    public function registerStudent(Request $request)
-    {
-        $request->validate([
-            'fname' => 'required|string|max:100',
-            'lname' => 'required|string|max:100',
-            'address' => 'required|string|max:255',
-            'dob' => 'required|date',
-            'newemail' => 'required|email|max:255|unique:webuser,email',
-            'tele' => 'required|regex:/^\d{11}$/',
-            'newpassword' => 'required|string|min:8',
-            'cpassword' => 'required|same:newpassword'
-        ]);
-
-        $name = trim($request->input('fname') . ' ' . $request->input('lname'));
-        $email = $request->input('newemail');
-
-        DB::transaction(function () use ($request, $email, $name) {
-            Student::insert([
-                'semail' => $email,
-                'sname' => $name,
-                'spassword' => $this->hashPassword($request->input('newpassword')),
-                'saddress' => $request->input('address'),
-                'snic' => '',
-                'sdob' => $request->input('dob'),
-                'stel' => $request->input('tele')
-            ]);
-
-            WebUser::insert([
-                'email' => $email,
-                'usertype' => 's'
-            ]);
-        });
-
-        $request->session()->invalidate();
-        $request->session()->regenerateToken();
-        Session::put('user', $email);
-        Session::put('usertype', 's');
-        Session::put('username', $request->input('fname'));
-
-        return redirect('/student/dashboard');
-    }
-
     public function showFacultySignup()
     {
-        $subjects = $this->subjectOptions();
+        return view('auth.signup-faculty', ['subjects' => $this->subjectOptions()]);
+    }
 
-        return view('auth.signup-faculty', compact('subjects'));
+    public function registerStudent(Request $request)
+    {
+        return $this->register($request, 's');
     }
 
     public function registerFaculty(Request $request)
     {
-        $request->validate([
-            'fname' => 'required|string|max:100',
-            'lname' => 'required|string|max:100',
-            'newemail' => 'required|email|max:255|unique:webuser,email',
-            'tele' => 'required|regex:/^\d{11}$/',
-            'subject' => 'required|string|max:255',
-            'newpassword' => 'required|string|min:8',
-            'cpassword' => 'required|same:newpassword'
-        ]);
-
-        $name = trim($request->input('fname') . ' ' . $request->input('lname'));
-        $email = $request->input('newemail');
-        DB::transaction(function () use ($request, $email, $name) {
-            $subjectId = $this->resolveSubjectId($request->input('subject'));
-
-            if (!$subjectId) {
-                throw \Illuminate\Validation\ValidationException::withMessages(['subject' => 'Please select or enter a valid subject.']);
-            }
-
-            Faculty::insert([
-                'facemail' => $email,
-                'facname' => $name,
-                'facpassword' => $this->hashPassword($request->input('newpassword')),
-                'factel' => $request->input('tele'),
-                'subject' => $subjectId
-            ]);
-
-            WebUser::insert([
-                'email' => $email,
-                'usertype' => 'f'
-            ]);
-        });
-
-        $request->session()->invalidate();
-        $request->session()->regenerateToken();
-        Session::put('user', $email);
-        Session::put('usertype', 'f');
-        Session::put('username', $request->input('fname'));
-
-        return redirect('/faculty/dashboard');
+        return $this->register($request, 'f');
     }
 
-    public function logout(Request $request)
+    private function register(Request $request, string $role)
     {
-        Session::flush();
-        $request->session()->invalidate();
-        $request->session()->regenerateToken();
+        $rules = $role === 's'
+            ? ['address' => 'required|string|max:255', 'dob' => 'required|date_format:Y-m-d|before_or_equal:today']
+            : ['subject' => 'required|string|max:255'];
+        $data = $request->validate($rules + [
+            'fname' => 'required|string|max:100',
+            'lname' => 'required|string|max:100',
+            'newemail' => 'bail|required|string|email|max:255|unique:webuser,email|unique:student,semail|unique:faculty,facemail|unique:admin,aemail',
+            'tele' => 'required|regex:/^\d{11}$/',
+            'newpassword' => $this->newPasswordRules(),
+            'cpassword' => 'required|same:newpassword',
+        ]);
+
+        $email = $data['newemail'];
+        $hash = $this->hashPassword($data['newpassword']);
+        $profile = DB::transaction(function () use ($data, $role, $email, $hash) {
+            $name = $data['fname'].' '.$data['lname'];
+            WebUser::insert(['email' => $email, 'usertype' => $role]);
+            WebNotification::retire($role === 's' ? 'student' : 'faculty', $email);
+            if ($role === 's') {
+                DB::table('student')->insert([
+                    'semail' => $email, 'sname' => $name, 'spassword' => $hash,
+                    'saddress' => $data['address'], 'snic' => '', 'sdob' => $data['dob'], 'stel' => $data['tele'],
+                ]);
+            } else {
+                DB::table('faculty')->insert([
+                    'facemail' => $email, 'facname' => $name, 'facpassword' => $hash,
+                    'factel' => $data['tele'], 'subject' => app(Profiles::class)->subjectId($data['subject']),
+                ]);
+            }
+
+            return RoleSession::find($email, $role);
+        });
+        RoleSession::start($profile, $role);
+        Session::put('username', $data['fname']);
+
+        return redirect('/'.$profile->getTable().'/dashboard');
+    }
+
+    public function logout()
+    {
+        Session::invalidate();
+        Session::regenerateToken();
+
         return $this->redirectToLogin();
     }
 }

@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { randomBytes } from "node:crypto";
+import { readFile } from "node:fs/promises";
 
 async function submit(page: Page, url: string, fields: Record<string, string>) {
   const token = await page.locator('input[name="_token"]').first().inputValue();
@@ -15,23 +16,39 @@ test("a second student's reservation protects the session and appears on the fac
 }) => {
   test.setTimeout(60000);
   const errors: string[] = [];
-  const faculty = await browser.newPage({ baseURL });
-  const guest = await browser.newPage({ baseURL });
+  const viewport = page.viewportSize();
+  const faculty = await browser.newPage({ baseURL, viewport });
+  const guest = await browser.newPage({ baseURL, viewport });
   const uid = randomBytes(6).toString("hex");
-  const title = "Lab <b>" + uid;
+  const title = '=Lab, "quoted" <b>' + uid;
   try {
     for (const member of [faculty, page, guest]) {
       member.on("pageerror", (error) => errors.push(error.message));
       member.on("console", (message) => {
-        if (message.type() === "error") errors.push(message.text());
+        if (message.type() === "error") {
+          const url = message.location().url;
+          errors.push(message.text() + (url ? " " + new URL(url).pathname : ""));
+        }
       });
-      await member.route("https://**", (route) => {
-        // Do not load an external delivery SDK or contact a mail provider in tests.
-        return route.fulfill({
-          contentType: route.request().resourceType() === "script" ? "text/javascript" : "text/css",
-          body: "",
-        });
+      member.on("response", (response) => {
+        if (response.status() >= 400) {
+          errors.push(response.status() + " " + new URL(response.url()).pathname);
+        }
       });
+      await member.route(
+        (url) => url.origin !== baseURL,
+        (route) => {
+          // Do not load an external delivery SDK or contact a mail provider in tests.
+          return route.fulfill({
+            contentType:
+              route.request().resourceType() === "script" ? "text/javascript" : "text/css",
+            body:
+              member === page && route.request().resourceType() === "script"
+                ? "window.emailjs = {init() {}, async send() {}};"
+                : "",
+          });
+        },
+      );
       const role = member === faculty ? "faculty" : "student";
       const password = randomBytes(14).toString("hex");
       await member.goto("/signup/" + role);
@@ -83,6 +100,20 @@ test("a second student's reservation protects the session and appears on the fac
     await expect(card.getByText("Delete Session")).toHaveCount(0);
     await expect(card).toContainText("1 / 2");
 
+    // A local SDK stub exercises the success path without a delivery request.
+    const success = page.waitForResponse((response) =>
+      response.url().endsWith("/api/notifications/log"),
+    );
+    await card.getByText("Book Now").click();
+    expect((await success).request().postDataJSON().title).toBe("Booking Email Sent");
+    await page.getByText("Cancel Booking", { exact: true }).click();
+    await expect(page.getByRole("dialog")).toContainText(title);
+    await page.getByRole("button", { name: "Yes, cancel" }).click();
+    await expect(page).toHaveURL("/student/appointment");
+    await expect(page.getByText("Appointment successfully cancelled.")).toBeVisible();
+    await page.goto("/student/schedule");
+    await expect(card).toContainText("1 / 2");
+
     await faculty.goto("/faculty/appointment");
     await faculty.locator('[data-date="' + today + '"]').press("Enter");
     await expect(faculty.locator(".book-meta")).toContainText(title);
@@ -90,6 +121,15 @@ test("a second student's reservation protects the session and appears on the fac
     await expect(faculty.locator(".has-appointment")).toHaveCount(0);
     await faculty.goto("/faculty/settings?action=history");
     await expect(faculty.locator(".history-table")).toContainText(title);
+    await faculty.getByRole("button", { name: "Booking ID" }).click();
+    await expect(faculty.locator("th").first()).toHaveAttribute("aria-sort", "ascending");
+    const download = faculty.waitForEvent("download");
+    await faculty.getByRole("button", { name: "Export CSV" }).click();
+    const csv = await download;
+    expect(csv.suggestedFilename()).toBe("booking_history.csv");
+    const content = await readFile(await csv.path(), "utf8");
+    expect(content).toContain(`"'=Lab, ""quoted"" <b>${uid}"`);
+    expect(content.split("\r\n")).toHaveLength(2);
     expect(errors).toEqual([]);
   } finally {
     await faculty.close();

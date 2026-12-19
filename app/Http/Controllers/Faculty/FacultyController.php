@@ -3,21 +3,17 @@
 namespace App\Http\Controllers\Faculty;
 
 use App\Http\Controllers\Controller;
+use App\Services\Profiles;
 use App\Services\Scheduling;
 use Illuminate\Http\Request;
-use Illuminate\Validation\ValidationException;
-use App\Models\Auth\WebUser;
-use Illuminate\Support\Facades\Session;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class FacultyController extends Controller
 {
     public function dashboard()
     {
         $faculty = $this->authenticatedFaculty();
-        if (!$faculty) {
-            return $this->redirectToLogin();
-        }
 
         $today = date('Y-m-d');
 
@@ -25,72 +21,64 @@ class FacultyController extends Controller
 
         // Fetch Upcoming Sessions for this week
         $upcomingSessions = DB::table('schedule')
-            ->join('faculty', 'schedule.facid', '=', 'faculty.facid')
+            ->select('scheduleid', 'title', 'scheduledate', 'scheduletime', 'nop')
             ->where('schedule.facid', $faculty->facid)
             ->where('schedule.scheduledate', '>=', $today)
             ->where('schedule.scheduledate', '<=', $nextweek)
-            ->orderBy('schedule.scheduledate', 'desc')
+            ->orderBy('schedule.scheduledate')
+            ->orderBy('schedule.scheduletime')
             ->get();
 
-        return view('faculty.dashboard', compact('faculty', 'today', 'upcomingSessions'));
+        $weekBookings = DB::table('appointment')
+            ->whereIntegerInRaw('scheduleid', $upcomingSessions->pluck('scheduleid'))
+            ->whereNotIn('status', ['done', 'canceled', 'expired'])
+            ->selectRaw('count(*) as bookings, count(distinct pid) as students')
+            ->first();
+
+        return view('faculty.dashboard', compact('faculty', 'today', 'upcomingSessions', 'weekBookings'));
     }
 
     public function appointment(Request $request)
     {
+        $this->validateList($request);
         $faculty = $this->authenticatedFaculty();
-        if (!$faculty) {
-            return $this->redirectToLogin();
-        }
 
         $today = date('Y-m-d');
 
         // Limit the page payload to the month rendered by the calendar.
         $endOfMonth = date('Y-m-t');
-        $schedules = [];
-        $scheduleRecords = DB::table('schedule')
+        $schedules = DB::table('schedule')
             ->where('facid', $faculty->facid)
             ->whereBetween('scheduledate', [$today, $endOfMonth])
             ->orderBy('scheduledate', 'asc')
             ->orderBy('scheduletime', 'asc')
-            ->get();
+            ->get(['scheduledate', 'scheduletime', 'title'])
+            ->map(fn ($record) => (array) $record)->groupBy('scheduledate')->toArray();
 
-        foreach ($scheduleRecords as $row) {
-            $date = $row->scheduledate;
-            if (!isset($schedules[$date])) {
-                $schedules[$date] = [];
-            }
-            $schedules[$date][] = (array)$row;
-        }
-
-        // Fetch appointments grouped by date
-        $appointments = [];
         $appointmentRecords = DB::table('schedule')
             ->join('appointment', 'schedule.scheduleid', '=', 'appointment.scheduleid')
             ->join('student', 'student.sid', '=', 'appointment.pid')
             ->where('schedule.facid', $faculty->facid)
             ->whereBetween('schedule.scheduledate', [$today, $endOfMonth])
             ->whereNotIn('appointment.status', ['done', 'canceled', 'expired'])
-            ->select(
-            'appointment.appoid', 'schedule.scheduleid', 'schedule.title',
-            'student.sname', 'schedule.scheduledate', 'schedule.scheduletime',
-            'appointment.apponum', 'appointment.appodate'
-        )
+            ->select('appointment.appoid', 'schedule.title', 'student.sname',
+                'schedule.scheduledate', 'schedule.scheduletime', 'appointment.apponum')
             ->orderBy('schedule.scheduledate', 'asc')
             ->orderBy('schedule.scheduletime', 'asc')
             ->get();
 
-        foreach ($appointmentRecords as $row) {
-            $date = $row->scheduledate;
-            if (!isset($appointments[$date])) {
-                $appointments[$date] = [];
-            }
-            $appointments[$date][] = (array)$row;
-        }
+        $appointments = $appointmentRecords->map(fn ($record) => (array) $record)
+            ->groupBy('scheduledate')->toArray();
 
         $id = $request->query('id', '');
         $action = $request->query('action', '');
-        $nameget = $request->query('name', '');
-        $apponum = $request->query('apponum', '');
+        $nameget = $apponum = '';
+        if ($action === 'drop') {
+            $record = $appointmentRecords->firstWhere('appoid', $id);
+            abort_unless($record, 404);
+            $nameget = $record->sname;
+            $apponum = $record->apponum;
+        }
 
         return view('faculty.appointment', compact(
             'faculty', 'today', 'schedules', 'appointments', 'id', 'action', 'nameget', 'apponum'
@@ -100,7 +88,6 @@ class FacultyController extends Controller
     private function assignedAppointment(int $id)
     {
         $faculty = $this->authenticatedFaculty();
-        abort_unless($faculty, 403);
 
         return DB::table('appointment')->where('appoid', $id)
             ->whereIn('scheduleid', DB::table('schedule')->select('scheduleid')->where('facid', $faculty->facid));
@@ -138,51 +125,57 @@ class FacultyController extends Controller
 
     public function submitReview(Request $request)
     {
+        $data = $request->validate([
+            'appoid' => 'required|integer|min:1',
+            'rating' => 'required|integer|between:1,5',
+            'comments' => 'nullable|string|max:1000',
+        ]);
+        abort_unless($this->assignedAppointment($data['appoid'])->exists(), 404);
+
         // Simple mock review functionality.
         return redirect()->route('faculty.appointment')->with('review', 'success');
     }
 
     public function schedule(Request $request)
     {
+        $this->validateList($request);
         $faculty = $this->authenticatedFaculty();
-        if (!$faculty) {
-            return $this->redirectToLogin();
-        }
 
         $today = date('Y-m-d');
 
         $query = DB::table('schedule')
             ->join('faculty', 'schedule.facid', '=', 'faculty.facid')
-            ->where('faculty.facid', $faculty->facid);
+            ->where('faculty.facid', $faculty->facid)
+            ->select('schedule.*', 'faculty.facname');
 
         if ($request->isMethod('post') && $request->has('sheduledate') && !empty($request->input('sheduledate'))) {
             $sheduledate = $request->input('sheduledate');
             $query->where('schedule.scheduledate', $sheduledate);
         }
 
-        $schedules = $query->orderBy('schedule.scheduledate', 'asc')->get();
+        if ($request->filled('search')) {
+            $query->where('schedule.title', 'like', '%' . $request->input('search') . '%');
+        }
+
+        $schedules = $query->orderBy('schedule.scheduledate')->orderBy('schedule.scheduletime')->get();
 
         $action = $request->query('action', '');
         $id = $request->query('id', '');
-        $nameget = $request->query('name', '');
+        $nameget = '';
+        if ($action === 'drop') {
+            $record = $schedules->firstWhere('scheduleid', $id);
+            abort_unless($record, 404);
+            $nameget = $record->title;
+        }
 
         $sessionDetails = null;
         $sessionStudents = [];
 
         if ($action === 'view') {
             $request->validate(['id' => 'required|integer|min:1']);
-            $sessionDetails = DB::table('schedule')
-                ->join('faculty', 'schedule.facid', '=', 'faculty.facid')
-                ->where('schedule.facid', $faculty->facid)
-                ->where('schedule.scheduleid', $id)
-                ->select('schedule.*', 'faculty.facname')->first();
+            $sessionDetails = $schedules->firstWhere('scheduleid', $id);
             abort_unless($sessionDetails, 404);
-
-            $sessionStudents = DB::table('appointment')
-                ->join('student', 'student.sid', '=', 'appointment.pid')
-                ->where('appointment.scheduleid', $id)
-                ->select('student.sid', 'student.sname', 'student.stel', 'appointment.apponum')
-                ->get();
+            $sessionStudents = $this->roster($sessionDetails->scheduleid);
         }
 
         return view('faculty.schedule', compact(
@@ -193,7 +186,6 @@ class FacultyController extends Controller
     public function deleteSession(Request $request, Scheduling $scheduling)
     {
         $actor = $this->authenticatedFaculty();
-        if (!$actor) { return $this->redirectToLogin(); }
 
         $data = $request->validate(['id' => 'required|integer|min:1']);
         $scheduling->deleteSession($actor, $data['id']);
@@ -204,9 +196,6 @@ class FacultyController extends Controller
     public function student()
     {
         $faculty = $this->authenticatedFaculty();
-        if (!$faculty) {
-            return $this->redirectToLogin();
-        }
 
         $today = date('Y-m-d');
         $message = 'Student records are managed by the administration. Faculty members can continue using appointments and schedules from the dashboard.';
@@ -216,17 +205,18 @@ class FacultyController extends Controller
 
     public function settings(Request $request)
     {
+        $this->validateList($request);
         $faculty = $this->authenticatedFaculty();
-        if (!$faculty) {
-            return $this->redirectToLogin();
-        }
-        $useremail = $faculty->facemail;
 
         $today = date('Y-m-d');
         $action = $request->query('action', $request->input('action', ''));
         $id = (string) $faculty->facid;
         $error_1 = $request->query('error', '0');
-        $nameget = $request->query('name', $request->input('name', ''));
+        $request->validate([
+            'from_date' => 'nullable|date_format:Y-m-d',
+            'to_date' => 'nullable|date_format:Y-m-d',
+            'subject' => 'nullable|integer|min:1',
+        ]);
 
         $availabilities = [];
         $bookings = [];
@@ -264,21 +254,18 @@ class FacultyController extends Controller
                 ->get();
         }
 
-        $subjects = $this->subjectOptions();
+        $subjects = in_array($action, ['edit', 'history', 'view'], true) ? $this->subjectOptions() : collect();
 
-        $webuser = WebUser::where('email', $useremail)->first();
+        $webuser = $faculty;
 
         return view('faculty.settings', compact(
-            'faculty', 'today', 'action', 'id', 'error_1', 'nameget', 'availabilities', 'bookings', 'subjects', 'request', 'webuser'
+            'faculty', 'today', 'action', 'id', 'error_1', 'availabilities', 'bookings', 'subjects', 'request', 'webuser'
         ));
     }
 
-    public function editFaculty(Request $request)
+    public function editFaculty(Request $request, Profiles $profiles)
     {
         $faculty = $this->authenticatedFaculty();
-        if (!$faculty) {
-            return $this->redirectToLogin();
-        }
 
         if ($request->input('action') === 'update_availability') {
             $data = $request->validate([
@@ -321,72 +308,12 @@ class FacultyController extends Controller
 
             return redirect()->route('faculty.settings')->with('success', 'Availability updated');
         }
-        else {
-            $request->validate([
-                'name' => 'required|string|max:255',
-                'email' => 'required|email|max:255',
-                'Tele' => 'required|regex:/^\d{11}$/',
-                'spec' => 'required|string|max:255',
-                'password' => 'required|string|min:8',
-                'cpassword' => 'required|same:password',
-                'profile_pic' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
-            ]);
 
-            $id = $faculty->facid;
-            $name = $request->input('name');
-            $oldemail = $faculty->facemail;
-            $email = $request->input('email');
-            $tele = $request->input('Tele');
-            $spec = $request->input('spec');
-            $password = $request->input('password');
-            $cpassword = $request->input('cpassword');
-            $subjectId = $this->resolveSubjectId($spec);
-
-            if (!$subjectId) {
-                return redirect('/faculty/settings?action=edit&id=' . $id . '&error=3');
-            }
-
-            $updateData = [
-                'facname' => $name,
-                'facpassword' => $this->hashPassword($password),
-                'factel' => $tele,
-                'subject' => $subjectId
-            ];
-
-            if ($request->hasFile('profile_pic')) {
-                $path = $request->file('profile_pic')->store('profile_pictures', 'public');
-                $updateData['profile_pic'] = $path;
-            }
-
-            if ($password == $cpassword) {
-                $existingUser = DB::table('webuser')->where('email', $email)->first();
-                if ($existingUser == null || $email == $oldemail) {
-                    DB::table('webuser')->where('email', $oldemail)->update(['email' => $email]);
-                    $updateData['facemail'] = $email;
-                    DB::table('faculty')->where('facid', $id)->update($updateData);
-                    Session::put('user', $email);
-                    return redirect('/faculty/settings?action=edit&id=' . $id . '&error=4');
-                }
-                else {
-                    return redirect('/faculty/settings?action=edit&id=' . $id . '&error=1');
-                }
-            }
-            else {
-                return redirect('/faculty/settings?action=edit&id=' . $id . '&error=2');
-            }
-        }
+        return $this->editOwnProfile($request, $profiles);
     }
 
-    public function deleteAccount(Request $request)
+    public function deleteAccount(Request $request, Profiles $profiles)
     {
-        $faculty = $this->authenticatedFaculty();
-        if ($faculty) {
-            DB::table('webuser')->where('email', $faculty->facemail)->delete();
-            $faculty->delete();
-        }
-        Session::flush();
-        $request->session()->invalidate();
-        $request->session()->regenerateToken();
-        return $this->redirectToLogin();
+        return $this->deleteOwnProfile($request, $profiles);
     }
 }

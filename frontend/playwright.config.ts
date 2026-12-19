@@ -1,4 +1,7 @@
 import { defineConfig } from "@playwright/test";
+import { randomBytes } from "node:crypto";
+
+process.env.BROWSER_ADMIN_PASSWORD ??= randomBytes(24).toString("hex");
 
 const baseURL = "http://127.0.0.1:18763";
 export default defineConfig({

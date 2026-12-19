@@ -1,159 +1,103 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta http-equiv="X-UA-Compatible" content="IE=edge">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="stylesheet" href="{{ asset('css/animations.css') }}">
-    <link rel="stylesheet" href="{{ asset('css/main.css') }}">
-    <link rel="stylesheet" href="{{ asset('css/admin.css') }}">
-    <link href="{{ asset('css/responsive.css') }}" rel="stylesheet">
-    <title>Faculty</title>
-    <style>
-        .popup,
-        .sub-table,
-        .page-card {
-            animation: transitionIn-Y-bottom 0.5s;
-        }
-    </style>
-</head>
-<body>
-    <div class="container">
-                @include('shared.sidebar-admin', ['activePage' => 'faculty'])
-<div class="dash-body">
-            <div class="page-shell">
-                <div class="page-toolbar">
-                    <div class="page-toolbar__group">
-                        <a href="{{ url('/admin/dashboard') }}" class="non-style-link">
-                            <button class="login-btn btn-primary-soft btn btn-icon-back">Back</button>
-                        </a>
-                        <div>
-                            <div class="page-toolbar__group">
-                                @include('shared.hamburger')
-                                <h1 class="page-toolbar__title">Faculty Management</h1>
-                            </div>
-                            <p class="page-toolbar__subtitle">Search faculty records, review account details, and manage faculty access from one screen.</p>
-                        </div>
-                    </div>
+@extends('layouts.workspace', ['role' => 'admin', 'page' => 'faculty'])
 
-                    <div class="page-meta">
-                        <div class="page-meta__copy">
-                            <span class="page-meta__label">Today's Date</span>
-                            <span class="page-meta__value">{{ $today }}</span>
-                        </div>
-                        <button class="btn-label">
-                            <img src="{{ asset('img/calendar.svg') }}" width="24" alt="Calendar">
-                        </button>
-                    </div>
-                </div>
-
-                <div class="page-card">
-                    <div class="page-action-row">
-                        <div>
-                            <span class="page-card__eyebrow">Search</span>
-                            <h2 class="page-card__title">Faculty directory</h2>
-                            <p class="page-card__description">Search by faculty name or email to locate the right record quickly.</p>
-                        </div>
-                        <a href="?action=add&id=none&error=0" class="non-style-link">
-                            <button class="login-btn btn-primary btn button-icon" style="background-image: url('{{ asset('img/icons/add.svg') }}'); padding-left: 36px;">Add New Faculty</button>
-                        </a>
-                    </div>
-
-                    <form action="{{ url('/admin/faculty') }}" method="post" class="toolbar-search" style="margin-top: 18px;">
-                        @csrf
-                        <input type="search" name="search" class="input-text header-searchbar" placeholder="Search faculty name or email" list="faculty">
-                        <datalist id="faculty">
-                            @foreach($facultyList as $fac)
-                                <option value="{{ $fac->facname }}"></option>
-                                <option value="{{ $fac->facemail }}"></option>
-                            @endforeach
-                        </datalist>
-                        <input type="submit" value="Search" class="btn btn-primary-soft">
-                    </form>
-
-                    <datalist id="subject-options">
-                        @foreach($subjects as $subject)
-                            <option value="{{ $subject->sname }}"></option>
-                        @endforeach
-                    </datalist>
-                </div>
-
-                <div class="page-card">
-                    <div class="page-card__header">
-                        <div>
-                            <span class="page-card__eyebrow">Records</span>
-                            <h2 class="page-card__title">All Faculty ({{ $faculties->count() }})</h2>
-                            <p class="page-card__description">Browse faculty accounts, review subject assignments, and open quick actions below.</p>
-                        </div>
-                    </div>
-
-                    @if($faculties->count() == 0)
-                        <div class="empty-state">
-                            <img src="{{ asset('img/notfound.svg') }}" alt="No faculty found">
-                            <p>We could not find anything related to your search.</p>
-                            <a class="non-style-link" href="{{ url('/admin/faculty') }}">
-                                <button class="login-btn btn-primary-soft btn">Show all faculty</button>
-                            </a>
-                        </div>
-                    @else
-                        <div class="record-card-grid">
-                            @foreach($faculties as $fac)
-                                <div class="record-card">
-                                    <div>
-                                        <h3 class="record-card__title">{{ substr($fac->facname,0,30) }}</h3>
-                                        <p class="record-card__copy">{{ substr($fac->facemail,0,30) }}</p>
-                                    </div>
-
-                                    <div>
-                                        @php $facultySubjectName = optional($subjects->firstWhere('id', (int) $fac->subject))->sname ?? $fac->subject; @endphp
-                                        <p class="record-card__meta"><strong>Subject:</strong> {{ substr($facultySubjectName,0,40) }}</p>
-                                    </div>
-
-                                    <div class="record-card__actions">
-                                        <a href="?action=edit&id={{ $fac->facid }}&error=0" class="non-style-link">
-                                            <button class="btn-primary-soft btn button-icon btn-edit">Edit</button>
-                                        </a>
-                                        <a href="?action=view&id={{ $fac->facid }}" class="non-style-link">
-                                            <button class="btn-primary-soft btn button-icon btn-view">View</button>
-                                        </a>
-                                        <a href="?action=drop&id={{ $fac->facid }}&name={{ urlencode($fac->facname) }}" class="non-style-link">
-                                            <button class="btn-primary-soft btn button-icon btn-delete">Remove</button>
-                                        </a>
-                                    </div>
-                                </div>
-                            @endforeach
-                        </div>
-                    @endif
-                </div>
+@section('content')
+<div class="page-card">
+        <div class="page-action-row">
+            <div>
+                <h2 class="page-card__title">Faculty directory</h2>
             </div>
+            <a href="?action=add&id=none&error=0" class="login-btn btn-primary btn">Add New Faculty</a>
         </div>
+
+        <form action="{{ url('/admin/faculty') }}" method="post" class="toolbar-search" style="margin-top: 18px;">
+            @csrf
+            <input type="search" name="search" aria-label="Search" value="{{ request('search') }}" class="input-text header-searchbar" placeholder="Search faculty name or email" list="faculty">
+            <datalist id="faculty">
+                @foreach($facultyList as $fac)
+                    <option value="{{ $fac->facname }}"></option>
+                    <option value="{{ $fac->facemail }}"></option>
+                @endforeach
+            </datalist>
+            <input type="submit" value="Search" class="btn btn-primary-soft">
+        </form>
+
+        <datalist id="subject-options">
+            @foreach($subjects as $subject)
+                <option value="{{ $subject->sname }}"></option>
+            @endforeach
+        </datalist>
     </div>
 
-    @if($action=='drop')
+    <div class="page-card">
+        <div class="page-card__header">
+            <div>
+                <h2 class="page-card__title">Faculty ({{ $faculties->count() }})</h2>
+            </div>
+        </div>
+
+        @if($faculties->count() == 0)
+            <div class="empty-state">
+                <x-icon name="calendar" />
+                <p>We could not find anything related to your search.</p>
+                <a href="{{ url('/admin/faculty') }}" class="login-btn btn-primary-soft btn">Show all faculty</a>
+            </div>
+        @else
+            <div class="record-card-grid">
+                @foreach($faculties as $fac)
+                    <div class="record-card">
+                        <div>
+                            <h3 class="record-card__title">{{ $fac->facname }}</h3>
+                            <p class="record-card__copy">{{ $fac->facemail }}</p>
+                        </div>
+
+                        <div>
+                            @php $facultySubjectName = optional($subjects->get((int) $fac->subject))->sname ?? $fac->subject; @endphp
+                            <p class="record-card__meta"><strong>Subject:</strong> {{ mb_substr((string) $facultySubjectName,0,40) }}</p>
+                        </div>
+
+                        <div class="record-card__actions">
+                            <a href="?action=edit&id={{ $fac->facid }}&error=0" class="btn-primary-soft btn btn-edit">Edit</a>
+                            <a href="?action=view&id={{ $fac->facid }}" class="btn-primary-soft btn btn-view">View</a>
+                            <a href="?action=drop&id={{ $fac->facid }}&name={{ urlencode($fac->facname) }}" class="btn-primary-soft btn btn-delete">Remove</a>
+                        </div>
+                    </div>
+                @endforeach
+            </div>
+        @endif
+    </div>
+@endsection
+
+@section('dialogs')
+@php
+    $facultyError = $errors->first() ?: ([
+        '1' => 'Already have an account for this email address.',
+        '2' => 'Password confirmation error. Please confirm your password again.',
+        '3' => 'Please provide a valid subject.',
+    ][$error_1] ?? '');
+@endphp
+@if($action=='drop')
         <div id="popup1" class="overlay">
             <div class="popup">
                 <center>
                     <h2>Delete faculty record?</h2>
-                    <a class="close" href="{{ url('/admin/faculty') }}">&times;</a>
-                    <div class="content">You are about to delete <b>{{ substr(urldecode($nameget),0,40) }}</b>.</div>
+                    <a class="close" aria-label="Close" href="{{ url('/admin/faculty') }}">&times;</a>
+                    <div class="content">You are about to delete <b>{{ mb_substr($nameget,0,40) }}</b>.</div>
                     <div class="dialog-actions">
                         <form action="{{ route('admin.faculty.delete') }}" method="POST">
                             @csrf
                             <input type="hidden" name="id" value="{{ $id }}">
-                            <button type="submit" class="btn-primary btn">Yes, delete</button>
+                            <button type="submit" class="ce-button destructive">Yes, delete</button>
                         </form>
-                        <a href="{{ url('/admin/faculty') }}" class="non-style-link">
-                            <button class="btn-primary-soft btn">Cancel</button>
-                        </a>
+                        <a href="{{ url('/admin/faculty') }}" class="btn-primary-soft btn">Cancel</a>
                     </div>
                 </center>
             </div>
         </div>
-    @elseif($action=='view')
+    @elseif($action=='view' && $facultyDetails)
         <div id="popup1" class="overlay">
             <div class="popup">
                 <center>
-                    <a class="close" href="{{ url('/admin/faculty') }}">&times;</a>
+                    <a class="close" aria-label="Close" href="{{ url('/admin/faculty') }}">&times;</a>
                     <div class="app-form-card" style="text-align:left;">
                         <div class="page-card__header">
                             <div>
@@ -176,33 +120,22 @@
                             </div>
                             <div class="detail-list__item">
                                 <span class="detail-list__label">Subject</span>
-                                <div class="detail-list__value">{{ optional($subjects->firstWhere('id', (int) $facultyDetails->subject))->sname ?? $facultyDetails->subject }}</div>
+                                <div class="detail-list__value">{{ optional($subjects->get((int) $facultyDetails->subject))->sname ?? $facultyDetails->subject }}</div>
                             </div>
                         </div>
                         <div class="dialog-actions">
-                            <a href="{{ url('/admin/faculty') }}" class="non-style-link">
-                                <button class="btn-primary-soft btn">Close</button>
-                            </a>
+                            <a href="{{ url('/admin/faculty') }}" class="btn-primary-soft btn">Close</a>
                         </div>
                     </div>
                 </center>
             </div>
         </div>
     @elseif($action=='add')
-        @php
-            $errorlist = [
-                '1' => 'Already have an account for this email address.',
-                '2' => 'Password confirmation error. Please confirm your password again.',
-                '3' => 'Please provide a valid subject.',
-                '4' => '',
-                '0' => '',
-            ];
-        @endphp
         @if($error_1 != '4')
             <div id="popup1" class="overlay">
                 <div class="popup">
                     <center>
-                        <a class="close" href="{{ url('/admin/faculty') }}">&times;</a>
+                        <a class="close" aria-label="Close" href="{{ url('/admin/faculty') }}">&times;</a>
                         <div class="app-form-card" style="text-align:left;">
                             <div class="page-card__header">
                                 <div>
@@ -211,8 +144,8 @@
                                 </div>
                             </div>
 
-                            @if($errorlist[$error_1] !== '')
-                                <div class="status-banner status-banner--error" style="margin-bottom: 16px;">{{ $errorlist[$error_1] }}</div>
+                            @if($facultyError)
+                                <div class="status-banner status-banner--error" role="alert" style="margin-bottom: 16px;">{{ $facultyError }}</div>
                             @endif
 
                             <form action="{{ route('admin.faculty.add') }}" method="POST" class="auth-form">
@@ -257,31 +190,20 @@
                 <div class="popup">
                     <center>
                         <h2>Faculty added successfully</h2>
-                        <a class="close" href="{{ url('/admin/faculty') }}">&times;</a>
+                        <a class="close" aria-label="Close" href="{{ url('/admin/faculty') }}">&times;</a>
                         <div class="dialog-actions">
-                            <a href="{{ url('/admin/faculty') }}" class="non-style-link">
-                                <button class="btn-primary btn">OK</button>
-                            </a>
+                            <a href="{{ url('/admin/faculty') }}" class="btn-primary btn">OK</a>
                         </div>
                     </center>
                 </div>
             </div>
         @endif
-    @elseif($action=='edit')
-        @php
-            $errorlist = [
-                '1' => 'Already have an account for this email address.',
-                '2' => 'Password confirmation error. Please confirm your password again.',
-                '3' => 'Please provide a valid subject.',
-                '4' => '',
-                '0' => '',
-            ];
-        @endphp
+    @elseif($action=='edit' && ($facultyDetails || $error_1 == '4'))
         @if($error_1 != '4')
             <div id="popup1" class="overlay">
                 <div class="popup">
                     <center>
-                        <a class="close" href="{{ url('/admin/faculty') }}">&times;</a>
+                        <a class="close" aria-label="Close" href="{{ url('/admin/faculty') }}">&times;</a>
                         <div class="app-form-card" style="text-align:left;">
                             <div class="page-card__header">
                                 <div>
@@ -291,8 +213,8 @@
                                 </div>
                             </div>
 
-                            @if($errorlist[$error_1] !== '')
-                                <div class="status-banner status-banner--error" style="margin-bottom: 16px;">{{ $errorlist[$error_1] }}</div>
+                            @if($facultyError)
+                                <div class="status-banner status-banner--error" role="alert" style="margin-bottom: 16px;">{{ $facultyError }}</div>
                             @endif
 
                             <form action="{{ route('admin.faculty.edit') }}" method="POST" class="auth-form">
@@ -315,7 +237,7 @@
                                     </div>
                                     <div class="auth-field">
                                         <label for="edit_spec" class="form-label">Subject</label>
-                                        <input id="edit_spec" type="text" name="spec" class="input-text" placeholder="Subject" list="subject-options" value="{{ optional($subjects->firstWhere('id', (int) $facultyDetails->subject))->sname ?? $facultyDetails->subject }}" required>
+                                        <input id="edit_spec" type="text" name="spec" class="input-text" placeholder="Subject" list="subject-options" value="{{ optional($subjects->get((int) $facultyDetails->subject))->sname ?? $facultyDetails->subject }}" required>
                                     </div>
                                     <div class="auth-field">
                                         <label for="edit_password" class="form-label">Password</label>
@@ -341,19 +263,13 @@
                 <div class="popup">
                     <center>
                         <h2>Faculty updated successfully</h2>
-                        <a class="close" href="{{ url('/admin/faculty') }}">&times;</a>
+                        <a class="close" aria-label="Close" href="{{ url('/admin/faculty') }}">&times;</a>
                         <div class="dialog-actions">
-                            <a href="{{ url('/admin/faculty') }}" class="non-style-link">
-                                <button class="btn-primary btn">OK</button>
-                            </a>
+                            <a href="{{ url('/admin/faculty') }}" class="btn-primary btn">OK</a>
                         </div>
                     </center>
                 </div>
             </div>
         @endif
     @endif
-
-    @include('shared.notifications')
-</body>
-</html>
-
+@endsection

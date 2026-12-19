@@ -15,6 +15,8 @@ class WebUser extends Authenticatable
     protected $keyType = 'string';
     public $timestamps = false;
 
+    protected $hidden = ['google_id'];
+
     protected $fillable = ['email', 'usertype', 'google_id', 'google_2fa_enabled'];
 
     protected $casts = [

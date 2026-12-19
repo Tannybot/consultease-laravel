@@ -3,6 +3,7 @@
     class="hamburger-btn"
     id="menuToggleButton"
     aria-label="Toggle navigation menu"
+    aria-controls="sidebar"
     aria-expanded="false"
     onclick="toggleMenu()"
 >
@@ -38,6 +39,10 @@
 
             const wasOpen = menu.classList.contains('open');
             menu.inert = mobileQuery.matches && !nextState;
+            const frame = document.querySelector('.ce-frame');
+            if (frame) frame.inert = nextState;
+            document.querySelectorAll('.ce-phone > a').forEach(link => link.inert = nextState);
+            toggleButton.inert = nextState;
             menu.classList.toggle('open', nextState);
             overlay.classList.toggle('open', nextState);
             document.body.classList.toggle('menu-open', nextState);

@@ -13,5 +13,7 @@ class Faculty extends Model
     protected $primaryKey = 'facid';
     public $timestamps = false;
 
+    protected $hidden = ['facpassword', 'account_email', 'google_id'];
+
     protected $fillable = ['facemail', 'facname', 'facpassword', 'factel', 'subject', 'profile_pic'];
 }

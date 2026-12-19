@@ -11,9 +11,17 @@ const database = join(directory, "browser.sqlite");
 writeFileSync(database, "", { flag: "wx" });
 const env = {
   ...process.env,
+  CONSULTEASE_ADMIN_EMAIL: "admin@example.test",
+  CONSULTEASE_ADMIN_PASSWORD: process.env.BROWSER_ADMIN_PASSWORD,
   APP_KEY: "base64:" + randomBytes(32).toString("base64"),
   APP_URL: "http://127.0.0.1:18763",
   APP_ENV: "browser",
+  EMAILJS_USER_ID: "fixture",
+  EMAILJS_SERVICE_ID: "fixture",
+  EMAILJS_TEMPLATE_ID: "fixture",
+  NOTIFICATIONS_BUNDLE: process.env.NOTIFICATIONS_BUNDLE ?? "true",
+  SESSION_COOKIE: "consultease_browser_test",
+  VIEW_COMPILED_PATH: directory,
   APP_DEBUG: "false",
   APP_CONFIG_CACHE: join(directory, "config.php"),
   APP_ROUTES_CACHE: join(directory, "routes.php"),
@@ -27,7 +35,7 @@ const env = {
   MAIL_MAILER: "array",
   LOG_CHANNEL: "stderr",
 };
-execFileSync("php", ["artisan", "migrate", "--no-interaction"], { cwd, env });
+execFileSync("php", ["artisan", "migrate", "--seed", "--no-interaction"], { cwd, env });
 const server = spawn("php", ["-S", "127.0.0.1:18763", "-t", "public", "server.php"], {
   cwd,
   env,

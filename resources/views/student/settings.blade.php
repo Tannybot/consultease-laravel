@@ -1,231 +1,47 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta http-equiv="X-UA-Compatible" content="IE=edge">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="stylesheet" href="{{ asset('css/animations.css') }}">
-    <link rel="stylesheet" href="{{ asset('css/main.css') }}">
-    <link rel="stylesheet" href="{{ asset('css/admin.css') }}">
-    <link href="{{ asset('css/responsive.css') }}" rel="stylesheet">
-    <title>Settings</title>
-    <style>
-        .dashbord-tables,
-        .filter-container,
-        .sub-table,
-        .page-card {
-            animation: transitionIn-Y-bottom 0.5s;
-        }
-    </style>
-</head>
-<body>
-<div class="container">
-            @include('shared.sidebar-student', ['activePage' => 'settings'])
-<div class="dash-body">
-        <div class="page-shell">
-            <div class="page-toolbar">
-                <div class="page-toolbar__group">
-                    <a href="{{ url('/student/dashboard') }}" class="non-style-link">
-                        <button class="login-btn btn-primary-soft btn btn-icon-back">Back</button>
-                    </a>
-                    <div>
-                        <div class="page-toolbar__group">
-                            @include('shared.hamburger')
-                            <h1 class="page-toolbar__title">Settings</h1>
-                        </div>
-                        <p class="page-toolbar__subtitle">Manage your account details, security preferences, and profile information.</p>
-                    </div>
-                </div>
+@extends('layouts.workspace', ['role' => 'student', 'page' => 'settings'])
 
-                <div class="page-meta">
-                    <div class="page-meta__copy">
-                        <span class="page-meta__label">Today's Date</span>
-                        <span class="page-meta__value">{{ $today }}</span>
-                    </div>
-                    <button class="btn-label">
-                        <img src="{{ asset('img/calendar.svg') }}" width="24" alt="Calendar">
-                    </button>
-                </div>
-            </div>
+@section('content')
+@include('shared.settings', [
+    'role' => 'student',
+    'account' => $student,
+    'accountName' => $student->sname,
+    'accountId' => $student->sid,
+    'email' => $student->semail,
+    'options' => [
+        ['eye', 'view', 'View profile', 'Review your contact details and campus ID.'],
+        ['edit', 'edit', 'Edit profile', 'Update your information, photo, or password.'],
+    ],
+])
+@endsection
 
-            @if(session('success'))
-                <div class="status-banner status-banner--success">{{ session('success') }}</div>
-            @endif
-
-            @if(session('error'))
-                <div class="status-banner status-banner--error">{{ session('error') }}</div>
-            @endif
-
-            <div class="page-card">
-                <div class="page-card__header">
-                    <div>
-                        <span class="page-card__eyebrow">Account Tools</span>
-                        <h2 class="page-card__title">Manage your student profile</h2>
-                        <p class="page-card__description">Choose an action below to update your account, review details, or manage sign-in security.</p>
-                    </div>
-                </div>
-
-                <div class="settings-stack">
-                    <a href="?action=edit&id={{ $student->sid }}&error=0" class="non-style-link">
-                        <div class="settings-card">
-                            <div class="settings-card__icon" style="background-image: url('{{ asset('img/icons/faculty-hover.svg') }}');"></div>
-                            <div class="settings-card__content">
-                                <h3 class="settings-card__title">Account Settings</h3>
-                                <p class="settings-card__text">Edit your account details, upload a profile picture, and change your password.</p>
-                            </div>
-                        </div>
-                    </a>
-
-                    <a href="?action=view&id={{ $student->sid }}" class="non-style-link">
-                        <div class="settings-card">
-                            <div class="settings-card__icon" style="background-image: url('{{ asset('img/icons/view-iceblue.svg') }}');"></div>
-                            <div class="settings-card__content">
-                                <h3 class="settings-card__title">View Account Details</h3>
-                                <p class="settings-card__text">See the personal information currently stored for your account.</p>
-                            </div>
-                        </div>
-                    </a>
-
-                    <div class="settings-card">
-                        <div class="settings-card__icon" style="background-image: url('{{ asset('img/icons/settings-iceblue.svg') }}');"></div>
-                        <div class="settings-card__content">
-                            <div class="page-action-row" style="gap: 10px;">
-                                <h3 class="settings-card__title" style="margin: 0;">Two-Factor Authentication</h3>
-                                @if($webuser && $webuser->google_2fa_enabled)
-                                    <span class="status-chip status-chip--success">Enabled</span>
-                                @else
-                                    <span class="status-chip status-chip--warning">Disabled</span>
-                                @endif
-                            </div>
-                            <p class="settings-card__text">Secure your account with Google verification each time you sign in.</p>
-                            <div class="settings-card__actions">
-                                @if($webuser && $webuser->google_2fa_enabled)
-                                    <form action="{{ route('google.2fa.disable') }}" method="POST">
-                                        @csrf
-                                        <button type="submit" class="btn-primary-soft btn">Disable Google 2FA</button>
-                                    </form>
-                                @else
-                                    <form action="{{ route('google.2fa.enable') }}" method="POST">
-                                        @csrf
-                                        <button type="submit" class="btn-primary btn">Enable Google 2FA</button>
-                                    </form>
-                                @endif
-                            </div>
-                        </div>
-                    </div>
-
-                    <a href="?action=drop&id={{ $student->sid }}&name={{ $student->sname }}" class="non-style-link">
-                        <div class="settings-card">
-                            <div class="settings-card__icon" style="background-image: url('{{ asset('img/icons/students-hover.svg') }}'); background-color: #fdecea;"></div>
-                            <div class="settings-card__content">
-                                <h3 class="settings-card__title" style="color: #b42318;">Delete Account</h3>
-                                <p class="settings-card__text">Permanently remove your account and student information from the application.</p>
-                            </div>
-                        </div>
-                    </a>
-                </div>
-            </div>
-        </div>
-    </div>
-</div>
-
+@section('dialogs')
 @if($action=='drop')
-    <div id="popup1" class="overlay">
-        <div class="popup">
-            <center>
-                <h2>Delete your account?</h2>
-                <a class="close" href="{{ url('/student/settings') }}">&times;</a>
-                <div class="content">
-                    You are about to delete your account for <b>{{ substr($nameget,0,40) }}</b>.
-                </div>
-                <div class="dialog-actions">
-                    <form action="{{ url('/student/settings/delete') }}" method="POST">
-                        @csrf
-                        <input type="hidden" name="id" value="{{ $id }}">
-                        <button type="submit" class="btn-primary btn">Yes, delete</button>
-                    </form>
-                    <a href="{{ url('/student/settings') }}" class="non-style-link">
-                        <button class="btn-primary-soft btn">No, keep account</button>
-                    </a>
-                </div>
-            </center>
-        </div>
-    </div>
+    @include('shared.delete-account', ['role' => 'student', 'name' => $student->sname, 'accountId' => $student->sid])
 @elseif($action=='view' && $viewStudent)
-    <div id="popup1" class="overlay">
-        <div class="popup popup--profile-id">
-                <a class="close" href="{{ url('/student/settings') }}">&times;</a>
-                <div class="profile-id-card">
-                    <div class="profile-id-card__top">
-                        <div>
-                            <span class="profile-id-card__eyebrow">Student Profile</span>
-                            <h2 class="profile-id-card__title">Student Information Card</h2>
-                            <p class="profile-id-card__subtitle">A cleaner ID-style summary of the account you use in the system.</p>
-                        </div>
-                        <div class="profile-id-card__badge">S-{{ $id }}</div>
-                    </div>
-
-                    <div class="profile-id-card__hero">
-                        <div class="profile-id-card__avatar-wrap">
-                            <img
-                                src="{{ $viewStudent->profile_pic ? asset('storage/' . $viewStudent->profile_pic) : asset('img/user.png') }}"
-                                alt="{{ $viewStudent->sname }}"
-                                class="profile-id-card__avatar"
-                            >
-                        </div>
-                        <div class="profile-id-card__hero-copy">
-                            <p class="profile-id-card__role">Registered Student</p>
-                            <h3 class="profile-id-card__name">{{ $viewStudent->sname }}</h3>
-                            <p class="profile-id-card__meta">{{ $viewStudent->semail }}</p>
-                            <div class="profile-id-card__chips">
-                                <span class="status-chip status-chip--success">Active Account</span>
-                                <span class="profile-id-card__micro">Student ID {{ $id }}</span>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="profile-id-card__grid">
-                        <div class="profile-id-card__field">
-                            <span class="profile-id-card__label">Student ID</span>
-                            <div class="profile-id-card__value">S-{{ $id }}</div>
-                        </div>
-                        <div class="profile-id-card__field">
-                            <span class="profile-id-card__label">Date of Birth</span>
-                            <div class="profile-id-card__value">{{ $viewStudent->sdob }}</div>
-                        </div>
-                        <div class="profile-id-card__field">
-                            <span class="profile-id-card__label">Telephone</span>
-                            <div class="profile-id-card__value">{{ $viewStudent->stel }}</div>
-                        </div>
-                        <div class="profile-id-card__field">
-                            <span class="profile-id-card__label">Email</span>
-                            <div class="profile-id-card__value">{{ $viewStudent->semail }}</div>
-                        </div>
-                        <div class="profile-id-card__field profile-id-card__field--wide">
-                            <span class="profile-id-card__label">Address</span>
-                            <div class="profile-id-card__value">{{ $viewStudent->saddress }}</div>
-                        </div>
-                    </div>
-
-                    <div class="dialog-actions" style="padding: 0 24px 24px;">
-                        <a href="{{ url('/student/settings') }}" class="non-style-link">
-                            <button class="btn-primary-soft btn">Close Card</button>
-                        </a>
-                    </div>
-                </div>
-        </div>
-    </div>
-@elseif($action=='edit' && $viewStudent)
+    @include('shared.profile', [
+        'type' => 'Student',
+        'person' => $viewStudent,
+        'name' => $viewStudent->sname,
+        'back' => 'student.settings',
+        'fields' => [
+            'Student ID' => 'S-'.$viewStudent->sid,
+            'Date of birth' => $viewStudent->sdob,
+            'Telephone' => $viewStudent->stel,
+            'Email' => $viewStudent->semail,
+            'Address' => $viewStudent->saddress,
+        ],
+    ])
+@elseif($action=='edit' && $viewStudent && $error != '4')
     <div id="popup1" class="overlay">
         <div class="popup">
             <center>
-                <a class="close" href="{{ url('/student/settings') }}">&times;</a>
+                <a class="close" aria-label="Close" href="{{ url('/student/settings') }}">&times;</a>
                 <div class="app-form-card" style="text-align:left;">
                     <div class="page-card__header">
                         <div>
                             <span class="page-card__eyebrow">Edit Profile</span>
                             <h2 class="page-card__title">Update student account</h2>
-                            <p class="page-card__description">Student ID: {{ $id }} (auto generated)</p>
+                            <p class="page-card__description">Student ID S-{{ $viewStudent->sid }}</p>
                         </div>
                     </div>
 
@@ -237,7 +53,7 @@
 
                     <form action="{{ url('/student/settings/edit') }}" method="POST" class="auth-form" enctype="multipart/form-data">
                         @csrf
-                        <input type="hidden" value="{{ $id }}" name="id00">
+                        <input type="hidden" value="{{ $viewStudent->sid }}" name="id00">
                         <input type="hidden" name="oldemail" value="{{ $viewStudent->semail }}">
 
                         <div class="app-form-grid">
@@ -281,27 +97,6 @@
         </div>
     </div>
 @elseif($error == '4')
-    <div id="popup1" class="overlay">
-        <div class="popup">
-            <center>
-                <h2>Profile updated</h2>
-                <a class="close" href="{{ url('/student/settings') }}">&times;</a>
-                <div class="content">If you changed your email, please log out and sign back in using your new email address.</div>
-                <div class="dialog-actions">
-                    <a href="{{ url('/student/settings') }}" class="non-style-link">
-                        <button class="btn-primary btn">OK</button>
-                    </a>
-                    <form action="{{ route('logout') }}" method="POST">
-                        @csrf
-                        <button type="submit" class="btn-primary-soft btn">Log out</button>
-                    </form>
-                </div>
-            </center>
-        </div>
-    </div>
+    @include('shared.profile-updated', ['back' => 'student.settings'])
 @endif
-
-@include('shared.notifications')
-</body>
-</html>
-
+@endsection
