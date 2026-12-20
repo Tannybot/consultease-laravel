@@ -1,0 +1,217 @@
+(() => {
+    const mast = document.querySelector('.mast');
+    const nav = mast.querySelector('nav');
+    const menu = mast.querySelector('.menu-toggle');
+    const valley = document.querySelector('.valley');
+    const sound = document.querySelector('.sound');
+    const status = document.querySelector('.scene-status');
+    const light = document.querySelector('.light-switch');
+    const night = valley.querySelector('.night');
+    const motion = matchMedia('(pointer: fine) and (prefers-reduced-motion: no-preference)');
+
+    function setMenu(visible) {
+        mast.classList.toggle('menu-visible', visible);
+        menu.setAttribute('aria-expanded', String(visible));
+        if (!visible) nav.querySelectorAll('details').forEach(item => item.open = false);
+    }
+    menu.hidden = false;
+    menu.addEventListener('click', () => setMenu(!mast.classList.contains('menu-visible')));
+    matchMedia('(max-width: 1000px)').addEventListener('change', () => setMenu(false));
+    document.addEventListener('click', event => {
+        if (menu.contains(event.target) || event.target.closest('nav summary')) return;
+        setMenu(false);
+    });
+    mast.addEventListener('focusout', event => {
+        if (event.relatedTarget && !mast.contains(event.relatedTarget)) setMenu(false);
+    });
+    document.addEventListener('keydown', event => {
+        if (event.key !== 'Escape') return;
+        const open = nav.querySelector('details[open]');
+        if (open) {
+            open.open = false;
+            open.querySelector('summary').focus();
+        } else if (mast.classList.contains('menu-visible')) {
+            setMenu(false);
+            menu.focus();
+        }
+    });
+    function updateMast() {
+        mast.classList.toggle('solid', scrollY > 44);
+    }
+    updateMast();
+    window.addEventListener('scroll', updateMast, { passive: true });
+
+    function showStep(hash) {
+        const step = document.getElementById(hash.slice(1));
+        if (step?.matches('.guide details')) {
+            step.open = true;
+            step.querySelector('summary').focus({ preventScroll: true });
+        }
+    }
+    nav.addEventListener('click', event => {
+        const link = event.target.closest('a');
+        if (link?.hash) showStep(link.hash);
+    });
+    window.addEventListener('hashchange', () => showStep(location.hash));
+    showStep(location.hash);
+
+    function centerScene() {
+        valley.style.removeProperty('--pan-x');
+        valley.style.removeProperty('--pan-y');
+    }
+    valley.addEventListener('pointermove', event => {
+        if (!motion.matches || event.pointerType === 'touch') return;
+        valley.style.setProperty('--pan-x', (innerWidth / 2 - event.clientX) * .015 + 'px');
+        valley.style.setProperty('--pan-y', (innerHeight / 2 - event.clientY) * .012 + 'px');
+    });
+    motion.addEventListener('change', centerScene);
+    valley.addEventListener('pointerleave', centerScene);
+
+    light.hidden = false;
+    light.addEventListener('click', async () => {
+        if (light.hasAttribute('aria-busy')) return;
+        status.textContent = '';
+        light.setAttribute('aria-busy', 'true');
+        const loading = setTimeout(() => status.textContent = 'Loading night scene…', 300);
+        try {
+            if (!night.naturalWidth) {
+                night.src = night.dataset.src;
+                await night.decode();
+            }
+            const active = valley.classList.toggle('after-dark');
+            light.setAttribute('aria-checked', String(active));
+            status.textContent = '';
+        } catch {
+            status.textContent = 'Night scene unavailable. Try again.';
+        } finally {
+            clearTimeout(loading);
+            light.removeAttribute('aria-busy');
+        }
+    });
+
+    // Generate a quiet moving breeze locally, only after a deliberate click.
+    let audio;
+    if (window.AudioContext) sound.hidden = false;
+    function setSound(on) {
+        sound.setAttribute('aria-pressed', String(on));
+        sound.lastElementChild.textContent = on ? 'Sound on' : 'Sound off';
+    }
+    function stopSound() {
+        audio?.close();
+        audio = null;
+        setSound(false);
+    }
+    sound.addEventListener('click', async () => {
+        if (audio) return stopSound();
+        try {
+            audio = new AudioContext();
+            const air = audio.createBuffer(2, audio.sampleRate * 5, audio.sampleRate);
+            for (let channel = 0; channel < 2; channel++) {
+                const samples = air.getChannelData(channel);
+                for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
+            }
+            const breeze = audio.createBufferSource();
+            breeze.buffer = air;
+            breeze.loop = true;
+            const filter = audio.createBiquadFilter();
+            filter.frequency.value = 460;
+            const gust = audio.createOscillator();
+            gust.frequency.value = .115;
+            const depth = audio.createGain();
+            depth.gain.value = 195;
+            gust.connect(depth).connect(filter.frequency);
+            const volume = audio.createGain();
+            volume.gain.value = 0;
+            volume.gain.linearRampToValueAtTime(.18, audio.currentTime + 1);
+            breeze.connect(filter).connect(volume).connect(audio.destination);
+            gust.start();
+            breeze.start();
+            await audio.resume();
+            setSound(!!audio);
+        } catch {
+            stopSound();
+            status.textContent = 'Sound unavailable in this browser.';
+        }
+    });
+    window.addEventListener('pagehide', stopSound);
+    document.addEventListener('visibilitychange', () => {
+        if (document.hidden && audio) stopSound();
+    });
+
+    if (!window.HTMLDialogElement?.prototype.showModal) return;
+    document.querySelectorAll('dialog').forEach(dialog => {
+        dialog.querySelector('.dismiss').addEventListener('click', () => dialog.close());
+        dialog.addEventListener('click', event => {
+            if (event.target !== dialog) return;
+            const box = dialog.getBoundingClientRect();
+            if (event.clientX < box.left || event.clientX > box.right ||
+                event.clientY < box.top || event.clientY > box.bottom) dialog.close();
+        });
+    });
+
+    const start = document.querySelector('.get-started');
+    const email = start.querySelector('input');
+    const register = document.getElementById('register');
+    const newEmail = register.querySelector('#newemail');
+    const login = document.getElementById('login');
+    const username = login.querySelector('#useremail');
+    start.hidden = false;
+    document.querySelector('.start-link').hidden = true;
+    start.addEventListener('submit', event => {
+        event.preventDefault();
+        newEmail.value = email.value;
+        register.showModal();
+        register.querySelector('[name="role"]').focus();
+    });
+    register.addEventListener('close', () => email.value = newEmail.value);
+    login.addEventListener('close', () => {
+        const password = login.querySelector('#userpassword');
+        password.value = '';
+        if (password.type === 'text') login.querySelector('.password button').click();
+    });
+    document.querySelectorAll('[data-login], #register .auth-footer a').forEach(link => {
+        link.addEventListener('click', event => {
+            if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+            event.preventDefault();
+            if (register.open) {
+                username.value = newEmail.value;
+                register.close();
+            } else if (email.value) {
+                username.value = email.value;
+            }
+            login.showModal();
+            (username.value ? login.querySelector('#userpassword') : username).focus();
+        });
+    });
+    if (document.querySelector('.entry-error')) {
+        const error = document.querySelector('.entry-error');
+        const dialog = error.dataset.form === 'register' ? register : login;
+        dialog.querySelector('form').before(error);
+        dialog.showModal();
+    }
+
+    const gallery = document.querySelector('.gallery');
+    const photos = [...document.querySelectorAll('.study')];
+    let current = 0;
+    function showPhoto(index) {
+        current = (index + photos.length) % photos.length;
+        const picture = new Image();
+        picture.src = photos[current].querySelector('img').src;
+        picture.alt = photos[current].dataset.description;
+        gallery.querySelector('img').replaceWith(picture);
+    }
+    photos.forEach((photo, index) => {
+        photo.disabled = false;
+        photo.addEventListener('click', () => {
+            showPhoto(index);
+            gallery.showModal();
+        });
+    });
+    gallery.querySelectorAll('[data-step]').forEach(button => {
+        button.addEventListener('click', () => showPhoto(current + Number(button.dataset.step)));
+    });
+    gallery.addEventListener('keydown', event => {
+        if (event.key === 'ArrowLeft') showPhoto(current - 1);
+        if (event.key === 'ArrowRight') showPhoto(current + 1);
+    });
+})();

@@ -11,6 +11,9 @@
     --paper: #f5f9f7;
     --shadow: 0 4px 16px #0f503009;
     --radius: 18px;
+    --ease: cubic-bezier(.2,.72,.22,1);
+    --iris: #4e60ec;
+    --iris-hover: #3446cb;
 }
 *, *::before, *::after { box-sizing: border-box; }
 body {
@@ -33,6 +36,10 @@ h1, h2, h3 { letter-spacing: -.035em; line-height: 1.18; }
     color: white; font-weight: 750; font-size: 23px; line-height: 1; letter-spacing: -.055em;
 }
 .ce-brand span span { color: var(--mint); }
+.ce-brand:has(svg) { font-weight: 600; letter-spacing: -.05em; }
+.ce-brand:has(svg) span span { color: inherit; }
+.ce-skip { position: fixed; top: -80px; left: 12px; background: #fff; padding: 12px; z-index: 100; }
+.ce-skip:focus { top: 12px; }
 .ce-kicker {
     font-size: 10px; font-weight: 750; letter-spacing: .14em; text-transform: uppercase;
     color: var(--green); line-height: 1.5;
@@ -55,6 +62,42 @@ h1, h2, h3 { letter-spacing: -.035em; line-height: 1.18; }
 .ce-link { display: inline-flex; align-items: center; gap: 6px; color: var(--green); font-weight: 650; }
 .ce-link:hover { text-decoration: underline; }
 .ce-link .ce-icon { width: 16px; height: 16px; }
+@keyframes ce-enter { from { opacity: 0; transform: translateY(12px); } }
+@keyframes ce-spin { to { rotate: 1turn; } }
+@keyframes ce-pop { from { scale: .96; opacity: 0; } }
+@keyframes ce-progress { from { transform: translateX(-100%); } to { transform: translateX(260%); } }
+body.submitting::before {
+    content: ""; position: fixed; inset: 0 auto auto 0; z-index: 10000;
+    width: 40%; height: 3px; background: var(--iris); animation: ce-progress .95s ease-in-out infinite;
+}
+form[aria-busy="true"] :is(button,input)[type="submit"] { opacity: .74; cursor: progress; }
+form[aria-busy="true"] button.ce-button::after {
+    content: ""; width: 1em; height: 1em; border: 2px solid; border-right-color: transparent;
+    border-radius: 50%; animation: ce-spin .7s linear infinite;
+}
+form[aria-busy="true"] button.ce-button .ce-icon { display: none; }
+.workspace .status-banner--success::before {
+    content: ""; display: inline-block; width: 8px; height: 14px;
+    margin: 0 14px 1px 4px; border: solid currentColor; border-width: 0 2px 2px 0; rotate: 45deg;
+}
+@media (prefers-reduced-motion: no-preference) {
+    .access-shell .access-card, .workspace .ce-frame main { animation: ce-enter .4s var(--ease); }
+    .workspace .popup, .workspace .review-modal { animation: ce-pop .32s var(--ease); }
+    .workspace .status-banner--success { animation: ce-enter .4s var(--ease); }
+    .workspace .status-banner--success::before { animation: ce-check .38s .18s var(--ease) backwards; }
+    @keyframes ce-check { from { opacity: 0; scale: .2; } 70% { scale: 1.2; } }
+    .ce-button .ce-icon, .ce-link .ce-icon { transition: translate .25s var(--ease); }
+    :is(.ce-link,.ce-button):hover .ce-icon:has(use[href$="#arrow"]) { translate: 3px; }
+    .ce-button, .ce-link, .role-card, .ce-person, .ce-metric, .workspace .record-card, .menu nav a {
+        transition: background-color .22s, box-shadow .25s, border-color .25s, translate .35s var(--ease);
+    }
+    .ce-button:active { translate: 0 1px; }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    [data-magnet] { translate: var(--pull-x,0) var(--pull-y,0); }
+    .role-card:hover, .ce-person:hover, .ce-metric:hover, .workspace .record-card:hover { translate: 0 -3px; box-shadow: 0 12px 30px #0a40300e; }
+    .menu nav a:hover { translate: 3px; }
+}
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { transition: none !important; animation: none !important; }
 }

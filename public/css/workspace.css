@@ -9,8 +9,6 @@
 }
 .workspace { animation: none; }
 .workspace .ce-icon { color: inherit; }
-.ce-skip { position: fixed; top: -80px; left: 12px; background: #fff; padding: 12px; z-index: 100; }
-.ce-skip:focus { top: 12px; }
 .menu {
     position: fixed; inset: 0 auto 0 0; z-index: 50; display: flex; flex-direction: column;
     width: var(--rail); padding: 0 15px 18px; overflow-y: auto; scrollbar-width: thin; color: white;
@@ -69,18 +67,13 @@
 .ce-hero {
     position: relative; isolation: isolate; overflow: hidden;
     color: white; border-radius: 21px; padding: clamp(26px, 2.5vw, 43px);
-    background: url('../img/campus.svg') right bottom / auto 105% no-repeat,
-        radial-gradient(ellipse at 85% 95%, #90de91, transparent 49%), linear-gradient(115deg,#00382f 42%,#0a7157);
+    background: url('../img/valley-dawn.webp') right 72% / 70% auto no-repeat, var(--forest);
 }
 .ce-hero::before {
     content: ""; position: absolute; inset: 0; z-index: -2;
-    background: linear-gradient(92deg,#00382f 0%,#00382f 42%,#004331c7 54%,transparent 78%);
+    background: linear-gradient(92deg,var(--forest) 30%,#032f28ed 42%,#06283126 75%);
 }
-.ce-hero::after {
-    content: ""; position: absolute; width: 87%; height: 280%; bottom: 0; left: -23%;
-    z-index: -1; background: #00382f; border-radius: 0 0 58% 0; transform: skewX(-13deg);
-    box-shadow: 32px 12px 0 #23895966, 64px 20px 0 #67bc7440;
-}
+.ce-hero .ce-button { border-radius: 40px; }
 .ce-hero .ce-kicker, .ce-hero h2 span { color: var(--mint); }
 .ce-hero .ce-kicker::after { content: ""; display: inline-block; width: 26px; height: 1px; background: #a3dcaf; margin-left: 10px; vertical-align: middle; }
 .ce-hero h2 { font-size: clamp(31px, 3.1vw, 54px); letter-spacing: -.055em; margin: 13px 0 10px; max-width: 68%; overflow-wrap: anywhere; }
@@ -147,7 +140,7 @@
 }
 @media (max-width: 970px) {
     .ce-overview { grid-template-columns: minmax(0,1fr); }
-    .ce-hero { background-size: auto 90%, cover, cover; }
+    .ce-hero { background-size: auto 118%; background-position: right -60px bottom 25%; }
     .ce-hero::before { background: linear-gradient(95deg,#00382f 40%,#00382fc4 60%,transparent 96%); }
     .ce-hero p { max-width: 60%; }
     .ce-tip { background-size: 112px auto; }
@@ -182,11 +175,9 @@
 @media (max-width: 540px) {
     :root { --gap: 12px; --radius: 15px; }
     .ce-hero {
-        padding: 25px 21px 21px; background-position: right -79px bottom, center,center;
-        background-size: auto 78%, cover, cover;
+        padding: 25px 21px 21px; background-position: center; background-size: cover;
     }
-    .ce-hero::before { background: linear-gradient(102deg,#00382f 27%,#00382fbf 64%,#00382f1c 92%); }
-    .ce-hero::after { left: -36%; box-shadow: 21px 8px 0 #23895944,43px 16px 0 #67bc7422; }
+    .ce-hero::before { background: linear-gradient(102deg,#002720ea 5%,#0526369e 70%,#00382f45); }
     .ce-hero h2 { margin-top: 16px; max-width: 95%; font-size: 31px; }
     .ce-hero h2 span { display: block; }
     .ce-hero p { max-width: 86%; font-size: 13px; }

@@ -2,7 +2,7 @@
 
 @section('content')
 @if(session('success'))
-        <div class="status-banner status-banner--success">{{ session('success') }}</div>
+        <div class="status-banner status-banner--success" role="status">{{ session('success') }}</div>
     @endif
 
     <div class="page-card">

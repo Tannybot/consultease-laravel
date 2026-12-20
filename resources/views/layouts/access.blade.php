@@ -8,18 +8,15 @@
     <link rel="icon" href="{{ asset('img/mark.svg') }}">
     <link rel="stylesheet" href="{{ asset('css/portal.css') }}">
     <link rel="stylesheet" href="{{ asset('css/access.css') }}">
+    <script defer src="{{ asset('js/portal.js') }}"></script>
 </head>
 <body class="access {{ ($wide ?? false) ? 'wide' : '' }}">
     <main class="access-shell">
         <section class="campus">
-            <x-brand />
+            <x-brand :outline="true" />
             <div class="pitch">
-                <p class="ce-kicker">Campus consultations</p>
-                <h2>Every question<br>deserves <em>time.</em></h2>
-                <p>Find your professor, book a consultation, and keep track of your appointments in one place.</p>
-                @hasSection('more')
-                    <a href="#about" class="ce-link">How it works <x-icon name="arrow" /></a>
-                @endif
+                <h2>Every question<br>deserves time.</h2>
+                <a href="{{ url('/') }}#about" class="ce-link">How it works <x-icon name="arrow" /></a>
             </div>
         </section>
         <div class="access-form">
@@ -41,6 +38,5 @@
             </section>
         </div>
     </main>
-    @yield('more')
 </body>
 </html>

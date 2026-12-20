@@ -1,24 +1,166 @@
-@extends('auth.login')
-
-@section('more')
-    <section class="how" id="about">
-        <p class="ce-kicker">How it works</p>
-        <h2>Your next consultation</h2>
-        <div class="how-grid">
-            <article>
-                <x-icon name="users" /><h3>Find a faculty member</h3>
-                <p>Search by name and check when your professor is available.</p>
-            </article>
-            <article>
-                <x-icon name="calendar" /><h3>Choose a time</h3>
-                <p>Join an open session or schedule one during faculty hours.</p>
-            </article>
-            <article>
-                <x-icon name="check" /><h3>Review your bookings</h3>
-                <p>Check the time and topic of your consultation before you head out.</p>
-            </article>
+@php
+    $guides = [
+        'student' => [
+            'title' => 'Meet with your professor',
+            'photo' => 'notebook',
+            'description' => 'An open notebook and coffee in the morning light.',
+            'steps' => [
+                'Find a faculty member' => 'Search the faculty directory by name or email. Open a profile to see when your professor is available.',
+                'Choose a session' => 'Browse open sessions or schedule a new one during faculty hours. Choose Book Now to reserve your seat.',
+                'Check your bookings' => 'Open My bookings to review your consultation topic, date and time, or to cancel a booking.',
+            ],
+        ],
+        'faculty' => [
+            'title' => 'Make time for students',
+            'photo' => 'books',
+            'description' => 'Reading glasses on a stack of books overlooking the valley.',
+            'steps' => [
+                'Set your hours' => 'In Settings, open Availability and add the times you can meet each day. You can set multiple intervals on the same day.',
+                'Review your sessions' => 'Open Sessions to check consultation topics, times and the list of students who booked each session.',
+                'Track appointments' => 'Select a date in Appointments to see your bookings. Mark finished appointments as done and review past bookings in Settings.',
+            ],
+        ],
+    ];
+@endphp
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#273746">
+    <meta name="description" content="Find faculty, book a consultation and manage your campus appointments with ConsultEase.">
+    <title>ConsultEase · Campus consultations</title>
+    <link rel="icon" href="{{ asset('img/mark.svg') }}">
+    <link rel="preload" href="{{ asset('img/valley-dawn.webp') }}" as="image">
+    <link rel="stylesheet" href="{{ asset('css/portal.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/access.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/landing.css') }}">
+    <script defer src="{{ asset('js/portal.js') }}"></script>
+    <script defer src="{{ asset('js/landing.js') }}"></script>
+</head>
+<body class="landing">
+    <a href="#main" class="ce-skip">Skip to content</a>
+    <header class="mast">
+        <x-brand :outline="true" />
+        <button class="menu-toggle" type="button" aria-label="Navigation menu" aria-expanded="false" aria-controls="navigation" hidden>
+            <span></span><span></span>
+        </button>
+        <nav id="navigation" aria-label="Main">
+            <a href="#about">How it works</a>
+            @foreach($guides as $role => $guide)
+                <details name="navigation">
+                    <summary>For {{ $role === 'student' ? 'students' : 'faculty' }} <x-icon name="right" /></summary>
+                    <div class="nav-list">
+                        @foreach($guide['steps'] as $title => $text)
+                            <a href="#{{ $role }}-{{ $loop->iteration }}">{{ $title }}</a>
+                        @endforeach
+                        <a href="{{ route('signup.'.$role) }}">{{ ucfirst($role) }} sign up <x-icon name="arrow" /></a>
+                    </div>
+                </details>
+            @endforeach
+            <a href="#faq">FAQs</a>
+            <a class="ce-button mobile-create" href="{{ route('signup') }}">Create account</a>
+        </nav>
+        <div class="account-links">
+            <a href="{{ route('login') }}" data-login>Sign in</a>
+            <a href="{{ route('signup') }}" class="ce-button" data-magnet>Create account</a>
         </div>
-        <a href="{{ route('signup') }}" class="ce-button">Create an account <x-icon name="arrow" /></a>
-        <a href="{{ route('login') }}" class="ce-link">Sign in</a>
-    </section>
-@endsection
+    </header>
+    <main id="main">
+        <section class="valley" aria-labelledby="headline">
+            <div class="scenery" aria-hidden="true">
+                <img class="dawn" src="{{ asset('img/valley-dawn.webp') }}" alt="" fetchpriority="high">
+                <img class="night" data-src="{{ asset('img/valley-night.webp') }}" alt="">
+                <div class="mist"></div>
+            </div>
+            <div class="intro">
+                <h1 id="headline"><span>Consultations</span> <span>made simple</span></h1>
+                <p>Find your professor, book a time, and manage your campus consultations in one place.</p>
+                <form class="get-started" hidden>
+                    <x-icon name="mail" />
+                    <input aria-label="Email address" type="email" autocomplete="email" maxlength="255" placeholder="Enter your email" required>
+                    <button class="ce-button" type="submit" data-magnet>Get started <x-icon name="arrow" /></button>
+                </form>
+                <a class="ce-button start-link" href="{{ route('signup') }}">Get started <x-icon name="arrow" /></a>
+                @if(session('error') || $errors->any())
+                    <p class="auth-error entry-error" role="alert" data-form="{{ $errors->hasAny(['role', 'newemail']) ? 'register' : 'login' }}">{{ session('error') ?: $errors->first() }}</p>
+                @endif
+            </div>
+            <div class="scene-controls">
+                <button type="button" class="sound" aria-label="Ambient sound" aria-pressed="false" hidden>
+                    <span class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+                    <span>Sound off</span>
+                </button>
+                <a class="explore" href="#about" aria-label="Scroll to explore">Scroll to explore <x-icon name="arrow" /></a>
+                <button type="button" class="light-switch" aria-label="Night scene" role="switch" aria-checked="false" hidden>
+                    <x-icon name="sun" /><x-icon name="moon" />
+                </button>
+                <span class="scene-status" role="status"></span>
+            </div>
+        </section>
+        <section class="tour" id="about" aria-labelledby="guide-heading">
+            <h2 id="guide-heading">How it works</h2>
+            @foreach($guides as $role => $guide)
+                <article class="guide" id="{{ $role }}">
+                    <button class="study" type="button" data-description="{{ $guide['description'] }}" aria-label="Enlarge {{ $role }} study photograph" aria-haspopup="dialog" disabled>
+                        <img src="{{ asset('img/study-'.$guide['photo'].'.webp') }}" alt="" loading="lazy" decoding="async" fetchpriority="low">
+                        <x-icon name="expand" />
+                    </button>
+                    <div>
+                        <p class="ce-kicker">For {{ $role === 'student' ? 'students' : 'faculty' }}</p>
+                        <h3>{{ $guide['title'] }}</h3>
+                        @foreach($guide['steps'] as $title => $text)
+                            <details id="{{ $role }}-{{ $loop->iteration }}" name="{{ $role }}" @if($loop->first) open @endif>
+                                <summary><span>0{{ $loop->iteration }}</span>{{ $title }} <x-icon name="plus" /></summary>
+                                <p>{{ $text }}</p>
+                            </details>
+                        @endforeach
+                        <a href="{{ route('signup.'.$role) }}" class="ce-button" data-magnet>{{ ucfirst($role) }} sign up <x-icon name="arrow" /></a>
+                    </div>
+                </article>
+            @endforeach
+        </section>
+        <section id="faq" class="questions" aria-labelledby="faq-heading">
+            <h2 id="faq-heading">FAQs</h2>
+            <div>
+                @foreach([
+                    'Who can create an account?' => 'Students and faculty can register with an email address and a password. If you have an administrator account, use Sign in.',
+                    'Does scheduling a session reserve a seat?' => 'Scheduling creates a session. To reserve your seat, find it in Sessions, choose Book Now and check My bookings for confirmation.',
+                    'What if a session is full?' => 'Check for another open session or schedule a new one within your professor’s available hours.',
+                    'How do I cancel my booking?' => 'Go to My bookings, select the appointment you want to cancel and confirm the cancellation.',
+                    'Which time zone does ConsultEase use?' => 'All consultation dates and times use Philippine time (Asia/Manila).',
+                ] as $question => $answer)
+                    <details>
+                        <summary>{{ $question }} <x-icon name="plus" /></summary>
+                        <p>{{ $answer }}</p>
+                    </details>
+                @endforeach
+            </div>
+        </section>
+    </main>
+    <footer class="landing-footer">
+        <x-brand :outline="true" />
+        <a href="{{ route('login') }}" data-login>Sign in</a>
+        <a href="{{ route('signup') }}">Create account <x-icon name="arrow" /></a>
+    </footer>
+    @foreach(['login' => 'Welcome back', 'register' => 'Create an account'] as $id => $heading)
+        <dialog id="{{ $id }}" class="access access-card" aria-labelledby="{{ $id }}-heading">
+            <button class="dismiss" type="button" aria-label="Close"><x-icon name="close" /></button>
+            <h2 id="{{ $id }}-heading">{{ $heading }}</h2>
+            @if($id === 'login')
+                <p>Sign in to manage your consultations.</p>
+                @include('auth.sign-in')
+            @else
+                <p>Choose your role to set up your profile.</p>
+                @include('auth.choose-role', ['withEmail' => true])
+            @endif
+        </dialog>
+    @endforeach
+    <dialog class="gallery" aria-label="Study photographs">
+        <img alt="">
+        <button class="dismiss" type="button" aria-label="Close"><x-icon name="close" /></button>
+        <button type="button" data-step="-1" aria-label="Previous photograph"><x-icon name="arrow" /></button>
+        <button type="button" data-step="1" aria-label="Next photograph"><x-icon name="arrow" /></button>
+    </dialog>
+</body>
+</html>

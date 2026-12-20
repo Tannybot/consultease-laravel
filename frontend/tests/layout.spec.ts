@@ -24,6 +24,7 @@ for (const role of ["student", "faculty", "admin"]) {
         const file = path.replace(/[^a-z0-9]+/gi, "-");
         await page.screenshot({
           path: "../storage/framework/testing/" + info.project.name + file + ".png",
+          animations: "disabled",
         });
       }
     }
@@ -42,6 +43,7 @@ for (const role of ["student", "faculty", "admin"]) {
         }),
       ).toEqual(["XMLHttpRequest", 5]);
       await visit("/");
+      await page.getByRole("banner").getByRole("link", { name: "Sign in" }).click();
       const password = page.locator("#userpassword");
       const visibility = page.getByRole("button", { name: "Show password" });
       await visibility.click();

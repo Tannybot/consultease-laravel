@@ -21,4 +21,7 @@
   <symbol id="tip" viewBox="0 0 24 24"><path d="M9 17C9 14 5 14 5 9a7 7 0 1 1 14 0c0 5-4 5-4 8zM10 21h4m-2-4v-6m-2-2 2 2 2-2"/></symbol>
   <symbol id="edit" viewBox="0 0 24 24"><path d="M13 5H5q-2 0-2 2v12q0 2 2 2h12q2 0 2-2v-7M9 12l10-10 3 3-10 10-4 1z"/></symbol>
   <symbol id="trash" viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15m-8 4v7m4-7v7"/></symbol>
+  <symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></symbol>
+  <symbol id="moon" viewBox="0 0 24 24"><path d="M20.9 13.4A9 9 0 0 1 10.6 3.1a9 9 0 1 0 10.3 10.3Z"/></symbol>
+  <symbol id="expand" viewBox="0 0 24 24"><path d="M14 4h6v6m0-6-6 6m-4 10H4v-6m6 0-6 6"/></symbol>
 </svg>

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Redesigned the ConsultEase home page with a full-screen study scene, a day/night switch, optional ambient sound, student and faculty walkthroughs, a photo gallery and FAQs. Added keyboard and reduced-motion support, responsive account forms, new dashboard artwork and shared loading and success feedback.
+- Kept the public sign-in and registration pages available and reused their forms in home page dialogs. The existing role selection POST accepts an optional registration email and passes it to the selected form through Laravel flash input.
+- Added a Windows launcher for configured local checkouts. It starts or reuses a loopback PHP server and verifies the ConsultEase sign-in page before opening a browser.
+- Updated the Blade sign-in flow, dashboards, directories, calendars and settings with shared dark green layouts, local campus illustrations and responsive navigation. Added phone layouts for booking history and controls for keyboard users.
 - Applied compatible Composer and npm patches and rebuilt the legacy production JavaScript. Added role-wide access tests, session revocation on profile or credential changes, protected Google linking, private response headers, explicit CORS origins and redacted database error reporting. Existing sessions require a fresh sign-in.
 
 - Documented the existing Laravel application, route and data contracts, test baseline and incremental migration plan.

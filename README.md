@@ -8,6 +8,10 @@ See the [engineering review](ENGINEERING_REVIEW.md) for the latest dependency fi
 
 ## Local development
 
+On an already configured Windows checkout, double-click `Start-ConsultEase.cmd` in the project folder. It checks the sign-in page and opens [ConsultEase](http://127.0.0.1:8000/) in your browser. It reuses a running server or starts PHP in the background on the local loopback address. Run it again after restarting Windows. It uses the project-local PHP 8.2 executable when present, then falls back to PHP on PATH. It does not install packages or run migrations.
+
+To start from PowerShell without opening a browser, use `.\scripts\start-local.ps1 -NoBrowser`. If another program owns port 8000, use `.\scripts\start-local.ps1 -Port 8080`. To stop a server started by the script, end the PHP process with the printed process ID in Task Manager.
+
 Use PHP 8.2 with Composer 2, mbstring, fileinfo, OpenSSL, the PDO driver for your local database, and PDO SQLite for tests. Use Node 22.19 or later in the 22.x series. Run these commands from the repository root.
 
 ```sh

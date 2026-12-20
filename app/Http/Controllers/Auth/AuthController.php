@@ -165,9 +165,14 @@ class AuthController extends Controller
 
     public function processSignupRole(Request $request)
     {
-        $data = $request->validate(['role' => 'required|string|in:student,faculty']);
+        $data = $request->validate([
+            'role' => 'required|string|in:student,faculty',
+            'newemail' => 'nullable|string|email|max:255',
+        ]);
 
-        return redirect()->route('signup.'.$data['role']);
+        $redirect = redirect()->route('signup.'.$data['role']);
+
+        return isset($data['newemail']) ? $redirect->withInput(['newemail' => $data['newemail']]) : $redirect;
     }
 
     public function showStudentSignup()

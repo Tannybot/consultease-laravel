@@ -2,6 +2,7 @@
     font-family: 'Inter';
     font-style: normal;
     font-weight: 400;
+    font-display: swap;
     src: local('Inter'), url('fonts/inter/Inter-Regular.woff') format('woff');
 }
 @font-face {
@@ -50,7 +51,8 @@
     font-family: 'Inter';
     font-style: normal;
     font-weight: 500;
-    src: local('Inter'), url('fonts/inter/Inter-Medium.woff') format('woff');
+    font-display: swap;
+    src: local('Inter Medium'), url('fonts/inter/Inter-Medium.woff') format('woff');
 }
 @font-face {
     font-family: 'Inter';

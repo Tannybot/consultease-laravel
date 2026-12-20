@@ -36,6 +36,7 @@
     <link rel="stylesheet" href="{{ asset('css/main.css') }}">
     <link rel="stylesheet" href="{{ asset('css/portal.css') }}">
     <link rel="stylesheet" href="{{ asset('css/workspace.css') }}">
+    <script defer src="{{ asset('js/portal.js') }}"></script>
 </head>
 <body class="workspace">
     <a class="ce-skip" href="#main">Skip to content</a>
