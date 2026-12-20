@@ -6,7 +6,7 @@
             <div>
                 <h2 class="page-card__title">Faculty directory</h2>
             </div>
-            <a href="?action=add&id=none&error=0" class="login-btn btn-primary btn">Add New Faculty</a>
+            <a href="?action=add&id=none&error=0" class="login-btn btn-primary btn"><x-icon name="plus" /> Add New Faculty</a>
         </div>
 
         <form action="{{ url('/admin/faculty') }}" method="post" class="toolbar-search" style="margin-top: 18px;">
@@ -37,7 +37,7 @@
 
         @if($faculties->count() == 0)
             <div class="empty-state">
-                <x-icon name="calendar" />
+                <x-icon name="users" />
                 <p>We could not find anything related to your search.</p>
                 <a href="{{ url('/admin/faculty') }}" class="login-btn btn-primary-soft btn">Show all faculty</a>
             </div>
@@ -46,6 +46,7 @@
                 @foreach($faculties as $fac)
                     <div class="record-card">
                         <div>
+                            <span class="admin-initial" aria-hidden="true">{{ mb_strtoupper(mb_substr($fac->facname,0,1)) }}</span>
                             <h3 class="record-card__title">{{ $fac->facname }}</h3>
                             <p class="record-card__copy">{{ $fac->facemail }}</p>
                         </div>

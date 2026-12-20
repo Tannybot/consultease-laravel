@@ -105,3 +105,16 @@ test("responsive hero and reduced motion", async ({ page }) => {
     expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
   }
 });
+
+test("guide search and illustrated shortcuts open the requested step", async ({ page }) => {
+  await page.goto("/");
+  const finder = page.getByRole("searchbox", { name: "Find a guide" });
+  await finder.fill("time zone");
+  await finder.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#faq-5 p")).toBeVisible();
+  await page.locator(".poster").nth(1).click();
+  await expect(page.locator("#student-2 p")).toBeVisible();
+  await page.locator(".poster").last().click();
+  await expect(page.locator("#faculty-1 p")).toBeVisible();
+});

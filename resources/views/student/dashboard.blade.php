@@ -3,10 +3,12 @@
 @section('content')
     @include('shared.dashboard', [
         'name' => $student->sname,
-        'summary' => 'Plan your next consultation or check what’s coming up on your calendar.',
-        'actions' => [
-            ['calendar', 'Browse sessions', route('student.schedule')],
-            ['plus', 'Schedule a session', route('student.schedule', ['action' => 'add-session'])],
+        'headline' => $upcomingBookings->isEmpty() ? 'Plan your next consultation.' : 'You have '.$upcomingBookings->count().' upcoming '.\Illuminate\Support\Str::plural('booking', $upcomingBookings->count()).'.',
+        'primary' => ['Browse sessions', route('student.schedule')],
+        'cards' => [
+            ['Find faculty', route('student.faculty')],
+            ['New session', route('student.schedule', ['action' => 'add-session'])],
+            ['My bookings', route('student.appointment')],
         ],
         'metrics' => [
             ['check', 'My bookings', $upcomingBookings->count(), 'From today', 'student.appointment'],

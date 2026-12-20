@@ -30,7 +30,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#003e32">
+    <meta name="theme-color" content="#fcf9ef">
     <title>{{ $title }} · ConsultEase</title>
     <link rel="icon" href="{{ asset('img/mark.svg') }}">
     <link rel="stylesheet" href="{{ asset('css/main.css') }}">
@@ -38,7 +38,7 @@
     <link rel="stylesheet" href="{{ asset('css/workspace.css') }}">
     <script defer src="{{ asset('js/portal.js') }}"></script>
 </head>
-<body class="workspace">
+<body class="workspace page-{{ $page }}" data-today="{{ date('Y-m-d') }}" data-tomorrow="{{ date('Y-m-d', strtotime('+1 day')) }}">
     <a class="ce-skip" href="#main">Skip to content</a>
     <aside class="menu" id="sidebar">
         <div class="ce-side-top">
@@ -46,12 +46,9 @@
             <button class="ce-icon-btn" type="button" aria-label="Close navigation" onclick="toggleMenu(false)"><x-icon name="close" /></button>
         </div>
         <nav aria-label="{{ $roleLabel }} navigation">
-            <p class="ce-kicker">Workspace</p>
             @foreach($links as $key => [$icon, $label])
-                @if($loop->index === 3)
-                    <p class="ce-kicker">{{ $role === 'admin' ? 'Administration' : 'Directory' }}</p>
-                @elseif($key === 'settings')
-                    <p class="ce-kicker">Account</p>
+                @if($key === 'settings')
+                    <button type="button" class="ce-inbox" hidden><x-icon name="bell" />Notifications</button>
                 @endif
                 <a href="{{ route($role.'.'.$key) }}" @if($key === $page) aria-current="page" @endif>
                     <x-icon :name="$icon" />{{ $label }}
@@ -59,11 +56,14 @@
             @endforeach
         </nav>
         <div class="ce-account">
-            <a href="{{ route($role.'.settings') }}">
-                @include('shared.avatar')
-                <span><strong>{{ $displayName }}</strong><small>{{ $roleLabel }}</small></span>
-                <x-icon name="right" />
-            </a>
+            @php
+                $promo = match ($role) {
+                    'student' => ['Need guidance?', 'Find faculty', route('student.faculty')],
+                    'faculty' => ['Your office hours', 'Set availability', route('faculty.settings', ['action' => 'availability'])],
+                    'admin' => ['New faculty member?', 'Add faculty', route('admin.faculty', ['action' => 'add', 'id' => 'none'])],
+                };
+            @endphp
+            @include('shared.promo', ['title' => $promo[0], 'label' => $promo[1], 'href' => $promo[2]])
             <form action="{{ route('logout') }}" method="POST">
                 @csrf
                 <button type="submit"><x-icon name="logout" /> Log out</button>
@@ -74,7 +74,7 @@
         <div class="ce-phone">
             @include('shared.hamburger')
             <x-brand :href="route($role.'.dashboard')" />
-            <a href="{{ route($role.'.settings') }}" aria-label="My account">@include('shared.avatar')</a>
+            <a href="{{ route($role.'.settings') }}" aria-label="My account" title="{{ $displayName }}">@include('shared.avatar')</a>
         </div>
         <div class="ce-frame">
             <header class="ce-top">
@@ -87,15 +87,22 @@
                         @csrf
                         <button type="submit" aria-label="Search"><x-icon name="search" /></button>
                         <input type="search" name="search" placeholder="{{ $searchLabel }}" aria-label="{{ $searchLabel }}" maxlength="255" required>
+                        <kbd title="Press slash to search">/</kbd>
                     </form>
                 @endif
                 <div class="ce-tools">
                     <button type="button" id="notification-btn" aria-label="Notifications" aria-haspopup="dialog" class="ce-icon-btn"><x-icon name="bell" /></button>
-                    <time datetime="{{ date('Y-m-d') }}"><x-icon name="calendar" /> {{ date('l, F j') }}</time>
-                    <a href="{{ route($role.'.settings') }}" aria-label="My account">@include('shared.avatar')</a>
+                    <time datetime="{{ date('Y-m-d') }}"><x-icon name="clock" /> {{ date('D, M j') }}</time>
+                    <a href="{{ route($role.'.settings') }}" aria-label="My account" title="{{ $displayName }}">@include('shared.avatar')</a>
                 </div>
             </header>
             <main id="main">
+                @if(in_array($page, ['faculty', 'student', 'schedule', 'appointment']))
+                    <div class="view-options" role="group" aria-label="Results layout" hidden>
+                        <button type="button" aria-label="Grid view" aria-pressed="true"><x-icon name="grid" /> Grid</button>
+                        <button type="button" aria-label="List view" aria-pressed="false"><x-icon name="list" /> List</button>
+                    </div>
+                @endif
                 @yield('content')
             </main>
             <footer class="ce-foot">
@@ -109,7 +116,7 @@
     <script>
         const overlay = document.querySelector('.overlay');
         if (overlay) {
-            const heading = overlay.querySelector('h2, h3, .avail-title, .history-title, .profile-id-card__title');
+            const heading = overlay.querySelector('h2, h3, .avail-title, .history-title');
             overlay.setAttribute('role', 'dialog');
             overlay.setAttribute('aria-modal', 'true');
             overlay.setAttribute('aria-label', heading?.textContent.trim() || document.title);

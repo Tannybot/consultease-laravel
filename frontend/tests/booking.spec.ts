@@ -87,6 +87,16 @@ test("a second student's reservation protects the session and appears on the fac
     const card = page.locator(".record-card").filter({ hasText: title });
     await expect(card.getByText("Delete Session")).toBeVisible();
 
+    await page.getByRole("button", { name: "List view" }).click();
+    await expect(page.locator(".record-card-grid")).toHaveClass(/as-list/);
+    await page.reload();
+    await expect(page.getByRole("button", { name: "List view" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await page.getByRole("button", { name: "Grid view" }).click();
+    await expect(page.locator(".record-card-grid")).not.toHaveClass(/as-list/);
+
     await guest.goto("/student/schedule");
     const otherCard = guest.locator(".record-card").filter({ hasText: title });
     await expect(otherCard.getByText("Delete Session")).toHaveCount(0);
@@ -96,6 +106,20 @@ test("a second student's reservation protects the session and appears on the fac
     await otherCard.getByText("Book Now").click();
     await expect(guest.getByText(/email to your faculty member could not be sent/)).toBeVisible();
     expect((await log).status()).toBe(200);
+    await guest.goto("/student/dashboard");
+    await guest.keyboard.press("/");
+    await expect(guest.getByRole("searchbox")).toBeFocused();
+    const agenda = guest.locator(".agenda");
+    await agenda.getByRole("button", { name: "Tomorrow" }).click();
+    await expect(agenda.getByRole("status")).toBeVisible();
+    await agenda.getByRole("button", { name: "Today" }).click();
+    await agenda.getByText(title, { exact: true }).click();
+    await expect(agenda.getByText(/Booking #/)).toBeVisible();
+    await guest.locator(".poster").last().click();
+    await expect(guest).toHaveURL("/student/appointment");
+    await guest.getByRole("button", { name: "Today" }).click();
+    await expect(guest.locator('input[name="sheduledate"]')).toHaveValue(today!);
+    await expect(guest.locator(".record-card")).toContainText(title);
     await page.reload();
     await expect(card.getByText("Delete Session")).toHaveCount(0);
     await expect(card).toContainText("1 / 2");
@@ -115,7 +139,15 @@ test("a second student's reservation protects the session and appears on the fac
     await expect(card).toContainText("1 / 2");
 
     await faculty.goto("/faculty/appointment");
-    await faculty.locator('[data-date="' + today + '"]').press("Enter");
+    await faculty.getByRole("button", { name: "Today", exact: true }).click();
+    const current = faculty.locator('[data-date="' + today + '"]');
+    await expect(current).toBeFocused();
+    const forward = today!.endsWith("-01");
+    await current.press(forward ? "ArrowRight" : "ArrowLeft");
+    await expect(current).not.toBeFocused();
+    await faculty.keyboard.press(forward ? "ArrowLeft" : "ArrowRight");
+    await expect(current).toBeFocused();
+    await current.press("Enter");
     await expect(faculty.locator(".book-meta")).toContainText(title);
     await faculty.getByRole("button", { name: /Done/ }).click();
     await expect(faculty.locator(".has-appointment")).toHaveCount(0);

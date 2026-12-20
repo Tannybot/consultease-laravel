@@ -35,22 +35,57 @@
             menu.focus();
         }
     });
-    function updateMast() {
-        mast.classList.toggle('solid', scrollY > 44);
+    const finder = mast.querySelector('.guide-search');
+    const query = finder.querySelector('input');
+    const results = finder.querySelector('#guide-results');
+    const topics = [...document.querySelectorAll('.tour details, .questions details')];
+    finder.hidden = false;
+    function suggest() {
+        const phrase = query.value.trim().toLowerCase();
+        const matches = topics.filter(item => item.textContent.toLowerCase().includes(phrase));
+        results.replaceChildren();
+        for (const item of matches.slice(0, 6)) {
+            const link = document.createElement('a');
+            const label = item.closest('.guide')?.querySelector('.ce-kicker')?.textContent || 'FAQs';
+            link.textContent = item.querySelector('summary').textContent.trim() + ' · ' + label;
+            link.href = '#' + item.id;
+            results.append(link);
+        }
+        if (!matches.length) results.textContent = 'No matching guides. Try “booking” or “hours”.';
+        results.hidden = false;
     }
-    updateMast();
-    window.addEventListener('scroll', updateMast, { passive: true });
+    query.addEventListener('input', suggest);
+    query.addEventListener('focus', suggest);
+    finder.addEventListener('focusout', event => {
+        if (!finder.contains(event.relatedTarget)) results.hidden = true;
+    });
+    finder.addEventListener('keydown', event => {
+        if (event.key === 'Escape') {
+            query.focus();
+            results.hidden = true;
+            event.preventDefault();
+        } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+            event.preventDefault();
+            const next = event.key === 'ArrowDown' ? event.target.nextElementSibling : event.target.previousElementSibling;
+            if (results.hidden) suggest();
+            if (event.target === query) results.firstElementChild?.focus();
+            else (next || query).focus();
+        } else if (event.key === 'Enter' && event.target === query && !results.hidden) {
+            results.firstElementChild?.click();
+        }
+    });
+    results.addEventListener('click', () => results.hidden = true);
 
     function showStep(hash) {
         const step = document.getElementById(hash.slice(1));
-        if (step?.matches('.guide details')) {
+        if (step?.matches('.guide details, .questions details')) {
             step.open = true;
             step.querySelector('summary').focus({ preventScroll: true });
         }
     }
-    nav.addEventListener('click', event => {
+    document.addEventListener('click', event => {
         const link = event.target.closest('a');
-        if (link?.hash) showStep(link.hash);
+        if (link?.hash && link.pathname === location.pathname) showStep(link.hash);
     });
     window.addEventListener('hashchange', () => showStep(location.hash));
     showStep(location.hash);

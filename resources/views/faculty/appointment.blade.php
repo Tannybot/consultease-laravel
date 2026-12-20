@@ -78,7 +78,7 @@
                         </div>
                         <div class="details-body" id="details-body" aria-live="polite">
                             <div class="details-empty">
-                                <x-icon name="calendar" />
+                                <img class="planner-art" src="{{ asset('img/arts/planner.svg') }}" width="158" height="107" alt="">
                                 <p>Select a date on the calendar to view sessions and bookings</p>
                             </div>
                         </div>

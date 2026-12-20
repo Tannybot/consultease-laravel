@@ -27,11 +27,10 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#273746">
+    <meta name="theme-color" content="#fcf9ef">
     <meta name="description" content="Find faculty, book a consultation and manage your campus appointments with ConsultEase.">
     <title>ConsultEase · Campus consultations</title>
     <link rel="icon" href="{{ asset('img/mark.svg') }}">
-    <link rel="preload" href="{{ asset('img/valley-dawn.webp') }}" as="image">
     <link rel="stylesheet" href="{{ asset('css/portal.css') }}">
     <link rel="stylesheet" href="{{ asset('css/access.css') }}">
     <link rel="stylesheet" href="{{ asset('css/landing.css') }}">
@@ -41,26 +40,35 @@
 <body class="landing">
     <a href="#main" class="ce-skip">Skip to content</a>
     <header class="mast">
-        <x-brand :outline="true" />
-        <button class="menu-toggle" type="button" aria-label="Navigation menu" aria-expanded="false" aria-controls="navigation" hidden>
-            <span></span><span></span>
-        </button>
-        <nav id="navigation" aria-label="Main">
-            <a href="#about">How it works</a>
-            @foreach($guides as $role => $guide)
-                <details name="navigation">
-                    <summary>For {{ $role === 'student' ? 'students' : 'faculty' }} <x-icon name="right" /></summary>
-                    <div class="nav-list">
-                        @foreach($guide['steps'] as $title => $text)
-                            <a href="#{{ $role }}-{{ $loop->iteration }}">{{ $title }}</a>
-                        @endforeach
-                        <a href="{{ route('signup.'.$role) }}">{{ ucfirst($role) }} sign up <x-icon name="arrow" /></a>
-                    </div>
-                </details>
-            @endforeach
-            <a href="#faq">FAQs</a>
-            <a class="ce-button mobile-create" href="{{ route('signup') }}">Create account</a>
-        </nav>
+        <div class="mast-panel">
+            <x-brand />
+            <button class="menu-toggle" type="button" aria-label="Navigation menu" aria-expanded="false" aria-controls="navigation" hidden>
+                <span></span><span></span>
+            </button>
+            <nav id="navigation" aria-label="Main">
+                <a href="#main" aria-current="page"><x-icon name="dashboard" /> Home</a>
+                <a href="#about"><x-icon name="book" /> How it works</a>
+                @foreach($guides as $role => $guide)
+                    <details name="navigation">
+                        <summary><x-icon :name="$role === 'student' ? 'cap' : 'users'" /> For {{ $role === 'student' ? 'students' : 'faculty' }} <x-icon name="right" /></summary>
+                        <div class="nav-list">
+                            @foreach($guide['steps'] as $title => $text)
+                                <a href="#{{ $role }}-{{ $loop->iteration }}">{{ $title }}</a>
+                            @endforeach
+                            <a href="{{ route('signup.'.$role) }}">{{ ucfirst($role) }} sign up <x-icon name="diagonal" /></a>
+                        </div>
+                    </details>
+                @endforeach
+                <a href="#faq"><x-icon name="chat" /> FAQs</a>
+                <a class="mobile-create" href="{{ route('signup') }}"><x-icon name="plus" /> Create account</a>
+            </nav>
+            @include('shared.promo', ['title' => 'Ready to meet?', 'label' => 'Join ConsultEase', 'href' => route('signup')])
+        </div>
+        <div class="guide-search" role="search" hidden>
+            <x-icon name="search" />
+            <input aria-label="Find a guide" type="search" placeholder="Search guides and FAQs" autocomplete="off" aria-controls="guide-results">
+            <div id="guide-results" hidden></div>
+        </div>
         <div class="account-links">
             <a href="{{ route('login') }}" data-login>Sign in</a>
             <a href="{{ route('signup') }}" class="ce-button" data-magnet>Create account</a>
@@ -69,12 +77,11 @@
     <main id="main">
         <section class="valley" aria-labelledby="headline">
             <div class="scenery" aria-hidden="true">
-                <img class="dawn" src="{{ asset('img/valley-dawn.webp') }}" alt="" fetchpriority="high">
                 <img class="night" data-src="{{ asset('img/valley-night.webp') }}" alt="">
-                <div class="mist"></div>
             </div>
             <div class="intro">
-                <h1 id="headline"><span>Consultations</span> <span>made simple</span></h1>
+                <div class="hello">Welcome to ConsultEase!</div>
+                <h1 id="headline">Consultations<br>made simple.</h1>
                 <p>Find your professor, book a time, and manage your campus consultations in one place.</p>
                 <form class="get-started" hidden>
                     <x-icon name="mail" />
@@ -85,18 +92,22 @@
                 @if(session('error') || $errors->any())
                     <p class="auth-error entry-error" role="alert" data-form="{{ $errors->hasAny(['role', 'newemail']) ? 'register' : 'login' }}">{{ session('error') ?: $errors->first() }}</p>
                 @endif
+                <div class="scene-controls">
+                    <button type="button" class="sound" aria-label="Ambient sound" aria-pressed="false" hidden>
+                        <span class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+                        <span>Sound off</span>
+                    </button>
+                    <button type="button" class="light-switch" aria-label="Night scene" role="switch" aria-checked="false" hidden>
+                        <x-icon name="sun" /><x-icon name="moon" />
+                    </button>
+                    <span class="scene-status" role="status"></span>
+                </div>
             </div>
-            <div class="scene-controls">
-                <button type="button" class="sound" aria-label="Ambient sound" aria-pressed="false" hidden>
-                    <span class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
-                    <span>Sound off</span>
-                </button>
-                <a class="explore" href="#about" aria-label="Scroll to explore">Scroll to explore <x-icon name="arrow" /></a>
-                <button type="button" class="light-switch" aria-label="Night scene" role="switch" aria-checked="false" hidden>
-                    <x-icon name="sun" /><x-icon name="moon" />
-                </button>
-                <span class="scene-status" role="status"></span>
-            </div>
+            @include('shared.posters', ['cards' => [
+                ['Find faculty', '#student-1'],
+                ['Book a session', '#student-2'],
+                ['Set your hours', '#faculty-1'],
+            ]])
         </section>
         <section class="tour" id="about" aria-labelledby="guide-heading">
             <h2 id="guide-heading">How it works</h2>
@@ -111,7 +122,7 @@
                         <h3>{{ $guide['title'] }}</h3>
                         @foreach($guide['steps'] as $title => $text)
                             <details id="{{ $role }}-{{ $loop->iteration }}" name="{{ $role }}" @if($loop->first) open @endif>
-                                <summary><span>0{{ $loop->iteration }}</span>{{ $title }} <x-icon name="plus" /></summary>
+                                <summary><span><x-icon :name="['users', 'calendar', 'check'][$loop->index]" /></span>{{ $title }} <x-icon name="plus" /></summary>
                                 <p>{{ $text }}</p>
                             </details>
                         @endforeach
@@ -130,7 +141,7 @@
                     'How do I cancel my booking?' => 'Go to My bookings, select the appointment you want to cancel and confirm the cancellation.',
                     'Which time zone does ConsultEase use?' => 'All consultation dates and times use Philippine time (Asia/Manila).',
                 ] as $question => $answer)
-                    <details>
+                    <details id="faq-{{ $loop->iteration }}">
                         <summary>{{ $question }} <x-icon name="plus" /></summary>
                         <p>{{ $answer }}</p>
                     </details>
@@ -139,7 +150,7 @@
         </section>
     </main>
     <footer class="landing-footer">
-        <x-brand :outline="true" />
+        <x-brand />
         <a href="{{ route('login') }}" data-login>Sign in</a>
         <a href="{{ route('signup') }}">Create account <x-icon name="arrow" /></a>
     </footer>

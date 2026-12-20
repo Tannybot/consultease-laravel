@@ -53,7 +53,7 @@
         </article>
     @empty
         <div class="ce-empty">
-            <x-icon name="calendar" />
+            <img class="planner-art" src="{{ asset('img/arts/planner.svg') }}" width="158" height="107" alt="">
             <h3>No {{ $bookings ? 'appointments' : 'sessions' }} found</h3>
             @if(request()->isMethod('post'))
                 <a href="{{ route($target) }}" class="ce-link">Clear filters <x-icon name="arrow" /></a>

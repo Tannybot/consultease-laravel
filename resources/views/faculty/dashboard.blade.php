@@ -3,10 +3,12 @@
 @section('content')
     @include('shared.dashboard', [
         'name' => $faculty->facname,
-        'summary' => 'Review student bookings and manage your consultation hours for the week.',
-        'actions' => [
-            ['check', 'View appointments', route('faculty.appointment')],
-            ['clock', 'Set availability', route('faculty.settings', ['action' => 'availability'])],
+        'headline' => $upcomingSessions->isEmpty() ? 'Plan your office hours.' : 'You have '.$upcomingSessions->count().' '.\Illuminate\Support\Str::plural('session', $upcomingSessions->count()).' this week.',
+        'primary' => ['View appointments', route('faculty.appointment')],
+        'cards' => [
+            ['My sessions', route('faculty.schedule')],
+            ['Set hours', route('faculty.settings', ['action' => 'availability'])],
+            ['Past bookings', route('faculty.settings', ['action' => 'history'])],
         ],
         'metrics' => [
             ['calendar', 'Sessions today', $upcomingSessions->where('scheduledate', $today)->count(), 'On my calendar', 'faculty.schedule'],

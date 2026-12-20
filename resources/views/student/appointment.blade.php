@@ -28,7 +28,7 @@
 
         @if($appointments->count() == 0)
             <div class="empty-state">
-                <x-icon name="calendar" />
+                <img class="planner-art" src="{{ asset('img/arts/planner.svg') }}" width="158" height="107" alt="">
                 <p>{{ request('sheduledate') ? 'No bookings on this date.' : 'You have no bookings yet.' }}</p>
                 <a href="{{ request('sheduledate') ? route('student.appointment') : route('student.schedule') }}" class="ce-button soft">{{ request('sheduledate') ? 'Show all appointments' : 'Browse sessions' }}</a>
             </div>
@@ -47,9 +47,9 @@
                         </div>
 
                         <div>
-                            <p class="record-card__meta"><strong>Appointment number:</strong> 0{{ $appo->apponum }}</p>
-                            <p class="record-card__meta"><strong>Scheduled date:</strong> {{ $appo->scheduledate }}</p>
-                            <p class="record-card__meta"><strong>Starts:</strong> {{ substr($appo->scheduletime,0,5) }} (24h)</p>
+                            <p class="record-card__meta"><x-icon name="check" /> <strong>Booking</strong> 0{{ $appo->apponum }}</p>
+                            <p class="record-card__meta"><x-icon name="calendar" /> <strong>Date</strong> {{ $appo->scheduledate }}</p>
+                            <p class="record-card__meta"><x-icon name="clock" /> <strong>Starts</strong> {{ substr($appo->scheduletime,0,5) }} (24h)</p>
                         </div>
 
                         <div class="record-card__actions">

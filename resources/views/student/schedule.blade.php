@@ -6,7 +6,7 @@
         <div>
             <h2 class="page-card__title">Find available sessions</h2>
         </div>
-        <a href="?action=add-session&id=none&error=0" class="login-btn btn-primary btn">Schedule Session</a>
+        <a href="?action=add-session&id=none&error=0" class="login-btn btn-primary btn"><x-icon name="plus" /> Schedule Session</a>
     </div>
 
     <form action="{{ url('/student/schedule') }}" method="post" class="toolbar-search" style="margin-top: 18px;">
@@ -49,7 +49,7 @@
 
     @if($schedules->count() == 0)
         <div class="empty-state">
-            <x-icon name="calendar" />
+            <img class="planner-art" src="{{ asset('img/arts/planner.svg') }}" width="158" height="107" alt="">
             <p>{{ $searchQuery ? 'No sessions matched your search.' : 'There are no sessions to join yet.' }}</p>
             <a href="{{ $searchQuery ? route('student.schedule') : route('student.faculty') }}" class="ce-button soft">{{ $searchQuery ? 'Show all sessions' : 'Find faculty' }}</a>
         </div>
@@ -69,9 +69,10 @@
                     </div>
 
                     <div>
-                        <p class="record-card__meta"><strong>Date:</strong> {{ $sched->scheduledate }}</p>
-                        <p class="record-card__meta"><strong>Starts:</strong> {{ substr($sched->scheduletime,0,5) }} (24h)</p>
-                        <p class="record-card__meta"><strong>Capacity:</strong> {{ $currentBookings }} / {{ $sched->nop }}</p>
+                        <p class="record-card__meta"><x-icon name="calendar" /> <strong>Date</strong> {{ $sched->scheduledate }}</p>
+                        <p class="record-card__meta"><x-icon name="clock" /> <strong>Starts</strong> {{ substr($sched->scheduletime,0,5) }} (24h)</p>
+                        <p class="record-card__meta"><x-icon name="users" /> <strong>Capacity</strong> {{ $currentBookings }} / {{ $sched->nop }}</p>
+                        <progress class="capacity" aria-label="Places booked" value="{{ $currentBookings }}" max="{{ max(1, $sched->nop) }}"></progress>
                     </div>
 
                     <div class="record-card__actions">
@@ -88,7 +89,7 @@
                         @endif
 
                         @if($sched->canDelete)
-                            <a href="?action=delete-session&id={{ $sched->scheduleid }}&title={{ urlencode($sched->title) }}&doc={{ urlencode($sched->facname) }}" class="login-btn btn">Delete Session</a>
+                            <a href="?action=delete-session&id={{ $sched->scheduleid }}&title={{ urlencode($sched->title) }}&doc={{ urlencode($sched->facname) }}" class="login-btn btn danger">Delete Session</a>
                         @endif
                     </div>
                 </div>

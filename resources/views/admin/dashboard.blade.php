@@ -3,10 +3,12 @@
 @section('content')
     @include('shared.dashboard', [
         'name' => 'Admin',
-        'summary' => 'Manage faculty accounts, review bookings, and see what’s scheduled across campus.',
-        'actions' => [
-            ['users', 'Manage faculty', route('admin.faculty')],
-            ['calendar', 'View sessions', route('admin.schedule')],
+        'headline' => $scheduleCount ? $scheduleCount.' '.\Illuminate\Support\Str::plural('session', $scheduleCount).' on campus today.' : 'Plan the week on campus.',
+        'primary' => ['View sessions', route('admin.schedule')],
+        'cards' => [
+            ['Faculty team', route('admin.faculty')],
+            ['Students', route('admin.student')],
+            ['Bookings', route('admin.appointment')],
         ],
         'metrics' => [
             ['book', 'Faculty', $facultyCount, 'Registered faculty', 'admin.faculty'],
@@ -22,11 +24,5 @@
         'detail' => 'Add a faculty profile so students can find their professor and book time.',
         'guideUrl' => route('admin.faculty', ['action' => 'add', 'id' => 'none', 'error' => 0]),
         'guideLabel' => 'Add faculty',
-    ])
-    @include('shared.agenda', [
-        'agenda' => $upcomingSessions,
-        'heading' => 'Upcoming sessions',
-        'destination' => route('admin.schedule'),
-        'empty' => 'There are no sessions scheduled for the coming week.',
     ])
 @endsection

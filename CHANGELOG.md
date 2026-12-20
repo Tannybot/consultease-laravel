@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Updated the public pages, account forms and all three role workspaces with a cream, gold and violet design, original icons and illustrated shortcuts. Added searchable guides, a filterable dashboard agenda, saved grid and list views, and keyboard navigation for the faculty calendar.
 - Redesigned the ConsultEase home page with a full-screen study scene, a day/night switch, optional ambient sound, student and faculty walkthroughs, a photo gallery and FAQs. Added keyboard and reduced-motion support, responsive account forms, new dashboard artwork and shared loading and success feedback.
 - Kept the public sign-in and registration pages available and reused their forms in home page dialogs. The existing role selection POST accepts an optional registration email and passes it to the selected form through Laravel flash input.
 - Added a Windows launcher for configured local checkouts. It starts or reuses a loopback PHP server and verifies the ConsultEase sign-in page before opening a browser.
