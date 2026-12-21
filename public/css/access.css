@@ -29,7 +29,7 @@
 }
 .pitch h2 { font-size: clamp(36px,min(5vw,8svh),64px); line-height: 1.02; letter-spacing: -.06em; }
 .pitch .ce-link { margin-top: 23px; padding: 10px 14px; border: 1px solid var(--ink); border-radius: var(--radius); }
-.pitch .ce-link:hover { background: var(--sun); text-decoration: none; }
+.pitch .ce-link:hover { background: var(--highlight); text-decoration: none; }
 .access-guides { padding: 36px 3.7vw clamp(24px,5vh,62px); background: var(--sand); border-radius: 0 0 0 var(--frame-radius); }
 .access-guides .posters { min-height: clamp(240px,24vw,420px); }
 .access-form { grid-area: 1/2/3; display: grid; grid-template-columns: minmax(0,1fr); place-items: center; padding: 5vh 4vw; }
@@ -49,8 +49,8 @@ body.access.wide .access-card { width: min(100%,560px); }
 .auth-form label { display: flex; align-items: center; gap: 8px; font-weight: 500; font-size: 14px; margin-bottom: 8px; }
 .auth-form label .ce-icon { width: 20px; height: 20px; color: var(--ink); }
 .input-text {
-    background: #fffdf7; width: 100%; min-width: 0; min-height: 49px; border-radius: var(--radius);
-    padding: 10px 15px; border: 1px solid #bcb7a9; appearance: none;
+    background: var(--field, #fffdf7); width: 100%; min-width: 0; min-height: 49px; border-radius: var(--radius);
+    padding: 10px 15px; border: 1px solid var(--field-line, #bcb7a9); appearance: none;
 }
 .input-text:focus { border-color: var(--iris); outline: 2px solid var(--iris); outline-offset: 1px; }
 .input-text::placeholder { color: var(--muted); }
@@ -61,7 +61,7 @@ body.access.wide .access-card { width: min(100%,560px); }
 .auth-form > .ce-button { min-height: 50px; font-size: 15px; }
 .auth-footer { border-top: 1px solid var(--line); padding-top: 20px; margin-top: 24px; text-align: center; font-size: 14px; }
 .auth-footer a { margin-left: 4px; }
-.auth-error { color: #98253c; background: #fff0ef; padding: 13px; margin-top: 16px; border-radius: 3px; }
+.auth-error { color: var(--danger-text, #98253c); background: var(--danger-surface, #fff0ef); padding: 13px; margin-top: 16px; border-radius: 3px; }
 .auth-form .role-card {
     padding: 17px 14px; cursor: pointer; border: 1px solid var(--line); border-radius: var(--radius);
     margin: 0; gap: 14px; font-size: 16px;

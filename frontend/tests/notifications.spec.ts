@@ -1,11 +1,13 @@
 import { expect, test } from "@playwright/test";
 import { randomBytes } from "node:crypto";
+import { expectReadable } from "./contrast";
 
 test("student inbox uses the Laravel session, CSRF and keyboard controls", async ({
   page,
   isMobile,
 }) => {
   const errors: string[] = [];
+  if (isMobile) await page.emulateMedia({ colorScheme: "dark" });
   page.on("pageerror", (error) => errors.push(error.message));
   page.on("console", (message) => {
     if (message.type() === "error") errors.push(message.text());
@@ -55,6 +57,7 @@ test("student inbox uses the Laravel session, CSRF and keyboard controls", async
   );
   await open();
   await expect(dialog.getByRole("alert")).toContainText("Could not load notifications");
+  if (isMobile) await expectReadable(page);
   await dialog.getByRole("button", { name: "Try again" }).click();
   await expect(dialog.getByText("No new notifications.")).toBeVisible();
   await dialog.getByRole("button", { name: "Close notifications" }).click();
@@ -82,6 +85,7 @@ test("student inbox uses the Laravel session, CSRF and keyboard controls", async
   await expect(notice).toHaveAttribute("aria-expanded", "false");
   await notice.press("Enter");
   await expect(notice.getByText(data.message)).toBeVisible();
+  if (isMobile) await expectReadable(page);
   await notice.press("Space");
   await expect(notice).toHaveAttribute("aria-expanded", "false");
   expect((await receipt).status()).toBe(200);

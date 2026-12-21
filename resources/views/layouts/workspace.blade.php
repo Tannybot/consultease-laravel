@@ -31,6 +31,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#fbf8ed">
+    <script src="{{ asset('js/theme.js') }}"></script>
     <title>{{ $title }} · ConsultEase</title>
     <link rel="icon" href="{{ asset('img/mark.svg') }}">
     <link rel="stylesheet" href="{{ asset('css/portal.css') }}">
@@ -90,6 +91,7 @@
                     </form>
                 @endif
                 <div class="ce-tools">
+                    <x-theme-toggle />
                     <button type="button" id="notification-btn" aria-label="Notifications" aria-haspopup="dialog" class="ce-icon-btn"><x-icon name="bell" /></button>
                     <time datetime="{{ date('Y-m-d') }}"><x-icon name="clock" /> {{ date('D, M j') }}</time>
                     <a href="{{ route($role.'.settings') }}" aria-label="My account" title="{{ $displayName }}">@include('shared.avatar')</a>

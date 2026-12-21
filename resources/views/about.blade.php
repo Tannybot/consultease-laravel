@@ -4,6 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#fbf8ed">
+    <script src="{{ asset('js/theme.js') }}"></script>
     <meta name="description" content="Meet Nathaniel Paul C. Creencia, the Computer Science student behind ConsultEase at Surigao del Norte State University.">
     <title>About Us (Developer) · ConsultEase</title>
     <link rel="icon" href="{{ asset('img/mark.svg') }}">

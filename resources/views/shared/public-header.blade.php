@@ -40,10 +40,14 @@
             <div id="guide-results" hidden></div>
         </div>
     @endif
+    <x-theme-toggle />
     <div class="account-links">
         @isset($dashboard)
             <a href="{{ $dashboard }}">Dashboard</a>
         @else
+            @unless($about)
+                <a href="{{ route('about') }}">About Us</a>
+            @endunless
             <a href="{{ route('login') }}" data-login>Sign in</a>
             <a href="{{ route('signup') }}" class="ce-button" data-magnet>Create account</a>
         @endisset

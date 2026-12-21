@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { randomBytes } from "node:crypto";
+import { expectReadable } from "./contrast";
 
 for (const role of ["student", "faculty", "admin"]) {
   test(role + " workspace fits the screen", async ({ page }, info) => {
@@ -12,6 +13,10 @@ for (const role of ["student", "faculty", "admin"]) {
       const response = await page.goto(path);
       expect(response?.status(), path).toEqual(200);
       await page.evaluate(() => document.fonts.ready);
+      if (path.startsWith("/" + role + "/")) {
+        await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+        await expectReadable(page);
+      }
       const settings = role !== "admin" && path === "/" + role + "/settings";
       if (settings) {
         const faculty = role === "faculty";
@@ -159,6 +164,9 @@ for (const role of ["student", "faculty", "admin"]) {
       await page.getByRole("button", { name: "Sign Up" }).click();
     }
     await expect(page).toHaveURL("/" + role + "/dashboard");
+    const darkMode = page.getByRole("switch", { name: "Dark mode" });
+    await darkMode.click();
+    await expect(darkMode).toBeChecked();
     await page.getByRole("search").getByRole("searchbox").fill("Algebra");
     await page.getByRole("button", { name: "Search" }).click();
     await expect(page).toHaveURL("/" + role + (role === "admin" ? "/faculty" : "/schedule"));
@@ -185,6 +193,7 @@ for (const role of ["student", "faculty", "admin"]) {
         const menu = await header.locator("#menuToggleButton").boundingBox();
         const bell = await header.locator("#notification-btn").boundingBox();
         expect(bell?.y).toBe(menu?.y);
+        expect((await darkMode.boundingBox())?.y).toBe(menu?.y);
         expect(bell!.width).toBeGreaterThanOrEqual(44);
         expect(bell!.height).toBeGreaterThanOrEqual(44);
       }

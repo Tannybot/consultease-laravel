@@ -34,6 +34,7 @@
 .story h2 { font-size: clamp(30px, 2.9vw, 48px); }
 .story img { display: block; margin-top: 24px; width: min(75%, 156px); height: auto; }
 .story-copy { font-size: clamp(16px, 1.2vw, 19px); color: #48463f; line-height: 1.75; max-width: 72ch; text-wrap: pretty; }
+[data-theme="dark"] .story-copy { color: var(--ink); }
 .story-copy p + p { margin-top: 1em; }
 .story-copy strong { color: var(--ink); font-weight: 600; }
 .story-copy .ce-link { color: var(--iris); margin-top: 12px; font-size: 16px; }
@@ -41,7 +42,7 @@
     margin: 0; background: var(--lilac); position: relative;
     padding: clamp(28px, 3.5vw, 60px); padding-right: 13%;
 }
-.principle figcaption { color: var(--iris-hover); font-weight: 500; font-size: 15px; }
+.principle figcaption { color: var(--iris); font-weight: 500; font-size: 15px; }
 .principle blockquote { margin: .5em 0 0; font-size: clamp(24px, 2.35vw, 40px); font-weight: 500; letter-spacing: -.04em; line-height: 1.24; text-wrap: balance; }
 .principle .ce-icon { position: absolute; right: 4%; top: 18%; width: 6%; height: auto; }
 

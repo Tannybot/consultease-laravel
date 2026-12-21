@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { randomBytes } from "node:crypto";
 import { readFile } from "node:fs/promises";
+import { expectReadable } from "./contrast";
 
 async function submit(page: Page, url: string, fields: Record<string, string>) {
   const token = await page.locator('input[name="_token"]').first().inputValue();
@@ -17,7 +18,7 @@ test("a second student's reservation protects the session and appears on the fac
   test.setTimeout(60000);
   const errors: string[] = [];
   const viewport = page.viewportSize();
-  const faculty = await browser.newPage({ baseURL, viewport });
+  const faculty = await browser.newPage({ baseURL, viewport, colorScheme: "dark" });
   const guest = await browser.newPage({ baseURL, viewport });
   const uid = randomBytes(6).toString("hex");
   const title = '=Lab, "quoted" <b>' + uid;
@@ -164,12 +165,14 @@ test("a second student's reservation protects the session and appears on the fac
     await expect(current).toBeFocused();
     await current.press("Enter");
     await expect(faculty.locator(".book-meta")).toContainText(title);
+    await expectReadable(faculty);
     await faculty.getByRole("button", { name: /Done/ }).click();
     await expect(faculty.locator(".has-appointment")).toHaveCount(0);
     await faculty.goto("/faculty/settings?action=history");
     await expect(faculty.locator(".history-table")).toContainText(title);
     await faculty.getByRole("button", { name: "Booking ID" }).click();
     await expect(faculty.locator("th").first()).toHaveAttribute("aria-sort", "ascending");
+    await expectReadable(faculty);
     const download = faculty.waitForEvent("download");
     await faculty.getByRole("button", { name: "Export CSV" }).click();
     const csv = await download;

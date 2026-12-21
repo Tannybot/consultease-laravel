@@ -176,26 +176,33 @@
     valley.addEventListener('pointerleave', centerScene);
 
     light.hidden = false;
-    light.addEventListener('click', async () => {
-        if (light.hasAttribute('aria-busy')) return;
+    async function setScene(active) {
+        valley.classList.toggle('after-dark', active);
+        light.setAttribute('aria-checked', String(active));
         status.textContent = '';
+        if (!active || night.naturalWidth || light.hasAttribute('aria-busy')) return;
         light.setAttribute('aria-busy', 'true');
-        const loading = setTimeout(() => status.textContent = 'Loading night scene…', 300);
+        const loading = setTimeout(() => {
+            if (valley.classList.contains('after-dark')) status.textContent = 'Loading night scene…';
+        }, 300);
         try {
-            if (!night.naturalWidth) {
-                night.src = night.dataset.src;
-                await night.decode();
-            }
-            const active = valley.classList.toggle('after-dark');
-            light.setAttribute('aria-checked', String(active));
+            night.src = night.dataset.src;
+            await night.decode();
             status.textContent = '';
         } catch {
-            status.textContent = 'Night scene unavailable. Try again.';
+            if (valley.classList.contains('after-dark')) {
+                setScene(false);
+                status.textContent = 'Night scene unavailable. Try again.';
+            }
         } finally {
             clearTimeout(loading);
             light.removeAttribute('aria-busy');
         }
-    });
+    }
+    const matchScene = () => setScene(document.documentElement.dataset.theme === 'dark');
+    matchScene();
+    window.addEventListener('themechange', matchScene);
+    light.addEventListener('click', () => setScene(!valley.classList.contains('after-dark')));
 
     // Generate a quiet moving breeze locally, only after a deliberate click.
     if (window.AudioContext) sound.hidden = false;

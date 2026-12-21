@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { randomBytes } from "node:crypto";
+import { expectReadable } from "./contrast";
 
 test("students can filter faculty, check an ID and hours, and find sessions", async ({
   page,
@@ -7,6 +8,7 @@ test("students can filter faculty, check an ID and hours, and find sessions", as
   isMobile,
 }) => {
   test.setTimeout(60000);
+  if (isMobile) await page.emulateMedia({ colorScheme: "dark" });
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await page.route(
@@ -67,6 +69,7 @@ test("students can filter faculty, check an ID and hours, and find sessions", as
   for (const view of ["Grid", "List"]) {
     await page.getByRole("button", { name: view + " view" }).click();
     await expect(entry).toBeVisible();
+    if (isMobile) await expectReadable(page);
     if (process.env.LAYOUT_PREVIEWS) {
       await page.screenshot({
         path: preview + view + (isMobile ? "-phone" : "") + ".png",
@@ -95,6 +98,7 @@ test("students can filter faculty, check an ID and hours, and find sessions", as
   await expect(dialog).toContainText("09:00 – 11:30");
   await expect(dialog).toContainText("14:00 – 16:00");
   await expect(dialog).not.toContainText("10:00 – 12:00");
+  if (isMobile) await expectReadable(page);
   const initial = page.viewportSize()!;
   for (const width of isMobile ? [initial.width] : [320, 360, 390, 640, 768, 1024, 1440]) {
     await page.setViewportSize({ width, height: initial.height });

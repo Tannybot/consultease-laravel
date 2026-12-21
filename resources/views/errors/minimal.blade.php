@@ -4,6 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#fbf8ed">
+    <script src="{{ asset('js/theme.js') }}"></script>
     <title>@yield('title') · ConsultEase</title>
     <link rel="icon" href="{{ asset('img/mark.svg') }}">
     <link rel="stylesheet" href="{{ asset('css/portal.css') }}">
@@ -11,7 +12,10 @@
 </head>
 <body class="access">
     <main class="error-sheet">
-        <x-brand />
+        <div class="theme-row">
+            <x-brand />
+            <x-theme-toggle />
+        </div>
         <section>
             <div>
                 <span class="access-tag"><x-icon name="alert" /> @yield('code')</span>

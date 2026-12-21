@@ -4,6 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#fbf8ed">
+    <script src="{{ asset('js/theme.js') }}"></script>
     <meta name="description" content="Find faculty, book a consultation and manage your campus appointments with ConsultEase.">
     <title>ConsultEase · Campus consultations made simple</title>
     <link rel="icon" href="{{ asset('img/mark.svg') }}">
@@ -107,12 +108,7 @@
             ['Set your hours', '#faculty-1', 'hours'],
         ]])
     </main>
-    <footer class="landing-footer">
-        <x-brand />
-        <a href="{{ route('about') }}">About Us</a>
-        <a href="{{ route('login') }}" data-login>Sign in</a>
-        <a href="{{ route('signup') }}">Create account <x-icon name="arrow" /></a>
-    </footer>
+    <footer class="home-footer">ConsultEase created since 2026</footer>
     @foreach(['login' => 'Welcome back', 'register' => 'Create an account'] as $id => $heading)
         <dialog id="{{ $id }}" class="access access-card" aria-labelledby="{{ $id }}-heading">
             <button class="dismiss" type="button" aria-label="Close"><x-icon name="close" /></button>

@@ -146,6 +146,12 @@ test("responsive hero and reduced motion", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
   await page.evaluate(() => document.fonts.ready);
+  const footer = page.getByRole("contentinfo");
+  await expect(footer).toHaveText("ConsultEase created since 2026");
+  await expect(footer.locator("*")).toHaveCount(0);
+  const account = page.locator(".account-links");
+  const about = account.getByRole("link", { name: "About Us" });
+  const signIn = account.getByRole("link", { name: "Sign in" });
   for (const [width, height] of [
     [320, 568],
     [360, 800],
@@ -161,6 +167,11 @@ test("responsive hero and reduced motion", async ({ page }) => {
   ] as const) {
     await page.setViewportSize({ width, height });
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    await expect(about).toBeInViewport({ ratio: 1 });
+    const left = (await about.boundingBox())!;
+    const right = (await signIn.boundingBox())!;
+    expect(left.y).toBe(right.y);
+    expect(left.x + left.width).toBeLessThan(right.x);
     await expect(page.locator("#headline")).toBeInViewport({ ratio: 1 });
     await expect(page.locator(".scene-controls")).toBeInViewport({ ratio: 1 });
     const overlap = await page.evaluate(
@@ -183,6 +194,8 @@ test("responsive hero and reduced motion", async ({ page }) => {
     if (height >= 768) await expect(page.locator(".posters")).toBeInViewport({ ratio: 1 });
     expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
   }
+  await about.click();
+  await expect(page).toHaveURL("/about");
 });
 
 test("About Us opens from the menu and links back to a guide", async ({ page, isMobile }) => {
