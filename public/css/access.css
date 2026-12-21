@@ -1,49 +1,63 @@
+.error-sheet { width: min(92%,880px); margin: 8vh auto; }
+.error-sheet section {
+    display: flex; align-items: center; justify-content: space-between; gap: 24px; overflow-wrap: anywhere;
+    margin-top: 32px; padding: clamp(24px,5vw,64px); background: var(--sand);
+}
+.error-sheet .access-tag { background: var(--paper); }
+.error-sheet .ce-button { margin: 24px 16px 0 0; }
+.error-sheet section img { width: min(36%,230px); height: auto; }
+@media (max-width: 580px) {
+    .error-sheet section { flex-direction: column-reverse; align-items: start; }
+}
 .access-shell {
     display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(460px, 1fr);
+    grid-template-rows: 1fr auto;
     min-height: 100vh; min-height: 100svh; background: var(--paper);
 }
 .wide .access-shell { grid-template-columns: minmax(0,1fr) minmax(525px,1.1fr); }
 .campus {
-    position: sticky; top: 0; height: 100svh; background: var(--sand);
-    display: flex; flex-direction: column; gap: 28px; justify-content: space-between;
-    padding: clamp(24px,5vh,62px) 3.7vw; overflow: hidden; isolation: isolate;
+    background: var(--sand); padding: clamp(24px,5vh,62px) 3.7vw 0;
+    display: flex; flex-direction: column; gap: 36px;
 }
-.campus::before {
-    content: ""; position: absolute; border-radius: 50%; border: 1px solid #e9a119; width: 60vw; height: 31vw;
-    transform: rotate(-46deg); top: -24vw; right: -23vw; z-index: -1;
+.pitch { margin-block: auto; }
+@media (min-width: 821px) {
+    .campus {
+        background: var(--sand) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 320 140'%3E%3Cpath d='M60 -10C-48 137 88 187 333 39' fill='none' stroke='%23e9a119'/%3E%3C/svg%3E") top right / 56% auto no-repeat;
+    }
 }
-.pitch h2 { font-size: clamp(36px,min(5.8vw,8.6svh),100px); line-height: 1; letter-spacing: -.075em; }
+.pitch h2 { font-size: clamp(36px,min(5vw,8svh),64px); line-height: 1.02; letter-spacing: -.06em; }
 .pitch .ce-link { margin-top: 23px; padding: 10px 14px; border: 1px solid var(--ink); }
 .pitch .ce-link:hover { background: var(--sun); text-decoration: none; }
-.campus .posters { height: min(24vw,39svh); min-height: 215px; }
-.access-form { display: grid; place-items: center; padding: 5vh 4vw; }
+.access-guides { padding: 36px 3.7vw clamp(24px,5vh,62px); background: var(--sand); }
+.access-guides .posters { min-height: clamp(240px,24vw,420px); }
+.access-form { grid-area: 1/2/3; display: grid; grid-template-columns: minmax(0,1fr); place-items: center; padding: 5vh 4vw; }
 body.access .access-card { width: min(100%,414px); }
 body.access.wide .access-card { width: min(100%,560px); }
 .access-card { overflow-wrap: anywhere; color: var(--ink); }
 .access-tag {
-    display: inline-flex; align-items: center; gap: 8px; font-size: 13px;
+    display: inline-flex; align-items: center; gap: 8px; font-size: 14px;
     padding: 7px 12px; background: var(--sand);
 }
-.access h1, .access h2:not(.pitch h2) { font-size: clamp(32px,3.25vw,54px); font-weight: 500; letter-spacing: -.065em; margin: 18px 0 10px; }
+.access h1, .access h2:not(.pitch h2) { font-size: clamp(32px,3.5vw,54px); line-height: 1.02; letter-spacing: -.055em; margin: 20px 0 12px; }
 .access .ce-link { color: var(--iris); }
 .access .pitch .ce-link { color: var(--ink); }
 .access h2 + p { color: var(--muted); }
 .access h1 + p, .auth-footer { color: var(--muted); line-height: 1.6; }
 .auth-form { display: grid; gap: 21px; margin-top: 32px; }
-.auth-form label { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 13px; margin-bottom: 8px; }
-.auth-form label .ce-icon { width: 16px; height: 16px; color: var(--iris); }
+.auth-form label { display: flex; align-items: center; gap: 8px; font-weight: 500; font-size: 14px; margin-bottom: 8px; }
+.auth-form label .ce-icon { width: 20px; height: 20px; color: var(--ink); }
 .input-text {
     background: #fffdf7; width: 100%; min-width: 0; min-height: 49px; border-radius: 3px;
     padding: 10px 15px; border: 1px solid #bcb7a9; appearance: none;
 }
-.input-text:focus { border-color: var(--iris); outline: 3px solid var(--lilac); }
+.input-text:focus { border-color: var(--iris); outline: 2px solid var(--iris); outline-offset: 1px; }
 .input-text::placeholder { color: var(--muted); }
 .password { position: relative; }
 .password input { padding-right: 47px; }
-.password button { position: absolute; right: 2px; top: 2px; bottom: 2px; width: 44px; color: var(--muted); }
+.password button { position: absolute; right: 2px; top: 2px; bottom: 2px; width: 44px; color: var(--ink); }
 .password button[aria-pressed="true"] { color: var(--iris); background-color: var(--lilac); border-radius: 3px; }
 .auth-form > .ce-button { min-height: 50px; font-size: 15px; }
-.auth-footer { border-top: 1px solid var(--line); padding-top: 24px; margin-top: 30px; text-align: center; font-size: 13px; }
+.auth-footer { border-top: 1px solid var(--line); padding-top: 20px; margin-top: 24px; text-align: center; font-size: 14px; }
 .auth-footer a { margin-left: 4px; }
 .auth-error { color: #98253c; background: #fff0ef; padding: 13px; margin-top: 16px; border-radius: 3px; }
 .auth-form .role-card {
@@ -52,8 +66,7 @@ body.access.wide .access-card { width: min(100%,560px); }
 }
 .role-card:has(input:checked), .role-card:hover { border-color: var(--iris); background: var(--lilac); }
 .role-card input { margin-left: auto; width: 18px; height: 18px; accent-color: var(--iris); flex: none; }
-.role-card small { display: block; color: var(--muted); font-size: 12px; font-weight: 450; }
-.auth-form .role-card .ce-icon { width: 25px; height: 25px; }
+.role-card small { display: block; color: var(--muted); font-size: 14px; font-weight: 400; }
 
 .wide .auth-form { margin-top: 21px; }
 .auth-actions, .auth-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 15px; }
@@ -64,25 +77,18 @@ body.access.wide .access-card { width: min(100%,560px); }
 
 .auth-form .role-card:has(:checked) { box-shadow: -4px 0 var(--iris); }
 .auth-form .role-card .ce-icon { height: 33px; width: 33px; color: var(--ink); }
-@media (min-width: 821px) and (max-height: 610px) {
-    .campus { position: relative; height: auto; justify-content: start; }
+@media (min-width: 981px) and (max-width: 1100px) {
+    .access-guides .poster { --bleed: 10px; }
 }
-@media (min-width: 821px) and (max-width: 1100px) {
-    .campus .poster { padding: 8px; }
-    .campus .poster img { height: 54%; }
-}
-@media (max-width: 820px) {
+@media (max-width: 980px) {
     .access-shell, .wide .access-shell { display: block; }
-    .campus { height: 114px; position: relative; padding: 0 5%; align-items: center; flex-direction: row; }
-    .pitch { display: none; }
+    .campus { background: var(--paper); padding: 12px 6%; display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: center; border-bottom: 1px solid var(--line); }
+    .pitch h2 { display: none; }
+    .pitch .ce-link { padding: 0; margin: 0; height: 44px; font-size: 14px; border: 0; }
     .campus .ce-brand { font-size: 21px; }
-    .campus .posters { position: relative; align-self: end; height: 95px; min-height: 0; width: min(44vw,230px); gap: 4px; }
-    .campus .poster { padding: 0; }
-    .campus .poster-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(100%); }
-    .campus .poster-index { padding: 5px; }
-    .campus .poster img { height: 74%; }
-    .campus .poster .ce-icon { display: none; }
-    .access-form { padding: 0 6% 36px; }
+    .access-guides { padding: 24px 6%; }
+    .access-guides .posters { max-width: 680px; margin-inline: auto; }
+    .access-form { padding: 0 6% 40px; }
     body.access .access-card { padding-top: 32px; }
     .input-text { font-size: 16px; }
     .auth-form { margin-top: 24px; }
@@ -90,7 +96,11 @@ body.access.wide .access-card { width: min(100%,560px); }
 }
 @media (max-width: 560px) {
     .auth-grid { grid-template-columns: minmax(0,1fr); }
-    .campus { height: 96px; gap: 12px; }
-    .campus .posters { height: 78px; }
+    .campus { gap: 8px; }
+    .campus .ce-brand { font-size: clamp(17px,5.1vw,21px); }
+    .pitch .ce-link { font-size: 13px; }
+    .access-guides .posters { max-width: 414px; }
+    .auth-footer { display: grid; justify-items: center; }
+    .auth-footer a { margin-left: 0; }
     .auth-form .role-card { gap: 9px; }
 }

@@ -154,7 +154,8 @@ class StudentController extends Controller
             'time' => ['required', 'date_format:H:i,H:i:s'],
         ]);
         if (!$scheduling->create($student, $data)) {
-            return redirect()->route('student.schedule', ['action' => 'add-session', 'error' => 'availability']);
+            return redirect()->route('student.schedule', ['action' => 'add-session', 'error' => 'availability'])
+                ->withInput($data);
         }
 
         return redirect()->route('student.schedule', ['action' => 'session-added', 'title' => $data['title']]);

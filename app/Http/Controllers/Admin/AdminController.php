@@ -88,7 +88,9 @@ class AdminController extends Controller
     {
         $created = $profiles->addFaculty($this->profileData($request, false, true));
 
-        return redirect('/admin/faculty?action=add&id=none&error='.($created ? '4' : '1'));
+        $response = redirect('/admin/faculty?action=add&id=none&error='.($created ? '4' : '1'));
+
+        return $created ? $response : $response->withInput($request->only('name', 'email', 'Tele', 'spec'));
     }
 
     public function editFaculty(Request $request, Profiles $profiles)
@@ -96,7 +98,9 @@ class AdminController extends Controller
         $data = $this->profileData($request, false, true);
         $updated = $profiles->edit($data, $data['id00']);
 
-        return redirect('/admin/faculty?action=edit&id='.$data['id00'].'&error='.($updated ? '4' : '1'));
+        $response = redirect('/admin/faculty?action=edit&id='.$data['id00'].'&error='.($updated ? '4' : '1'));
+
+        return $updated ? $response : $response->withInput($request->only('name', 'email', 'Tele', 'spec'));
     }
 
     public function deleteFaculty(Request $request, Profiles $profiles)

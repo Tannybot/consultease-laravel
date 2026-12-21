@@ -27,7 +27,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#fcf9ef">
+    <meta name="theme-color" content="#fbf8ed">
     <meta name="description" content="Find faculty, book a consultation and manage your campus appointments with ConsultEase.">
     <title>ConsultEase · Campus consultations</title>
     <link rel="icon" href="{{ asset('img/mark.svg') }}">
@@ -43,14 +43,14 @@
         <div class="mast-panel">
             <x-brand />
             <button class="menu-toggle" type="button" aria-label="Navigation menu" aria-expanded="false" aria-controls="navigation" hidden>
-                <span></span><span></span>
+                <x-icon name="menu" /><x-icon name="close" />
             </button>
             <nav id="navigation" aria-label="Main">
                 <a href="#main" aria-current="page"><x-icon name="dashboard" /> Home</a>
                 <a href="#about"><x-icon name="book" /> How it works</a>
                 @foreach($guides as $role => $guide)
                     <details name="navigation">
-                        <summary><x-icon :name="$role === 'student' ? 'cap' : 'users'" /> For {{ $role === 'student' ? 'students' : 'faculty' }} <x-icon name="right" /></summary>
+                        <summary><x-icon :name="$role === 'student' ? 'cap' : 'faculty'" /> For {{ $role === 'student' ? 'students' : 'faculty' }} <x-icon name="right" /></summary>
                         <div class="nav-list">
                             @foreach($guide['steps'] as $title => $text)
                                 <a href="#{{ $role }}-{{ $loop->iteration }}">{{ $title }}</a>
@@ -80,9 +80,9 @@
                 <img class="night" data-src="{{ asset('img/valley-night.webp') }}" alt="">
             </div>
             <div class="intro">
-                <div class="hello">Welcome to ConsultEase!</div>
-                <h1 id="headline">Consultations<br>made simple.</h1>
-                <p>Find your professor, book a time, and manage your campus consultations in one place.</p>
+                <div class="hello"><x-icon name="cap" /> Welcome to ConsultEase</div>
+                <h1 id="headline">Consultations <br>made <span>simple.</span></h1>
+                <p>Find your professor, choose a time and book a campus consultation.</p>
                 <form class="get-started" hidden>
                     <x-icon name="mail" />
                     <input aria-label="Email address" type="email" autocomplete="email" maxlength="255" placeholder="Enter your email" required>
@@ -104,9 +104,9 @@
                 </div>
             </div>
             @include('shared.posters', ['cards' => [
-                ['Find faculty', '#student-1'],
-                ['Book a session', '#student-2'],
-                ['Set your hours', '#faculty-1'],
+                ['Find faculty', '#student-1', 'walk'],
+                ['Book a session', '#student-2', 'booking'],
+                ['Set your hours', '#faculty-1', 'hours'],
             ]])
         </section>
         <section class="tour" id="about" aria-labelledby="guide-heading">
@@ -122,7 +122,7 @@
                         <h3>{{ $guide['title'] }}</h3>
                         @foreach($guide['steps'] as $title => $text)
                             <details id="{{ $role }}-{{ $loop->iteration }}" name="{{ $role }}" @if($loop->first) open @endif>
-                                <summary><span><x-icon :name="['users', 'calendar', 'check'][$loop->index]" /></span>{{ $title }} <x-icon name="plus" /></summary>
+                                <summary><span><x-icon :name="($role === 'student' ? ['faculty', 'calendar', 'check'] : ['clock', 'book', 'calendar'])[$loop->index]" /></span>{{ $title }} <x-icon name="plus" /></summary>
                                 <p>{{ $text }}</p>
                             </details>
                         @endforeach
@@ -132,7 +132,10 @@
             @endforeach
         </section>
         <section id="faq" class="questions" aria-labelledby="faq-heading">
-            <h2 id="faq-heading">FAQs</h2>
+            <div class="faq-intro">
+                <h2 id="faq-heading">FAQs</h2>
+                <img src="{{ asset('img/arts/orbit.svg') }}" width="210" height="224" loading="lazy" alt="">
+            </div>
             <div>
                 @foreach([
                     'Who can create an account?' => 'Students and faculty can register with an email address and a password. If you have an administrator account, use Sign in.',

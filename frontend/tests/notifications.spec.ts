@@ -78,6 +78,7 @@ test("student inbox uses the Laravel session, CSRF and keyboard controls", async
   );
   await open();
   const notice = dialog.getByRole("button", { name: /Schedule notice/ });
+  await expect(notice.getByText("New", { exact: true })).toBeVisible();
   await expect(notice).toHaveAttribute("aria-expanded", "false");
   await notice.press("Enter");
   await expect(notice.getByText(data.message)).toBeVisible();
@@ -90,5 +91,6 @@ test("student inbox uses the Laravel session, CSRF and keyboard controls", async
   await open();
   await expect(notice).toBeVisible();
   await expect(dialog.locator(".unread")).toHaveCount(0);
+  await expect(notice.getByText("New", { exact: true })).toHaveCount(0);
   expect(errors).toEqual([]);
 });

@@ -2,7 +2,7 @@
 @if($action === 'drop')
     <div class="overlay">
         <div class="popup">
-            <a class="close" aria-label="Close" href="{{ route($target) }}">&times;</a>
+            <a class="close" aria-label="Close" href="{{ route($target) }}"><x-icon name="close" /></a>
             <h2>{{ $bookings ? 'Cancel booking?' : 'Delete session?' }}</h2>
             @if($bookings)
                 <p>This will cancel booking #{{ $apponum }} for {{ $nameget }} in {{ $session }}.</p>
@@ -20,7 +20,7 @@
 @elseif(!$bookings && $action === 'view' && $sessionDetails)
     <div class="overlay">
         <section class="popup">
-            <a class="close" aria-label="Close" href="{{ route($target) }}">&times;</a>
+            <a class="close" aria-label="Close" href="{{ route($target) }}"><x-icon name="close" /></a>
             <div class="ce-kicker">Session details</div>
             <h2>{{ $sessionDetails->title }}</h2>
             <p>{{ $sessionDetails->facname }} · {{ $sessionDetails->scheduledate }} at {{ substr($sessionDetails->scheduletime, 0, 5) }}</p>

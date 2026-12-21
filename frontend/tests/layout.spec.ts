@@ -3,6 +3,7 @@ import { randomBytes } from "node:crypto";
 
 for (const role of ["student", "faculty", "admin"]) {
   test(role + " workspace fits the screen", async ({ page }, info) => {
+    test.setTimeout(60000);
     const errors: string[] = [];
     page.on("pageerror", (error) => errors.push(error.message));
     await page.route("https://**", (route) => route.abort());
@@ -19,6 +20,57 @@ for (const role of ["student", "faculty", "admin"]) {
         await expect(popup).toHaveAttribute("role", "dialog");
         const extra = await popup.evaluate((node) => node.scrollWidth - node.clientWidth);
         expect.soft(extra, path + " dialog").toBeLessThanOrEqual(1);
+      }
+      if (info.project.name === "desktop") {
+        const initial = page.viewportSize()!;
+        for (const width of [320, 360, 390, 640, 768, 1024, 1440]) {
+          await page.setViewportSize({ width, height: 900 });
+          const fits = await page.evaluate(() => {
+            const elements = document.querySelectorAll(
+              "html, .overlay, .popup, .poster, .ce-panel, .record-card, .settings-layout",
+            );
+            const fitsWidth = [...elements].every(
+              (element) => element.scrollWidth <= element.clientWidth + 1,
+            );
+            const hero = document.querySelector(".ce-hero")?.getBoundingClientRect();
+            const shortcuts = [...document.querySelectorAll(".poster")];
+            return (
+              fitsWidth &&
+              shortcuts.every((shortcut, index) => {
+                const bounds = shortcut.getBoundingClientRect();
+                const title = shortcut.querySelector(".poster-label")!;
+                const art = shortcut.querySelector("img")!.getBoundingClientRect();
+                if (hero && bounds.bottom > hero.bottom + 1) return false;
+                if (innerWidth > 600) return art.height > 60;
+                const previous = shortcuts[index - 1]?.getBoundingClientRect();
+                return (
+                  bounds.width > innerWidth * 0.7 &&
+                  (!previous || bounds.top >= previous.bottom + 8) &&
+                  parseFloat(getComputedStyle(title).fontSize) >= 18 &&
+                  art.right < title.getBoundingClientRect().left
+                );
+              })
+            );
+          });
+          expect.soft(fits, path + " at " + width).toBeTruthy();
+          if (
+            process.env.LAYOUT_PREVIEWS &&
+            [390, 1440].includes(width) &&
+            ["/", "/login", "/" + role + "/dashboard"].includes(path)
+          ) {
+            const name = path.slice(1).replace("/", "-") || "home";
+            await page.screenshot({
+              path: `../storage/framework/testing/preview-${name}-${width}.png`,
+              animations: "disabled",
+            });
+          }
+        }
+        await page.setViewportSize(initial);
+      }
+      for (const image of await page.locator(".poster img").all()) {
+        expect(await image.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(
+          0,
+        );
       }
       if (process.env.LAYOUT_PREVIEWS) {
         const file = path.replace(/[^a-z0-9]+/gi, "-");
@@ -95,6 +147,14 @@ for (const role of ["student", "faculty", "admin"]) {
       await page.setViewportSize({ width, height: 800 });
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
       await expect(page.locator("#menuToggleButton")).toBeVisible({ visible: width <= 768 });
+      if (width <= 768) {
+        const header = page.locator(".ce-top");
+        const menu = await header.locator("#menuToggleButton").boundingBox();
+        const bell = await header.locator("#notification-btn").boundingBox();
+        expect(bell?.y).toBe(menu?.y);
+        expect(bell!.width).toBeGreaterThanOrEqual(44);
+        expect(bell!.height).toBeGreaterThanOrEqual(44);
+      }
     }
     if (role !== "admin") {
       await page.goto("/" + role + "/settings?action=edit");

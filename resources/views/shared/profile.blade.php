@@ -1,6 +1,6 @@
 <div class="overlay">
     <section class="popup ce-id">
-        <a class="close" aria-label="Close" href="{{ route($back) }}">&times;</a>
+        <a class="close" aria-label="Close" href="{{ route($back) }}"><x-icon name="close" /></a>
         <div class="ce-profile">
             <span class="ce-avatar">
                 @if($person->profile_pic)

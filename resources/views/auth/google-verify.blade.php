@@ -9,6 +9,6 @@
     <form action="{{ route('logout') }}" method="POST" class="auth-form">
         @csrf
         <a href="{{ route('google.redirect') }}" class="ce-button" id="google-verify-btn">Verify with Google <x-icon name="arrow" /></a>
-        <button type="submit">Cancel and log out</button>
+        <button type="submit" class="ce-button soft"><x-icon name="logout" /> Cancel and log out</button>
     </form>
 @endsection

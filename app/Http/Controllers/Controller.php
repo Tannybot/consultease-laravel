@@ -104,9 +104,13 @@ class Controller extends BaseController
             RoleSession::start($updated, $request->session()->get('usertype'));
         }
 
-        return redirect()->route($actor->getTable().'.settings', [
+        $response = redirect()->route($actor->getTable().'.settings', [
             'action' => 'edit', 'id' => $actor->getKey(), 'error' => $updated ? '4' : '1',
         ]);
+
+        return $updated ? $response : $response->withInput($request->only(
+            'name', 'email', 'Tele', $actor instanceof Student ? 'address' : 'spec'
+        ));
     }
 
     protected function deleteOwnProfile(Request $request, Profiles $profiles): RedirectResponse

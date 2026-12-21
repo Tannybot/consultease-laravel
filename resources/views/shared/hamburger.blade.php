@@ -7,14 +7,8 @@
     aria-expanded="false"
     onclick="toggleMenu()"
 >
-    <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <line x1="3" y1="12" x2="21" y2="12"></line>
-        <line x1="3" y1="6" x2="21" y2="6"></line>
-        <line x1="3" y1="18" x2="21" y2="18"></line>
-    </svg>
+    <x-icon name="menu" />
 </button>
-
-<div class="menu-overlay" id="menuOverlay" onclick="toggleMenu(false)"></div>
 
 <script>
     (function () {
@@ -38,11 +32,10 @@
             }
 
             const wasOpen = menu.classList.contains('open');
-            menu.inert = mobileQuery.matches && !nextState;
-            const frame = document.querySelector('.ce-frame');
-            if (frame) frame.inert = nextState;
-            document.querySelectorAll('.ce-phone > a').forEach(link => link.inert = nextState);
-            toggleButton.inert = nextState;
+            const blocked = !!document.querySelector('.overlay, .notification-panel.open');
+            menu.inert = blocked || (mobileQuery.matches && !nextState);
+            document.querySelector('.ce-skip').inert = blocked || nextState;
+            document.querySelector('.ce-frame').inert = nextState;
             menu.classList.toggle('open', nextState);
             overlay.classList.toggle('open', nextState);
             document.body.classList.toggle('menu-open', nextState);

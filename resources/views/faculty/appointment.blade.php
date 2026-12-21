@@ -46,7 +46,7 @@
                         $content .= '<br><small>' . count($appointments[$currentDate]) . ' booked</small>';
                     }
                 }
-                $calendar .= "<td class='$class' data-date='$currentDate' tabindex='0' role='button' aria-label='$description'>$content</td>";
+                $calendar .= "<td class='$class' data-date='$currentDate' tabindex='0' role='button' aria-pressed='false' aria-label='$description'>$content</td>";
 
                 $currentDay++;
                 $dayOfWeek++;
@@ -89,24 +89,27 @@
 
 @section('dialogs')
 <dialog id="review-modal" class="review-modal" aria-label="Review student">
-       <button type="button" class="close" aria-label="Close" onclick="closeReviewModal()">&times;</button>
+       <button type="button" class="close" aria-label="Close" onclick="closeReviewModal()"><x-icon name="close" /></button>
        <h3>Review Student</h3>
+       <p class="review-notice" role="status"><x-icon name="alert" /> Reviews are unavailable. Ratings and comments cannot be saved.</p>
        <form id="review-form" action="{{ url('/faculty/submit-review') }}" method="post">
            @csrf
            <input type="hidden" name="appoid" id="review-appoid">
+           <fieldset disabled>
            <label>Rating:</label>
            <div class="stars" role="radiogroup" aria-label="Rating">
-               <input type="radio" id="star5" name="rating" value="5" aria-label="5 out of 5"><label for="star5">&#9733;</label>
-               <input type="radio" id="star4" name="rating" value="4" aria-label="4 out of 5"><label for="star4">&#9733;</label>
-               <input type="radio" id="star3" name="rating" value="3" aria-label="3 out of 5"><label for="star3">&#9733;</label>
-               <input type="radio" id="star2" name="rating" value="2" aria-label="2 out of 5"><label for="star2">&#9733;</label>
-               <input type="radio" id="star1" name="rating" value="1" aria-label="1 out of 5"><label for="star1">&#9733;</label>
+               <input type="radio" id="star5" name="rating" value="5" aria-label="5 out of 5"><label for="star5"><x-icon name="star" /></label>
+               <input type="radio" id="star4" name="rating" value="4" aria-label="4 out of 5"><label for="star4"><x-icon name="star" /></label>
+               <input type="radio" id="star3" name="rating" value="3" aria-label="3 out of 5"><label for="star3"><x-icon name="star" /></label>
+               <input type="radio" id="star2" name="rating" value="2" aria-label="2 out of 5"><label for="star2"><x-icon name="star" /></label>
+               <input type="radio" id="star1" name="rating" value="1" aria-label="1 out of 5"><label for="star1"><x-icon name="star" /></label>
            </div>
            <label for="review-comments">Comments (optional)</label>
            <textarea id="review-comments" name="comments" placeholder="Leave your comments here..."></textarea>
+           </fieldset>
            <div class="buttons">
                <button type="button" class="btn btn-primary-soft" onclick="closeReviewModal()">Cancel</button>
-               <button type="submit" class="btn btn-primary">Submit Review</button>
+               <button type="submit" class="btn btn-primary" disabled>Submit Review</button>
            </div>
        </form>
    </dialog>
@@ -115,7 +118,7 @@
     <div class="overlay">
         <div class="popup">
             <h2>Cancel this booking?</h2>
-            <a class="close" aria-label="Close" href="{{ route('faculty.appointment') }}">&times;</a>
+            <a class="close" aria-label="Close" href="{{ route('faculty.appointment') }}"><x-icon name="close" /></a>
             <p>This will cancel booking #{{ $apponum }} for {{ $nameget }}.</p>
             <form class="ce-actions" action="{{ route('faculty.appointment.delete') }}" method="POST">
                 @csrf
@@ -146,14 +149,14 @@
                             <form action="{{ route('faculty.appointment.done') }}" method="POST">
                                 @csrf
                                 <input type="hidden" name="id" value="{{ $booking['appoid'] }}">
-                                <button class="btn-done" type="submit">&#10003; Done</button>
+                                <button class="btn-done" type="submit"><x-icon name="tick" /> Done</button>
                             </form>
                             <form action="{{ route('faculty.appointment') }}" method="GET">
                                 <input type="hidden" name="action" value="drop">
                                 <input type="hidden" name="id" value="{{ $booking['appoid'] }}">
                                 <input type="hidden" name="name" value="{{ $booking['sname'] }}">
                                 <input type="hidden" name="apponum" value="{{ $booking['apponum'] }}">
-                                <button class="btn-cancel" type="submit">&#10005; Cancel</button>
+                                <button class="btn-cancel" type="submit"><x-icon name="close" /> Cancel</button>
                             </form>
                         </div>
                     </div>
@@ -177,8 +180,12 @@
                 });
                 day.addEventListener('click', function() {
                     var date = this.getAttribute('data-date');
-                    if (activeDay) activeDay.classList.remove('active-day');
+                    if (activeDay) {
+                        activeDay.classList.remove('active-day');
+                        activeDay.setAttribute('aria-pressed', 'false');
+                    }
                     this.classList.add('active-day');
+                    this.setAttribute('aria-pressed', 'true');
                     activeDay = this;
                     showDetails(date);
                 });
@@ -190,12 +197,6 @@
                 const appoid = urlParams.get('id');
                 document.getElementById('review-appoid').value = appoid;
                 document.getElementById('review-modal').showModal();
-            }
-            if (urlParams.get('review') === 'success') {
-                alert('Review submitted successfully!');
-            } else if (urlParams.get('review') === 'error') {
-                const msg = urlParams.get('msg') || 'Error submitting review.';
-                alert(msg);
             }
         });
 

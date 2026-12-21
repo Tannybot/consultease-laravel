@@ -12,7 +12,7 @@
         <input type="radio" name="role" value="student" required>
     </label>
     <label class="role-card">
-        <x-icon name="book" />
+        <x-icon name="faculty" />
         <span>Faculty<small>Set your hours and manage sessions.</small></span>
         <input type="radio" name="role" value="faculty" required>
     </label>

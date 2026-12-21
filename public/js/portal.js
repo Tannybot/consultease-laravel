@@ -7,6 +7,19 @@
         reveal.setAttribute('aria-pressed', String(input.type === 'text'));
     });
 
+    // Give feedback while the form is still on screen. Nothing is copied into browser storage.
+    for (const confirm of document.querySelectorAll('input[name="cpassword"]')) {
+        const password = confirm.form.querySelector('input[name="password"],input[name="newpassword"]');
+        if (!password) continue;
+        const compare = () => {
+            const mismatch = confirm.value && password.value !== confirm.value;
+            confirm.setCustomValidity(mismatch ? 'Enter the same password in both fields.' : '');
+        };
+        confirm.addEventListener('input', compare);
+        password.addEventListener('input', compare);
+        confirm.form.addEventListener('reset', () => confirm.setCustomValidity(''));
+    }
+
     // Respect local form handlers and keep the submitter in the POST payload.
     document.addEventListener('submit', event => {
         const form = event.target;
@@ -101,7 +114,7 @@
     const layout = workspace.querySelector('.view-options');
     const results = workspace.querySelector('.record-card-grid, .ce-directory');
     if (layout && results?.querySelector('.record-card, .ce-person')) {
-        const heading = results.parentElement.querySelector(':scope > .page-card__header');
+        const heading = results.parentElement.querySelector(':scope > .page-card__header, :scope > .ce-filters .page-action-row');
         if (heading) heading.append(layout);
         else results.before(layout);
         layout.hidden = false;
@@ -110,9 +123,11 @@
             results.classList.toggle('as-list', compact);
             select(layout, compact ? list : grid);
         };
+        let preference;
         try {
-            setLayout(localStorage.getItem('ce.results') === 'list');
-        } catch { /* Local storage is optional. */ }
+            preference = localStorage.getItem('ce.results');
+        } catch { /* Storage is optional. */ }
+        setLayout(preference ? preference === 'list' : matchMedia('(min-width: 1001px)').matches);
         for (const button of [grid, list]) {
             button.addEventListener('click', () => {
                 setLayout(button === list);
@@ -121,6 +136,35 @@
                 } catch { /* Use this layout for the current page only. */ }
             });
         }
+    }
+
+    // Add a second interval only once the current pair has been filled.
+    for (const day of workspace.querySelectorAll('.day-card')) {
+        const add = day.querySelector('.add-slot');
+        const first = day.querySelector('.time-row');
+        const refresh = () => {
+            add.hidden = [...day.querySelectorAll('input')].some(input => !input.value);
+        };
+        refresh();
+        day.addEventListener('input', refresh);
+        add.addEventListener('click', () => {
+            const row = first.cloneNode(true);
+            const index = day.querySelectorAll('.time-row').length;
+            row.dataset.extra = '';
+            for (const field of row.querySelectorAll('.time-field')) {
+                const input = field.querySelector('input');
+                input.id = input.id.replace(/-\d+$/, '-' + index);
+                input.defaultValue = input.value = '';
+                field.querySelector('label').htmlFor = input.id;
+            }
+            day.append(row);
+            refresh();
+            row.querySelector('input').focus();
+        });
+        add.form.addEventListener('reset', () => {
+            day.querySelectorAll('[data-extra]').forEach(row => row.remove());
+            queueMicrotask(refresh);
+        });
     }
 
     const date = workspace.querySelector('main input[name="sheduledate"]');
@@ -149,6 +193,17 @@
         refresh();
     }
 
+    // A Blade dialog closes by navigating to its list. Return to the same link
+    // when it still exists, without storing the query string or a record ID.
+    if (!workspace.querySelector('.overlay') && document.referrer) {
+        const previous = new URL(document.referrer);
+        if (previous.origin === location.origin && previous.pathname === location.pathname &&
+            previous.searchParams.has('action') && !location.search) {
+            const opener = [...workspace.querySelectorAll('main a[href]')].find(link => link.href === previous.href);
+            opener?.focus();
+        }
+    }
+
     const calendar = workspace.querySelector('.calendar');
     if (calendar) {
         const today = calendar.querySelector('[data-date="' + workspace.dataset.today + '"]');
@@ -164,6 +219,14 @@
         });
         calendar.caption.append(jump);
         const days = [...calendar.querySelectorAll('[data-date]')];
+        // Treat the month as one tab stop. Move within it with the arrow keys.
+        function setTabStop(day) {
+            days.forEach(cell => cell.tabIndex = cell === day ? 0 : -1);
+        }
+        setTabStop(today);
+        calendar.addEventListener('focusin', event => {
+            if (days.includes(event.target)) setTabStop(event.target);
+        });
         calendar.addEventListener('keydown', event => {
             const index = days.indexOf(event.target);
             const step = {ArrowUp: -7, ArrowDown: 7, ArrowLeft: -1, ArrowRight: 1}[event.key];

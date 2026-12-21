@@ -15,9 +15,9 @@
         'schedule' => ['calendar', 'Sessions'],
         'appointment' => ['check', $role === 'student' ? 'My bookings' : 'Appointments'],
     ];
-    if ($role !== 'faculty') $links['faculty'] = ['book', 'Faculty'];
+    if ($role !== 'faculty') $links['faculty'] = ['faculty', 'Faculty'];
     if ($role !== 'student') $links['student'] = ['users', 'Students'];
-    $links['settings'] = ['settings', $role === 'admin' ? 'Profile' : 'Settings'];
+    $links['settings'] = $role === 'admin' ? ['shield', 'Profile'] : ['settings', 'Settings'];
     $title = $links[$page][1];
     $searchLabel = match ($role) {
         'admin' => 'Search faculty by name or email',
@@ -30,10 +30,9 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#fcf9ef">
+    <meta name="theme-color" content="#fbf8ed">
     <title>{{ $title }} · ConsultEase</title>
     <link rel="icon" href="{{ asset('img/mark.svg') }}">
-    <link rel="stylesheet" href="{{ asset('css/main.css') }}">
     <link rel="stylesheet" href="{{ asset('css/portal.css') }}">
     <link rel="stylesheet" href="{{ asset('css/workspace.css') }}">
     <script defer src="{{ asset('js/portal.js') }}"></script>
@@ -70,14 +69,14 @@
             </form>
         </div>
     </aside>
+    <div class="menu-overlay" id="menuOverlay" onclick="toggleMenu(false)"></div>
     <div class="ce-stage">
-        <div class="ce-phone">
-            @include('shared.hamburger')
-            <x-brand :href="route($role.'.dashboard')" />
-            <a href="{{ route($role.'.settings') }}" aria-label="My account" title="{{ $displayName }}">@include('shared.avatar')</a>
-        </div>
         <div class="ce-frame">
             <header class="ce-top">
+                <div class="ce-phone">
+                    @include('shared.hamburger')
+                    <x-brand :href="route($role.'.dashboard')" />
+                </div>
                 <div class="ce-heading">
                     <p class="ce-kicker">{{ $roleLabel }} workspace</p>
                     <h1>{{ $title }}</h1>

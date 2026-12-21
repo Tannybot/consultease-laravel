@@ -4,12 +4,12 @@
 <div class="page-card">
         <div class="page-action-row">
             <div>
-                <h2 class="page-card__title">Faculty directory</h2>
+                <h2 class="page-card__title"><x-icon name="faculty" /> Faculty directory</h2>
             </div>
             <a href="?action=add&id=none&error=0" class="login-btn btn-primary btn"><x-icon name="plus" /> Add New Faculty</a>
         </div>
 
-        <form action="{{ url('/admin/faculty') }}" method="post" class="toolbar-search" style="margin-top: 18px;">
+        <form action="{{ url('/admin/faculty') }}" method="post" class="toolbar-search" role="search">
             @csrf
             <input type="search" name="search" aria-label="Search" value="{{ request('search') }}" class="input-text header-searchbar" placeholder="Search faculty name or email" list="faculty">
             <datalist id="faculty">
@@ -18,7 +18,10 @@
                     <option value="{{ $fac->facemail }}"></option>
                 @endforeach
             </datalist>
-            <input type="submit" value="Search" class="btn btn-primary-soft">
+            <button type="submit" class="btn btn-primary"><x-icon name="search" /> Search</button>
+            @if(request()->filled('search'))
+                <a class="ce-link" href="{{ route('admin.faculty') }}">Clear</a>
+            @endif
         </form>
 
         <datalist id="subject-options">
@@ -37,9 +40,14 @@
 
         @if($faculties->count() == 0)
             <div class="empty-state">
-                <x-icon name="users" />
-                <p>We could not find anything related to your search.</p>
-                <a href="{{ url('/admin/faculty') }}" class="login-btn btn-primary-soft btn">Show all faculty</a>
+                @if(request()->filled('search'))
+                    <img class="empty-art" src="{{ asset('img/arts/search-files.svg') }}" width="162" height="119" alt="">
+                    <p>No faculty members match your search.</p>
+                    <a href="{{ url('/admin/faculty') }}" class="btn-primary-soft btn">Show all faculty</a>
+                @else
+                    <img class="empty-art" src="{{ asset('img/arts/directory.svg') }}" width="112" height="120" alt="">
+                    <p>Add the first faculty profile to start your directory.</p>
+                @endif
             </div>
         @else
             <div class="record-card-grid">
@@ -57,9 +65,9 @@
                         </div>
 
                         <div class="record-card__actions">
-                            <a href="?action=edit&id={{ $fac->facid }}&error=0" class="btn-primary-soft btn btn-edit">Edit</a>
-                            <a href="?action=view&id={{ $fac->facid }}" class="btn-primary-soft btn btn-view">View</a>
-                            <a href="?action=drop&id={{ $fac->facid }}&name={{ urlencode($fac->facname) }}" class="btn-primary-soft btn btn-delete">Remove</a>
+                            <a href="?action=edit&id={{ $fac->facid }}&error=0" class="btn-primary-soft btn btn-edit"><x-icon name="edit" /> Edit</a>
+                            <a href="?action=view&id={{ $fac->facid }}" class="btn-primary-soft btn btn-view"><x-icon name="eye" /> View</a>
+                            <a href="?action=drop&id={{ $fac->facid }}&name={{ urlencode($fac->facname) }}" class="btn-primary-soft btn btn-delete"><x-icon name="trash" /> Remove</a>
                         </div>
                     </div>
                 @endforeach
@@ -81,7 +89,7 @@
             <div class="popup">
                 <center>
                     <h2>Delete faculty record?</h2>
-                    <a class="close" aria-label="Close" href="{{ url('/admin/faculty') }}">&times;</a>
+                    <a class="close" aria-label="Close" href="{{ url('/admin/faculty') }}"><x-icon name="close" /></a>
                     <div class="content">You are about to delete <b>{{ mb_substr($nameget,0,40) }}</b>.</div>
                     <div class="dialog-actions">
                         <form action="{{ route('admin.faculty.delete') }}" method="POST">
@@ -98,7 +106,7 @@
         <div id="popup1" class="overlay">
             <div class="popup">
                 <center>
-                    <a class="close" aria-label="Close" href="{{ url('/admin/faculty') }}">&times;</a>
+                    <a class="close" aria-label="Close" href="{{ url('/admin/faculty') }}"><x-icon name="close" /></a>
                     <div class="app-form-card" style="text-align:left;">
                         <div class="page-card__header">
                             <div>
@@ -136,7 +144,7 @@
             <div id="popup1" class="overlay">
                 <div class="popup">
                     <center>
-                        <a class="close" aria-label="Close" href="{{ url('/admin/faculty') }}">&times;</a>
+                        <a class="close" aria-label="Close" href="{{ url('/admin/faculty') }}"><x-icon name="close" /></a>
                         <div class="app-form-card" style="text-align:left;">
                             <div class="page-card__header">
                                 <div>
@@ -154,19 +162,19 @@
                                 <div class="app-form-grid">
                                     <div class="full auth-field">
                                         <label for="add_name" class="form-label">Name</label>
-                                        <input id="add_name" type="text" name="name" class="input-text" placeholder="Faculty name" required>
+                                        <input id="add_name" type="text" name="name" class="input-text" placeholder="Faculty name" value="{{ is_scalar(old('name')) ? old('name') : '' }}" required>
                                     </div>
                                     <div class="auth-field">
                                         <label for="add_email" class="form-label">Email</label>
-                                        <input id="add_email" type="email" name="email" class="input-text" placeholder="Email address" required>
+                                        <input id="add_email" type="email" name="email" class="input-text" placeholder="Email address" value="{{ is_scalar(old('email')) ? old('email') : '' }}" required>
                                     </div>
                                     <div class="auth-field">
                                         <label for="add_tele" class="form-label">Telephone</label>
-                                        <input id="add_tele" type="tel" name="Tele" class="input-text" placeholder="Telephone number" required>
+                                        <input id="add_tele" type="tel" name="Tele" class="input-text" placeholder="Telephone number" value="{{ is_scalar(old('Tele')) ? old('Tele') : '' }}" required>
                                     </div>
                                     <div class="full auth-field">
                                         <label for="add_spec" class="form-label">Subject</label>
-                                        <input id="add_spec" type="text" name="spec" class="input-text" placeholder="Subject" list="subject-options" required>
+                                        <input id="add_spec" type="text" name="spec" class="input-text" placeholder="Subject" list="subject-options" value="{{ is_scalar(old('spec')) ? old('spec') : '' }}" required>
                                     </div>
                                     <div class="auth-field">
                                         <label for="add_password" class="form-label">Password</label>
@@ -191,7 +199,7 @@
                 <div class="popup">
                     <center>
                         <h2>Faculty added successfully</h2>
-                        <a class="close" aria-label="Close" href="{{ url('/admin/faculty') }}">&times;</a>
+                        <a class="close" aria-label="Close" href="{{ url('/admin/faculty') }}"><x-icon name="close" /></a>
                         <div class="dialog-actions">
                             <a href="{{ url('/admin/faculty') }}" class="btn-primary btn">OK</a>
                         </div>
@@ -204,7 +212,7 @@
             <div id="popup1" class="overlay">
                 <div class="popup">
                     <center>
-                        <a class="close" aria-label="Close" href="{{ url('/admin/faculty') }}">&times;</a>
+                        <a class="close" aria-label="Close" href="{{ url('/admin/faculty') }}"><x-icon name="close" /></a>
                         <div class="app-form-card" style="text-align:left;">
                             <div class="page-card__header">
                                 <div>
@@ -226,19 +234,19 @@
                                 <div class="app-form-grid">
                                     <div class="auth-field">
                                         <label for="edit_email" class="form-label">Email</label>
-                                        <input id="edit_email" type="email" name="email" class="input-text" placeholder="Email address" value="{{ $facultyDetails->facemail }}" required>
+                                        <input id="edit_email" type="email" name="email" class="input-text" placeholder="Email address" value="{{ is_scalar(old('email')) ? old('email') : $facultyDetails->facemail }}" required>
                                     </div>
                                     <div class="auth-field">
                                         <label for="edit_name" class="form-label">Name</label>
-                                        <input id="edit_name" type="text" name="name" class="input-text" placeholder="Faculty name" value="{{ $facultyDetails->facname }}" required>
+                                        <input id="edit_name" type="text" name="name" class="input-text" placeholder="Faculty name" value="{{ is_scalar(old('name')) ? old('name') : $facultyDetails->facname }}" required>
                                     </div>
                                     <div class="auth-field">
                                         <label for="edit_tele" class="form-label">Telephone</label>
-                                        <input id="edit_tele" type="tel" name="Tele" class="input-text" placeholder="Telephone number" value="{{ $facultyDetails->factel }}" required>
+                                        <input id="edit_tele" type="tel" name="Tele" class="input-text" placeholder="Telephone number" value="{{ is_scalar(old('Tele')) ? old('Tele') : $facultyDetails->factel }}" required>
                                     </div>
                                     <div class="auth-field">
                                         <label for="edit_spec" class="form-label">Subject</label>
-                                        <input id="edit_spec" type="text" name="spec" class="input-text" placeholder="Subject" list="subject-options" value="{{ optional($subjects->get((int) $facultyDetails->subject))->sname ?? $facultyDetails->subject }}" required>
+                                        <input id="edit_spec" type="text" name="spec" class="input-text" placeholder="Subject" list="subject-options" value="{{ is_scalar(old('spec')) ? old('spec') : optional($subjects->get((int) $facultyDetails->subject))->sname ?? $facultyDetails->subject }}" required>
                                     </div>
                                     <div class="auth-field">
                                         <label for="edit_password" class="form-label">Password</label>
@@ -264,7 +272,7 @@
                 <div class="popup">
                     <center>
                         <h2>Faculty updated successfully</h2>
-                        <a class="close" aria-label="Close" href="{{ url('/admin/faculty') }}">&times;</a>
+                        <a class="close" aria-label="Close" href="{{ url('/admin/faculty') }}"><x-icon name="close" /></a>
                         <div class="dialog-actions">
                             <a href="{{ url('/admin/faculty') }}" class="btn-primary btn">OK</a>
                         </div>

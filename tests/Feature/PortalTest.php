@@ -9,6 +9,27 @@ use Tests\ConsultEaseTestCase;
 
 class PortalTest extends ConsultEaseTestCase
 {
+    public function test_rejected_form_keeps_editable_values_and_escapes_them_in_the_dialog(): void
+    {
+        $form = '/student/schedule?action=add-session';
+        $this->asRole('s')->from($form)->post('/student/schedule/add', [
+            'title' => 'Graphs <example>', 'time' => '12:00', 'docid' => '1',
+            'sid' => '2', 'password' => $this->password,
+        ])->assertRedirect($form)->assertSessionHasErrors('date')
+            ->assertSessionHas('_old_input', ['title' => 'Graphs <example>', 'docid' => '1', 'time' => '12:00']);
+        $this->get($form)->assertOk()->assertSee('value="Graphs &lt;example&gt;"', false)
+            ->assertSee('value="1" selected', false);
+
+        $hours = '/faculty/settings?action=availability';
+        $this->asRole('f')->from($hours)->post('/faculty/settings/edit', [
+            'action' => 'update_availability', 'facid' => '2', 'password' => $this->password,
+            'start_time' => [1 => ['08:00', '14:00']], 'end_time' => [1 => ['09:00', '13:00']],
+        ])->assertRedirect($hours)->assertSessionHasErrors('start_time')
+            ->assertSessionMissing('_old_input.facid')->assertSessionMissing('_old_input.password');
+        $this->get($hours)->assertOk()->assertSee('id="start-1-1"', false)
+            ->assertSee('value="14:00"', false)->assertSee('value="13:00"', false);
+    }
+
     public function test_public_forms_role_choice_and_invalid_credentials(): void
     {
         foreach (['/', '/signup', '/signup/student', '/signup/faculty', '/login'] as $path) {

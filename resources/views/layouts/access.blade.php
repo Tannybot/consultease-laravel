@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#fcf9ef">
+    <meta name="theme-color" content="#fbf8ed">
     <title>{{ $title }} · ConsultEase</title>
     <link rel="icon" href="{{ asset('img/mark.svg') }}">
     <link rel="stylesheet" href="{{ asset('css/portal.css') }}">
@@ -18,11 +18,6 @@
                 <h2>Every question<br>deserves time.</h2>
                 <a href="{{ url('/') }}#about" class="ce-link">How it works <x-icon name="arrow" /></a>
             </div>
-            @include('shared.posters', ['cards' => [
-                ['Find faculty', url('/').'#student-1'],
-                ['Book a session', url('/').'#student-2'],
-                ['Set your hours', url('/').'#faculty-1'],
-            ]])
         </section>
         <div class="access-form">
             <section class="access-card">
@@ -42,6 +37,13 @@
                 @yield('content')
             </section>
         </div>
+        <nav class="access-guides" aria-label="Consultation guides">
+            @include('shared.posters', ['cards' => [
+                ['Find faculty', url('/').'#student-1', 'directory'],
+                ['Book a session', url('/').'#student-2', 'booking'],
+                ['Set your hours', url('/').'#faculty-1', 'tower'],
+            ]])
+        </nav>
     </main>
 </body>
 </html>

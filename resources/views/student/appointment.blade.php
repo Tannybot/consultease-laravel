@@ -8,14 +8,17 @@
     <div class="page-card">
         <div class="page-card__header">
             <div>
-                <h2 class="page-card__title">Filter by date</h2>
+                <h2 class="page-card__title"><x-icon name="calendar" /> Filter by date</h2>
             </div>
         </div>
 
         <form action="{{ url('/student/appointment') }}" method="post" class="toolbar-search">
             @csrf
             <input type="date" name="sheduledate" value="{{ request('sheduledate') }}" id="date" class="input-text" aria-label="Filter appointments by date">
-            <input type="submit" name="filter" value="Filter" class="btn-primary-soft btn button-icon btn-filter">
+            <button type="submit" name="filter" value="Filter" class="btn-primary-soft btn"><x-icon name="filter" /> Filter</button>
+            @if(request('sheduledate'))
+                <a class="ce-link" href="{{ route('student.appointment') }}">Clear</a>
+            @endif
         </form>
     </div>
 
@@ -37,23 +40,23 @@
                 @foreach($appointments as $appo)
                     <div class="record-card">
                         <div>
-                            <p class="record-card__meta"><strong>Booking date:</strong> {{ substr($appo->appodate,0,30) }}</p>
-                            <p class="record-card__meta"><strong>Reference:</strong> OC-000-{{ $appo->appoid }}</p>
-                        </div>
-
-                        <div>
                             <h3 class="record-card__title">{{ $appo->title }}</h3>
                             <p class="record-card__copy">{{ $appo->facname }}</p>
                         </div>
 
                         <div>
-                            <p class="record-card__meta"><x-icon name="check" /> <strong>Booking</strong> 0{{ $appo->apponum }}</p>
-                            <p class="record-card__meta"><x-icon name="calendar" /> <strong>Date</strong> {{ $appo->scheduledate }}</p>
+                            <p class="record-card__meta"><x-icon name="calendar" /> <strong>Session date</strong> {{ $appo->scheduledate }}</p>
                             <p class="record-card__meta"><x-icon name="clock" /> <strong>Starts</strong> {{ substr($appo->scheduletime,0,5) }} (24h)</p>
+                            <p class="record-card__meta"><x-icon name="check" /> <strong>Booking</strong> 0{{ $appo->apponum }}</p>
+                        </div>
+
+                        <div>
+                            <p class="record-card__meta"><strong>Booked on</strong> {{ substr($appo->appodate,0,30) }}</p>
+                            <p class="record-card__meta"><strong>Reference</strong> OC-000-{{ $appo->appoid }}</p>
                         </div>
 
                         <div class="record-card__actions">
-                            <a href="?action=drop&id={{ $appo->appoid }}&title={{ urlencode($appo->title) }}&doc={{ urlencode($appo->facname) }}" class="login-btn btn-primary-soft btn">Cancel Booking</a>
+                            <a href="?action=drop&id={{ $appo->appoid }}&title={{ urlencode($appo->title) }}&doc={{ urlencode($appo->facname) }}" class="login-btn btn-primary-soft btn"><x-icon name="cancel" /> Cancel Booking</a>
                         </div>
                     </div>
                 @endforeach
@@ -68,7 +71,7 @@
             <div class="popup">
                 <center>
                     <h2>Cancel this booking?</h2>
-                    <a class="close" aria-label="Close" href="{{ url('/student/appointment') }}">&times;</a>
+                    <a class="close" aria-label="Close" href="{{ url('/student/appointment') }}"><x-icon name="close" /></a>
                     <div class="content">
                         If you created this session and yours is the last booking, the session will also be removed.<br><br>
                         Faculty name: <b>{{ $docParam }}</b><br>
@@ -78,7 +81,7 @@
                         <form action="{{ route('student.appointment.delete') }}" method="POST">
                             @csrf
                             <input type="hidden" name="appoid" value="{{ $id }}">
-                            <button type="submit" class="btn-primary btn">Yes, cancel</button>
+                            <button type="submit" class="ce-button destructive">Yes, cancel</button>
                         </form>
                         <a href="{{ url('/student/appointment') }}" class="btn-primary-soft btn">Keep booking</a>
                     </div>

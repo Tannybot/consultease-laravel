@@ -14,6 +14,7 @@ function NotificationItem({ notice }: { notice: Notice }) {
       aria-expanded={expanded}
       onClick={() => setExpanded(!expanded)}
     >
+      {!notice.is_read && <span className="notice-label">New</span>}
       <span className="summary">{notice.title || "Notification"}</span>
       <span className="time">{formatDate(notice.created_at)}</span>
       <span className="details">{notice.message || "No additional details provided."}</span>

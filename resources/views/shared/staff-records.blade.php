@@ -3,7 +3,7 @@
     $records = $bookings ? $appointments : $schedules;
 @endphp
 <section class="ce-panel ce-filters">
-    <h2>{{ $bookings ? 'Appointments' : 'Sessions' }} ({{ count($records) }})</h2>
+    <h2><x-icon :name="$bookings ? 'check' : 'calendar'" /> {{ $bookings ? 'Appointments' : 'Sessions' }} ({{ count($records) }})</h2>
     <form method="POST" action="{{ route($target.'.filter') }}">
         @csrf
         <label>Date
@@ -14,7 +14,7 @@
                 <select class="input-text" name="docid">
                     <option value="">All faculty</option>
                     @foreach($facultyList as $member)
-                        <option value="{{ $member->facid }}" @selected(request('docid') == $member->facid)>{{ $member->facname }}</option>
+                        <option value="{{ $member->facid }}" {{ request('docid') == $member->facid ? 'selected' : '' }}>{{ $member->facname }}</option>
                     @endforeach
                 </select>
             </label>
@@ -23,7 +23,7 @@
                 <input class="input-text" name="search" type="search" maxlength="255" placeholder="Search sessions" value="{{ request('search') }}">
             </label>
         @endif
-        <button type="submit" name="filter" class="ce-button"><x-icon name="search" /> Filter</button>
+        <button type="submit" name="filter" class="ce-button"><x-icon name="filter" /> Filter</button>
         @if(request()->isMethod('post'))
             <a class="ce-link" href="{{ route($target) }}">Clear</a>
         @endif
@@ -46,14 +46,14 @@
                 @if($bookings)
                     <a class="ce-button danger" href="{{ route($target, ['action' => 'drop', 'id' => $record->appoid, 'name' => $record->sname, 'session' => $record->title, 'apponum' => $record->apponum]) }}">Cancel booking</a>
                 @else
-                    <a class="ce-button soft" href="{{ route($target, ['action' => 'view', 'id' => $record->scheduleid]) }}">View session</a>
-                    <a class="ce-button danger" href="{{ route($target, ['action' => 'drop', 'id' => $record->scheduleid, 'name' => $record->title]) }}">Delete session</a>
+                    <a class="ce-button soft" href="{{ route($target, ['action' => 'view', 'id' => $record->scheduleid]) }}"><x-icon name="eye" /> View session</a>
+                    <a class="ce-button danger" href="{{ route($target, ['action' => 'drop', 'id' => $record->scheduleid, 'name' => $record->title]) }}"><x-icon name="trash" /> Delete session</a>
                 @endif
             </div>
         </article>
     @empty
         <div class="ce-empty">
-            <img class="planner-art" src="{{ asset('img/arts/planner.svg') }}" width="158" height="107" alt="">
+            <img class="planner-art" src="{{ asset(request()->isMethod('post') ? 'img/arts/search-files.svg' : 'img/arts/planner.svg') }}" width="158" height="107" alt="">
             <h3>No {{ $bookings ? 'appointments' : 'sessions' }} found</h3>
             @if(request()->isMethod('post'))
                 <a href="{{ route($target) }}" class="ce-link">Clear filters <x-icon name="arrow" /></a>

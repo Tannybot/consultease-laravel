@@ -33,7 +33,10 @@ class ProfileTest extends ConsultEaseTestCase
         ])->assertStatus(409);
         $this->assertDatabaseHas('webuser', ['email' => 's1@example.test', 'usertype' => 's']);
         $this->post('/admin/faculty/edit', $this->fields('f2@example.test') + ['id00' => 1])
-            ->assertRedirect('/admin/faculty?action=edit&id=1&error=1');
+            ->assertRedirect('/admin/faculty?action=edit&id=1&error=1')
+            ->assertSessionHas('_old_input.email', 'f2@example.test')
+            ->assertSessionMissing('_old_input.id00')->assertSessionMissing('_old_input.cpassword')
+            ->assertSessionMissing('_old_input.password');
         $this->assertDatabaseCount('subject', 1);
         $this->postJson('/admin/faculty/edit', $this->fields())->assertJsonValidationErrors('id00');
         $this->post('/admin/faculty/edit', $this->fields() + ['id00' => 1, 'oldemail' => 'f1@example.test'])
@@ -70,7 +73,9 @@ class ProfileTest extends ConsultEaseTestCase
             'profile_pic' => UploadedFile::fake()->createWithContent('avatar.png', 'invalid'),
         ])->assertJsonValidationErrors('profile_pic');
         $this->post('/student/settings/edit', $this->fields('f1@example.test') + ['profile_pic' => $this->picture()])
-            ->assertSessionHas('user', 's1@example.test');
+            ->assertSessionHas('user', 's1@example.test')
+            ->assertSessionHas('_old_input.address', 'Campus')->assertSessionMissing('_old_input.spec')
+            ->assertSessionMissing('_old_input.profile_pic')->assertSessionMissing('_old_input.password');
         $this->assertSame([], Storage::disk('public')->allFiles());
         $oldSession = session()->getId();
         $email = str_repeat('x', 55).'@example.test';

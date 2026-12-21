@@ -4,12 +4,12 @@
 <div class="page-card">
     <div class="page-action-row">
         <div>
-            <h2 class="page-card__title">Find available sessions</h2>
+            <h2 class="page-card__title"><x-icon name="calendar" /> Find available sessions</h2>
         </div>
         <a href="?action=add-session&id=none&error=0" class="login-btn btn-primary btn"><x-icon name="plus" /> Schedule Session</a>
     </div>
 
-    <form action="{{ url('/student/schedule') }}" method="post" class="toolbar-search" style="margin-top: 18px;">
+    <form action="{{ url('/student/schedule') }}" method="post" class="toolbar-search" role="search">
         @csrf
         <input type="search" name="search" aria-label="Search" class="input-text header-searchbar" placeholder="Faculty, title, or date" list="faculty" value="{{ $searchQuery }}">
         <datalist id="faculty">
@@ -20,36 +20,35 @@
                 <option value="{{ $t->title }}"></option>
             @endforeach
         </datalist>
-        <input type="submit" value="Search" class="login-btn btn-primary btn">
+        <button type="submit" class="btn-primary btn"><x-icon name="search" /> Search</button>
+        @if($searchQuery != '')
+            <a class="ce-link" href="{{ route('student.schedule') }}">Clear</a>
+        @endif
     </form>
 </div>
 
-@if($errors->any())
+@if($errors->any() && $action !== 'add-session')
     <div class="status-banner status-banner--error" role="alert">{{ $errors->first() }}</div>
 @elseif(session('success'))
     <div class="status-banner status-banner--success" role="status">{{ session('success') }}</div>
 @endif
 @if(session('error'))
-    <div class="status-banner status-banner--error">{{ session('error') }}</div>
+    <div class="status-banner status-banner--error" role="alert">{{ session('error') }}</div>
 @endif
 
 <div class="page-card">
     <div class="page-card__header">
         <div>
             <h2 class="page-card__title">{{ $searchQuery ? 'Matching sessions' : 'All sessions' }} ({{ $schedules->count() }})</h2>
-            <p class="page-card__description">
-                @if($searchQuery != '')
-                    Showing results for "{{ $searchQuery }}".
-                @else
-                    Browse all currently available sessions.
-                @endif
-            </p>
+            @if($searchQuery != '')
+                <p class="page-card__description">Showing results for “{{ $searchQuery }}”.</p>
+            @endif
         </div>
     </div>
 
     @if($schedules->count() == 0)
         <div class="empty-state">
-            <img class="planner-art" src="{{ asset('img/arts/planner.svg') }}" width="158" height="107" alt="">
+            <img class="planner-art" src="{{ asset($searchQuery ? 'img/arts/search-files.svg' : 'img/arts/planner.svg') }}" width="158" height="107" alt="">
             <p>{{ $searchQuery ? 'No sessions matched your search.' : 'There are no sessions to join yet.' }}</p>
             <a href="{{ $searchQuery ? route('student.schedule') : route('student.faculty') }}" class="ce-button soft">{{ $searchQuery ? 'Show all sessions' : 'Find faculty' }}</a>
         </div>
@@ -66,6 +65,9 @@
                     <div>
                         <h3 class="record-card__title">{{ $sched->title }}</h3>
                         <p class="record-card__copy">{{ $sched->facname }}</p>
+                        @if($isBooked)
+                            <span class="status-badge"><x-icon name="tick" /> Booked</span>
+                        @endif
                     </div>
 
                     <div>
@@ -78,18 +80,18 @@
                     <div class="record-card__actions">
                         @if($isBooked)
                             @php $bookedAppoId = $sched->bookingId; @endphp
-                            <a href="?action=drop&id={{ $bookedAppoId }}&title={{ urlencode($sched->title) }}&doc={{ urlencode($sched->facname) }}" class="login-btn btn-primary-soft btn">Cancel Booking</a>
+                            <a href="?action=drop&id={{ $bookedAppoId }}&title={{ urlencode($sched->title) }}&doc={{ urlencode($sched->facname) }}" class="login-btn btn-primary-soft btn"><x-icon name="cancel" /> Cancel Booking</a>
                         @elseif($isFull)
-                            <button class="login-btn btn" style="background-color:#ffe0e0;color:#cc0000;cursor:not-allowed;" disabled>Session Full</button>
+                            <button class="btn" disabled><x-icon name="lock" /> Session Full</button>
                         @else
                             <form action="{{ route('student.appointment.filter', ['action' => 'add', 'id' => $sched->scheduleid]) }}" method="POST">
                                 @csrf
-                                <button type="submit" class="login-btn btn-primary btn">Book Now</button>
+                                <button type="submit" class="login-btn btn-primary btn">Book Now <x-icon name="arrow" /></button>
                             </form>
                         @endif
 
                         @if($sched->canDelete)
-                            <a href="?action=delete-session&id={{ $sched->scheduleid }}&title={{ urlencode($sched->title) }}&doc={{ urlencode($sched->facname) }}" class="login-btn btn danger">Delete Session</a>
+                            <a href="?action=delete-session&id={{ $sched->scheduleid }}&title={{ urlencode($sched->title) }}&doc={{ urlencode($sched->facname) }}" class="login-btn btn danger"><x-icon name="trash" /> Delete Session</a>
                         @endif
                     </div>
                 </div>
@@ -104,18 +106,20 @@
     <div id="popup1" class="overlay">
         <div class="popup">
             <center>
-                <a class="close" aria-label="Close" href="{{ url('/student/schedule') }}">&times;</a>
+                <a class="close" aria-label="Close" href="{{ url('/student/schedule') }}"><x-icon name="close" /></a>
                 <div class="app-form-card" style="text-align:left;">
                     <div class="page-card__header">
                         <div>
                             <span class="page-card__eyebrow">New Session</span>
                             <h2 class="page-card__title">Schedule a session</h2>
-                            <p class="page-card__description">Choose a time during your professor’s consultation hours.</p>
+                            <p class="page-card__description">Choose a time during faculty hours in Manila. Once the session appears, select Book Now to reserve your seat.</p>
                         </div>
                     </div>
 
-                    @if($error == 'availability')
-                        <div class="status-banner status-banner--error" style="margin-bottom: 16px;">The faculty is not available at the requested time. No available slots on this day.</div>
+                    @if($errors->any())
+                        <div class="status-banner status-banner--error" role="alert">{{ $errors->first() }}</div>
+                    @elseif($error == 'availability')
+                        <div class="status-banner status-banner--error" role="alert">The faculty member is unavailable at this time. Check their consultation hours and choose another time.</div>
                     @endif
 
                     <form action="{{ url('/student/schedule/add') }}" method="POST" class="auth-form">
@@ -123,32 +127,33 @@
                         <div class="app-form-grid">
                             <div class="full auth-field">
                                 <label for="title" class="form-label">Session title</label>
-                                <input id="title" type="text" name="title" class="input-text" placeholder="e.g. Calculus review" required>
+                                <input id="title" value="{{ is_scalar(old('title')) ? old('title') : '' }}" type="text" name="title" maxlength="255" class="input-text" placeholder="e.g. Calculus review" required>
                             </div>
                             <div class="full auth-field">
-                                <label for="purpose" class="form-label">Purpose</label>
-                                <input id="purpose" type="text" name="purpose" class="input-text" placeholder="Purpose of this session" required>
+                                <label for="purpose" class="form-label">Purpose (optional)</label>
+                                <input id="purpose" value="{{ is_scalar(old('purpose')) ? old('purpose') : '' }}" type="text" name="purpose" maxlength="1000" class="input-text" placeholder="Planning note" aria-describedby="purpose-note">
+                                <small id="purpose-note">Only the session title is saved. Include your topic in the title.</small>
                             </div>
                             <div class="full auth-field">
                                 <label for="docid" class="form-label">Select faculty</label>
                                 <select name="docid" id="docid" class="box" required>
-                                    <option value="" disabled selected hidden>Choose faculty</option>
+                                    <option value="" disabled {{ old('docid') ? '' : 'selected' }} hidden>Choose faculty</option>
                                     @foreach($allFaculties as $fac)
-                                        <option value="{{ $fac->facid }}">{{ $fac->facname }}</option>
+                                        <option value="{{ $fac->facid }}" {{ old('docid') == $fac->facid ? 'selected' : '' }}>{{ $fac->facname }}</option>
                                     @endforeach
                                 </select>
                             </div>
                             <div class="auth-field">
                                 <label for="nop" class="form-label">Maximum students</label>
-                                <input id="nop" type="number" name="nop" class="input-text" min="1" placeholder="Number of places" required>
+                                <input id="nop" value="{{ is_scalar(old('nop')) ? old('nop') : '' }}" type="number" name="nop" class="input-text" min="1" max="2147483647" placeholder="Number of places" required>
                             </div>
                             <div class="auth-field">
                                 <label for="date" class="form-label">Session date</label>
-                                <input id="date" type="date" name="date" class="input-text" min="{{ date('Y-m-d') }}" required>
+                                <input id="date" value="{{ is_scalar(old('date')) ? old('date') : '' }}" type="date" name="date" class="input-text" min="{{ date('Y-m-d') }}" required>
                             </div>
                             <div class="auth-field">
                                 <label for="time" class="form-label">Start time</label>
-                                <input id="time" type="time" name="time" class="input-text" required>
+                                <input id="time" value="{{ is_scalar(old('time')) ? old('time') : '' }}" type="time" name="time" class="input-text" required>
                             </div>
                         </div>
 
@@ -166,8 +171,8 @@
         <div class="popup">
             <center>
                 <h2>Session scheduled</h2>
-                <a class="close" aria-label="Close" href="{{ url('/student/schedule') }}">&times;</a>
-                <div class="content">{{ mb_substr((string) $titleParam,0,40) }} was scheduled successfully.</div>
+                <a class="close" aria-label="Close" href="{{ url('/student/schedule') }}"><x-icon name="close" /></a>
+                <div class="content">{{ mb_substr((string) $titleParam,0,40) }} is on the schedule. Choose Book Now in the session list to reserve your seat.</div>
                 <div class="dialog-actions">
                     <a href="{{ url('/student/schedule') }}" class="btn-primary btn">OK</a>
                 </div>
@@ -181,7 +186,7 @@
         <div class="popup">
             <center>
                 <h2>Cancel this appointment?</h2>
-                <a class="close" aria-label="Close" href="{{ url('/student/schedule') }}">&times;</a>
+                <a class="close" aria-label="Close" href="{{ url('/student/schedule') }}"><x-icon name="close" /></a>
                 <div class="content">
                     If you created this session and yours is the last booking, the session will also be removed.<br><br>
                     Faculty name: <b>{{ $docParam }}</b><br>
@@ -191,7 +196,7 @@
                     <form action="{{ route('student.appointment.delete') }}" method="POST">
                         @csrf
                         <input type="hidden" name="appoid" value="{{ $id }}">
-                        <button type="submit" class="btn-primary btn">Yes, cancel</button>
+                        <button type="submit" class="ce-button destructive">Yes, cancel</button>
                     </form>
                     <a href="{{ url('/student/schedule') }}" class="btn-primary-soft btn">Keep booking</a>
                 </div>
@@ -203,7 +208,7 @@
         <div class="popup">
             <center>
                 <h2>Delete this session?</h2>
-                <a class="close" aria-label="Close" href="{{ url('/student/schedule') }}">&times;</a>
+                <a class="close" aria-label="Close" href="{{ url('/student/schedule') }}"><x-icon name="close" /></a>
                 <div class="content">
                     This removes the session and any booking you made for it.<br><br>
                     Faculty name: <b>{{ $docParam }}</b><br>
@@ -213,7 +218,7 @@
                     <form action="{{ route('student.schedule.delete') }}" method="POST">
                         @csrf
                         <input type="hidden" name="scheduleid" value="{{ $id }}">
-                        <button type="submit" class="btn btn-primary" style="background-color:#9b1c1c;border-color:#9b1c1c;">Yes, delete session</button>
+                        <button type="submit" class="ce-button destructive">Yes, delete session</button>
                     </form>
                     <a href="{{ url('/student/schedule') }}" class="btn-primary-soft btn">Cancel</a>
                 </div>

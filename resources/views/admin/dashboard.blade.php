@@ -6,12 +6,12 @@
         'headline' => $scheduleCount ? $scheduleCount.' '.\Illuminate\Support\Str::plural('session', $scheduleCount).' on campus today.' : 'Plan the week on campus.',
         'primary' => ['View sessions', route('admin.schedule')],
         'cards' => [
-            ['Faculty team', route('admin.faculty')],
-            ['Students', route('admin.student')],
-            ['Bookings', route('admin.appointment')],
+            ['Faculty team', route('admin.faculty'), 'directory'],
+            ['Students', route('admin.student'), 'walk'],
+            ['Bookings', route('admin.appointment'), 'booking'],
         ],
         'metrics' => [
-            ['book', 'Faculty', $facultyCount, 'Registered faculty', 'admin.faculty'],
+            ['faculty', 'Faculty', $facultyCount, 'Registered faculty', 'admin.faculty'],
             ['users', 'Students', $studentCount, 'Registered students', 'admin.student'],
             ['calendar', 'Sessions today', $scheduleCount, 'Across campus', 'admin.schedule'],
             ['check', 'New bookings', $appointmentCount, 'Booked today', 'admin.appointment'],

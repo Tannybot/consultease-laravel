@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Reworked phone layouts across ConsultEase. Illustrated shortcuts stack vertically, account forms come first and the workspace fits navigation, alerts and profile access in one row. Updated the SVG icons, search results, calendar controls and booking details. Added a link to the next scheduled time and support for adding another faculty time slot on the same day.
+- Keep editable fields after rejected scheduling, availability and profile changes. Clarified the separate booking step and optional planning note. The faculty review dialog now explains that saving reviews is unavailable.
 - Updated the public pages, account forms and all three role workspaces with a cream, gold and violet design, original icons and illustrated shortcuts. Added searchable guides, a filterable dashboard agenda, saved grid and list views, and keyboard navigation for the faculty calendar.
 - Redesigned the ConsultEase home page with a full-screen study scene, a day/night switch, optional ambient sound, student and faculty walkthroughs, a photo gallery and FAQs. Added keyboard and reduced-motion support, responsive account forms, new dashboard artwork and shared loading and success feedback.
 - Kept the public sign-in and registration pages available and reused their forms in home page dialogs. The existing role selection POST accepts an optional registration email and passes it to the selected form through Laravel flash input.

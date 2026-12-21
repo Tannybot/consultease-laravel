@@ -3,9 +3,9 @@
             data-list="{{ route('notifications.fetch') }}" data-read="{{ route('notifications.read') }}"
             data-csrf="{{ csrf_token() }}">
         <div class="notification-header">
-            <h3 id="notificationPanelTitle">Notifications</h3>
+            <h3 id="notificationPanelTitle"><x-icon name="bell" /> Notifications</h3>
             <form method="dialog">
-                <button class="close-panel" id="closeNotificationPanel" aria-label="Close notifications" autofocus>&times;</button>
+                <button class="close-panel" id="closeNotificationPanel" aria-label="Close notifications" autofocus><x-icon name="close" /></button>
             </form>
         </div>
         <div id="notificationContent"></div>
@@ -15,12 +15,12 @@
 {{-- Keep the original Blade drawer available for deployments without the Vite asset. --}}
 <div class="notification-backdrop" id="notificationBackdrop" aria-hidden="true"></div>
 
-<div class="notification-panel" id="notificationPanel" role="dialog" inert aria-hidden="true" aria-labelledby="notificationPanelTitle">
+<div class="notification-panel" id="notificationPanel" role="dialog" aria-modal="true" inert aria-hidden="true" aria-labelledby="notificationPanelTitle">
     <div class="notification-header">
-        <h3 id="notificationPanelTitle">Notifications</h3>
-        <button type="button" class="close-panel" id="closeNotificationPanel" aria-label="Close notifications">&times;</button>
+        <h3 id="notificationPanelTitle"><x-icon name="bell" /> Notifications</h3>
+        <button type="button" class="close-panel" id="closeNotificationPanel" aria-label="Close notifications"><x-icon name="close" /></button>
     </div>
-    <div class="notification-list" id="notificationList">
+    <div class="notification-list" id="notificationList" aria-live="polite">
         <div class="notification-state">
             <p>Notifications will appear here.</p>
         </div>
@@ -42,15 +42,16 @@
         function setPanelState(open) {
             if (notifPanel.classList.contains('open') === open) return;
             controller?.abort();
-            if (!open) notifBtn.focus({ preventScroll: true });
             notifPanel.inert = !open;
             notifPanel.classList.toggle('open', open);
+            window.toggleMenu?.(false);
+            document.querySelector('.ce-stage').inert = open;
+            if (!open) notifBtn.focus({ preventScroll: true });
             notifPanel.setAttribute('aria-hidden', String(!open));
             notifBackdrop.classList.toggle('open', open);
             notifBtn.setAttribute('aria-expanded', String(open));
             document.body.classList.toggle('notification-open', open);
             if (open) {
-                window.toggleMenu?.(false);
                 closeBtn.focus({ preventScroll: true });
                 controller = new AbortController();
                 refresh(controller.signal);
@@ -69,6 +70,7 @@
             button.type = 'button';
             button.classList.toggle('unread', !item.is_read);
             button.setAttribute('aria-expanded', 'false');
+            if (!item.is_read) button.append(element('span', 'notice-label', 'New'));
             const date = item.created_at ? new Date(item.created_at) : null;
             const time = date && !Number.isNaN(date.getTime()) ? date.toLocaleString() : 'Unknown time';
             button.append(

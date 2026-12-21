@@ -90,6 +90,23 @@
     window.addEventListener('hashchange', () => showStep(location.hash));
     showStep(location.hash);
 
+    const sections = [...nav.querySelectorAll(':scope > a[href^="#"]')].map(link => ({
+        link, target: document.getElementById(link.hash.slice(1))
+    }));
+    function highlightSection() {
+        const atEnd = Math.ceil(scrollY + innerHeight) >= document.documentElement.scrollHeight;
+        let active = sections[0];
+        for (const item of sections) {
+            if (atEnd || item.target.getBoundingClientRect().top <= innerHeight * .35) active = item;
+        }
+        if (active.link.hasAttribute('aria-current')) return;
+        nav.querySelector('[aria-current]')?.removeAttribute('aria-current');
+        active.link.setAttribute('aria-current', 'location');
+    }
+    window.addEventListener('scroll', highlightSection, { passive: true });
+    window.addEventListener('resize', highlightSection);
+    highlightSection();
+
     function centerScene() {
         valley.style.removeProperty('--pan-x');
         valley.style.removeProperty('--pan-y');

@@ -32,9 +32,9 @@
             <div class="popup">
                 <center>
                     <h2>Availability for {{ substr($name,0,40) }}</h2>
-                    <a class="close" aria-label="Close" href="{{ url('/student/faculty') }}">&times;</a>
+                    <a class="close" aria-label="Close" href="{{ url('/student/faculty') }}"><x-icon name="close" /></a>
                     <div class="content">
-                        <table class="sub-table" border="0" style="width:100%; text-align:left;">
+                        <table class="sub-table">
                             <thead>
                                 <tr>
                                     <th class="table-headin">Day</th>
@@ -67,8 +67,8 @@
                             </tbody>
                         </table>
                     </div>
-                    <div style="display: flex;justify-content: center;margin-top:20px;">
-                        <a href="{{ url('/student/faculty') }}" class="non-style-link"><button class="btn-primary btn">OK</button></a>
+                    <div class="dialog-actions">
+                        <a href="{{ url('/student/faculty') }}" class="btn-primary btn">OK</a>
                     </div>
                 </center>
             </div>
@@ -79,7 +79,7 @@
             <div class="popup">
                 <center>
                     <h2>Find a session</h2>
-                    <a class="close" aria-label="Close" href="{{ url('/student/faculty') }}">&times;</a>
+                    <a class="close" aria-label="Close" href="{{ url('/student/faculty') }}"><x-icon name="close" /></a>
                     <div class="content">
                         Choose an available session with {{ $name }}.
                     </div>

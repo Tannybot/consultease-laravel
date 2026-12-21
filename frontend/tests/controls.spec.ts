@@ -40,6 +40,7 @@ test("admin add, reset, view, edit, remove, and sign out", async ({ page, isMobi
   await card.getByText("View", { exact: true }).click();
   await expect(dialog).toContainText("Statistics");
   await page.keyboard.press("Escape");
+  await expect(card.getByText("View", { exact: true })).toBeFocused();
   await card.getByText("Edit", { exact: true }).click();
   await page.locator("#edit_name").fill("Edited " + uid);
   await page.locator("#edit_password").fill(password);

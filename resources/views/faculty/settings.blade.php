@@ -11,7 +11,7 @@
         ['eye', 'view', 'View profile', 'Review your contact details and campus ID.'],
         ['edit', 'edit', 'Edit profile', 'Update your information, photo, or password.'],
         ['clock', 'availability', 'Availability', 'Set your weekly consultation hours.'],
-        ['calendar', 'history', 'Booking history', 'Review past consultations and export a CSV file.'],
+        ['history', 'history', 'Booking history', 'Review past consultations and export a CSV file.'],
     ],
 ])
 @endsection
@@ -38,9 +38,9 @@
         @endphp
         <div id="popup1" class="overlay avail-popup">
                 <div class="popup">
-                    <a class="close" aria-label="Close" href="{{ url('/faculty/settings') }}">&times;</a>
-                    <p class="avail-title">Set Your Availability</p>
-                    <p class="avail-subtitle">Set your available times. Clear both times to remove a slot.</p>
+                    <a class="close" aria-label="Close" href="{{ url('/faculty/settings') }}"><x-icon name="close" /></a>
+                    <h2 class="avail-title"><x-icon name="clock" /> Set Your Availability</h2>
+                    <p class="avail-subtitle">Use Manila time. Clear both times to remove a slot.</p>
                     @if($errors->any())
                         <div role="alert" class="status-banner status-banner--error">{{ $errors->first() }}</div>
                     @endif
@@ -53,9 +53,20 @@
                                 @php
                                     $day_name = $days[$d-1];
                                     $slots = $availabilities[$d] ?? [['start_time' => '', 'end_time' => '']];
+                                    $starts = old("start_time.$d");
+                                    $ends = old("end_time.$d");
+                                    if (is_array($starts) && is_array($ends) && count($starts) === count($ends) && $starts) {
+                                        $slots = array_map(static fn ($start, $end) => [
+                                            'start_time' => is_string($start) ? $start : '',
+                                            'end_time' => is_string($end) ? $end : '',
+                                        ], array_values($starts), array_values($ends));
+                                    }
                                 @endphp
-                                <div class="day-card">
-                                    <div class="day-name">{{ $day_name }}</div>
+                                <div class="day-card" role="group" aria-label="{{ $day_name }}">
+                                    <div class="day-name">
+                                        {{ $day_name }}
+                                        <button class="add-slot" type="button" aria-label="Add time for {{ $day_name }}" hidden><x-icon name="plus" /> Add time</button>
+                                    </div>
                                     @foreach($slots as $index => $slot)
                                         <div class="time-row">
                                             <div class="time-field">
@@ -81,8 +92,11 @@
     @elseif($action=='history')
         <div id="popup1" class="overlay history-popup">
                 <div class="popup">
-                    <a class="close" aria-label="Close" href="{{ url('/faculty/settings') }}">&times;</a>
-                    <p class="history-title">Booking History</p>
+                    <a class="close" aria-label="Close" href="{{ url('/faculty/settings') }}"><x-icon name="close" /></a>
+                    <h2 class="history-title"><x-icon name="history" /> Booking History</h2>
+                    @if($errors->any())
+                        <div role="alert" class="status-banner status-banner--error">{{ $errors->first() }}</div>
+                    @endif
                     <div class="history-filters">
                         <form method="POST" action="{{ url('/faculty/settings') }}">
                             @csrf
@@ -106,8 +120,8 @@
                                 </select>
                             </div>
                             <div class="filter-actions">
-                                <button type="submit" class="btn-filter-history">Apply Filter</button>
-                                <button type="button" class="btn-download" onclick="downloadCSV()">Export CSV</button>
+                                <button type="submit" class="btn-filter-history"><x-icon name="filter" /> Apply Filter</button>
+                                <button type="button" class="btn-download" onclick="downloadCSV()"><x-icon name="download" /> Export CSV</button>
                             </div>
                         </form>
                     </div>
@@ -115,17 +129,20 @@
                     <table class="history-table">
                         <thead>
                             <tr>
-                                <th scope="col"><button type="button" onclick="sortTable(0)">Booking ID</button></th>
-                                <th scope="col"><button type="button" onclick="sortTable(1)">Date</button></th>
-                                <th scope="col"><button type="button" onclick="sortTable(2)">Time</button></th>
-                                <th scope="col"><button type="button" onclick="sortTable(3)">Session</button></th>
-                                <th scope="col"><button type="button" onclick="sortTable(4)">Subject</button></th>
-                                <th scope="col"><button type="button" onclick="sortTable(5)">Status</button></th>
+                                <th scope="col"><button type="button" onclick="sortTable(0)">Booking ID <x-icon name="sort" /><x-icon name="up" /></button></th>
+                                <th scope="col"><button type="button" onclick="sortTable(1)">Date <x-icon name="sort" /><x-icon name="up" /></button></th>
+                                <th scope="col"><button type="button" onclick="sortTable(2)">Time <x-icon name="sort" /><x-icon name="up" /></button></th>
+                                <th scope="col"><button type="button" onclick="sortTable(3)">Session <x-icon name="sort" /><x-icon name="up" /></button></th>
+                                <th scope="col"><button type="button" onclick="sortTable(4)">Subject <x-icon name="sort" /><x-icon name="up" /></button></th>
+                                <th scope="col"><button type="button" onclick="sortTable(5)">Status <x-icon name="sort" /><x-icon name="up" /></button></th>
                             </tr>
                         </thead>
                         <tbody id="booking-table">
                             @if(count($bookings) === 0)
-                                <tr><td colspan="6"><div class="history-empty"><p>No booking records found</p></div></td></tr>
+                                <tr><td colspan="6"><div class="history-empty">
+                                    <img class="empty-art" src="{{ asset('img/arts/archive.svg') }}" width="104" height="111" alt="">
+                                    <p>No booking records found</p>
+                                </div></td></tr>
                             @else
                                 @foreach($bookings as $booking)
                                     @php $sc = strtolower($booking->status); @endphp
@@ -157,9 +174,11 @@
         @if($error_1 != '4')
         <div id="popup1" class="overlay">
                 <div class="popup">
-                <a class="close" aria-label="Close" href="{{ route('faculty.settings') }}">&times;</a>
+                <a class="close" aria-label="Close" href="{{ route('faculty.settings') }}"><x-icon name="close" /></a>
                 <h2>Edit profile</h2>
-                @if(!empty($errorlist[$error_1]))
+                @if($errors->any())
+                    <div class="status-banner status-banner--error" role="alert">{{ $errors->first() }}</div>
+                @elseif(!empty($errorlist[$error_1]))
                     <div class="status-banner status-banner--error" role="alert">{{ $errorlist[$error_1] }}</div>
                 @endif
                 <form class="auth-form" method="POST" action="{{ route('faculty.settings.edit') }}" enctype="multipart/form-data">
@@ -168,16 +187,16 @@
                     <input type="hidden" name="oldemail" value="{{ $faculty->facemail }}">
                     <div class="app-form-grid">
                         <label class="auth-field">Name
-                            <input type="text" name="name" class="input-text" value="{{ $faculty->facname }}" required>
+                            <input type="text" name="name" class="input-text" value="{{ is_scalar(old('name')) ? old('name') : $faculty->facname }}" required>
                         </label>
                         <label class="auth-field">Email address
-                            <input type="email" name="email" class="input-text" value="{{ $faculty->facemail }}" required>
+                            <input type="email" name="email" class="input-text" value="{{ is_scalar(old('email')) ? old('email') : $faculty->facemail }}" required>
                         </label>
                         <label class="auth-field">Telephone
-                            <input type="tel" name="Tele" class="input-text" value="{{ $faculty->factel }}" required>
+                            <input type="tel" name="Tele" class="input-text" value="{{ is_scalar(old('Tele')) ? old('Tele') : $faculty->factel }}" required>
                         </label>
                         <label class="auth-field">Subject
-                            <input type="text" name="spec" class="input-text" list="faculty-subject-options" value="{{ optional($subjects->firstWhere('id', (int) $faculty->subject))->sname ?? $faculty->subject }}" required>
+                            <input type="text" name="spec" class="input-text" list="faculty-subject-options" value="{{ is_scalar(old('spec')) ? old('spec') : optional($subjects->firstWhere('id', (int) $faculty->subject))->sname ?? $faculty->subject }}" required>
                         </label>
                         <datalist id="faculty-subject-options">
                             @foreach($subjects as $subject)

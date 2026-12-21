@@ -6,9 +6,9 @@
         'headline' => $upcomingSessions->isEmpty() ? 'Plan your office hours.' : 'You have '.$upcomingSessions->count().' '.\Illuminate\Support\Str::plural('session', $upcomingSessions->count()).' this week.',
         'primary' => ['View appointments', route('faculty.appointment')],
         'cards' => [
-            ['My sessions', route('faculty.schedule')],
-            ['Set hours', route('faculty.settings', ['action' => 'availability'])],
-            ['Past bookings', route('faculty.settings', ['action' => 'history'])],
+            ['My sessions', route('faculty.schedule'), 'tower'],
+            ['Set hours', route('faculty.settings', ['action' => 'availability']), 'hours'],
+            ['Past bookings', route('faculty.settings', ['action' => 'history']), 'archive'],
         ],
         'metrics' => [
             ['calendar', 'Sessions today', $upcomingSessions->where('scheduledate', $today)->count(), 'On my calendar', 'faculty.schedule'],

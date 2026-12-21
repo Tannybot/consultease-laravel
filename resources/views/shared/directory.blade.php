@@ -1,5 +1,7 @@
 <section class="ce-panel ce-filters">
-    <h2>{{ $isFaculty ? 'Faculty' : 'Student' }} directory ({{ $people->count() }})</h2>
+    <div class="page-action-row">
+        <h2><x-icon :name="$isFaculty ? 'faculty' : 'users'" /> {{ $isFaculty ? 'Faculty' : 'Student' }} directory ({{ $people->count() }})</h2>
+    </div>
     <form class="toolbar-search" role="search" action="{{ $path }}" method="POST">
         @csrf
         <input type="search" name="search" class="input-text" placeholder="Search by name or email" aria-label="Search by name or email" value="{{ request('search') }}" list="people">
@@ -46,6 +48,16 @@
             </div>
         </article>
     @empty
-        <div class="ce-panel ce-empty"><x-icon name="users" /><h3>No matches</h3><p>Try searching with another name or email.</p></div>
+        <div class="ce-panel ce-empty">
+            @if(request()->filled('search'))
+                <img class="empty-art" src="{{ asset('img/arts/search-files.svg') }}" width="162" height="119" alt="">
+                <h3>No matches</h3><p>Try searching with another name or email.</p>
+                <a href="{{ $path }}" class="ce-link">Clear search <x-icon name="arrow" /></a>
+            @else
+                <img class="empty-art" src="{{ asset('img/arts/directory.svg') }}" width="112" height="120" alt="">
+                <h3>No {{ $isFaculty ? 'faculty members' : 'students' }} yet</h3>
+                <p>Registered profiles will appear here.</p>
+            @endif
+        </div>
     @endforelse
 </div>

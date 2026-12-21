@@ -87,11 +87,14 @@ test("responsive hero and reduced motion", async ({ page }) => {
   await page.evaluate(() => document.fonts.ready);
   for (const [width, height] of [
     [320, 568],
+    [360, 800],
     [568, 320],
     [390, 844],
     [768, 1024],
     [820, 390],
+    [1024, 768],
     [1300, 684],
+    [1440, 900],
   ] as const) {
     await page.setViewportSize({ width, height });
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
@@ -102,8 +105,26 @@ test("responsive hero and reduced motion", async ({ page }) => {
         document.querySelector(".scene-controls")!.getBoundingClientRect().top,
     );
     expect(overlap).toBeFalsy();
+    if (width <= 600) {
+      const posters = page.locator(".poster");
+      await expect(posters).toHaveCount(3);
+      const rows = await posters.evaluateAll((links) =>
+        links.map((link) => link.getBoundingClientRect().toJSON()),
+      );
+      expect(rows[1].top).toBeGreaterThan(rows[0].bottom);
+      expect(rows[2].top).toBeGreaterThan(rows[1].bottom);
+      expect(rows[0].width).toBeGreaterThan(width * 0.7);
+    }
     expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
   }
+});
+
+test("missing pages show a working return link and preserve the status", async ({ page }) => {
+  const response = await page.goto("/missing-page");
+  expect(response?.status()).toBe(404);
+  await expect(page.getByRole("heading", { name: "Not Found" })).toBeVisible();
+  await page.getByRole("link", { name: "Return home" }).click();
+  await expect(page).toHaveURL("/");
 });
 
 test("guide search and illustrated shortcuts open the requested step", async ({ page }) => {

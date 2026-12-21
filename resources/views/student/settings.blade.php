@@ -35,7 +35,7 @@
     <div id="popup1" class="overlay">
         <div class="popup">
             <center>
-                <a class="close" aria-label="Close" href="{{ url('/student/settings') }}">&times;</a>
+                <a class="close" aria-label="Close" href="{{ url('/student/settings') }}"><x-icon name="close" /></a>
                 <div class="app-form-card" style="text-align:left;">
                     <div class="page-card__header">
                         <div>
@@ -45,7 +45,9 @@
                         </div>
                     </div>
 
-                    @if($error == '1')
+                    @if($errors->any())
+                        <div class="status-banner status-banner--error" role="alert">{{ $errors->first() }}</div>
+                    @elseif($error == '1')
                         <div class="status-banner status-banner--error" style="margin-bottom: 16px;">Already have an account for this email address.</div>
                     @elseif($error == '2')
                         <div class="status-banner status-banner--error" style="margin-bottom: 16px;">Password confirmation error. Please confirm your password again.</div>
@@ -59,7 +61,7 @@
                         <div class="app-form-grid">
                             <div class="full auth-field">
                                 <label for="email" class="form-label">Email</label>
-                                <input id="email" type="email" name="email" class="input-text" placeholder="Email address" value="{{ $viewStudent->semail }}" required>
+                                <input id="email" type="email" name="email" class="input-text" placeholder="Email address" value="{{ is_scalar(old('email')) ? old('email') : $viewStudent->semail }}" required>
                             </div>
                             <div class="full auth-field">
                                 <label for="profile_pic" class="form-label">Profile picture</label>
@@ -67,15 +69,15 @@
                             </div>
                             <div class="full auth-field">
                                 <label for="name" class="form-label">Name</label>
-                                <input id="name" type="text" name="name" class="input-text" placeholder="Student name" value="{{ $viewStudent->sname }}" required>
+                                <input id="name" type="text" name="name" class="input-text" placeholder="Student name" value="{{ is_scalar(old('name')) ? old('name') : $viewStudent->sname }}" required>
                             </div>
                             <div class="auth-field">
                                 <label for="tele" class="form-label">Telephone</label>
-                                <input id="tele" type="tel" name="Tele" class="input-text" placeholder="Telephone number" value="{{ $viewStudent->stel }}" required>
+                                <input id="tele" type="tel" name="Tele" class="input-text" placeholder="Telephone number" value="{{ is_scalar(old('Tele')) ? old('Tele') : $viewStudent->stel }}" required>
                             </div>
                             <div class="auth-field">
                                 <label for="address" class="form-label">Address</label>
-                                <input id="address" type="text" name="address" class="input-text" placeholder="Address" value="{{ $viewStudent->saddress }}" required>
+                                <input id="address" type="text" name="address" class="input-text" placeholder="Address" value="{{ is_scalar(old('address')) ? old('address') : $viewStudent->saddress }}" required>
                             </div>
                             <div class="auth-field">
                                 <label for="password" class="form-label">Password</label>
