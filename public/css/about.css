@@ -1,0 +1,73 @@
+.about-crumb { display: flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 500; }
+.about-crumb a { display: flex; align-items: center; min-height: 44px; color: var(--muted); }
+.about-crumb a:hover { text-decoration: underline; }
+.about-crumb .ce-icon { width: 15px; }
+.about main { padding-inline: var(--gutter); }
+.developer, .principle { border-radius: var(--panel-radius); }
+
+.developer {
+    display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    background: var(--sand); isolation: isolate; overflow: hidden;
+}
+.developer .intro { align-self: center; padding: clamp(28px, 3.5vw, 60px); padding-right: 0; }
+.developer .intro .hello { margin: 0; color: var(--ink); }
+.developer .intro h1 { font-size: clamp(42px, 4.65vw, 82px); margin: .42em 0 .63em; }
+.college { display: flex; align-items: center; gap: 16px; line-height: 1.45; }
+.college img { flex: none; width: clamp(64px, 6vw, 94px); height: auto; }
+.college strong { display: block; font-weight: 600; letter-spacing: -.02em; font-size: clamp(16px, 1.25vw, 20px); text-wrap: balance; }
+.college p { font-size: clamp(14px, 1.08vw, 17px); margin-top: 5px; color: var(--muted); }
+
+.developer-art { position: relative; align-self: end; aspect-ratio: 1.15; }
+.developer-art::before {
+    content: ""; position: absolute; width: 79%; aspect-ratio: 1; bottom: -13%; left: 10.5%;
+    border-radius: 50%; background: var(--sun);
+}
+.developer-art img { position: absolute; inset: auto 4% 0; width: 92%; height: auto; }
+.developer-art .code-window { position: absolute; width: 20%; left: 4%; top: 26%; rotate: -12deg; }
+.developer-art .icon-spark { position: absolute; width: 13%; height: auto; top: 9%; right: 13%; rotate: 9deg; }
+
+.story {
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2.3fr);
+    gap: clamp(28px, 5vw, 92px); padding: clamp(36px, 4vw, 72px) 0;
+}
+.story + .story { border-top: 1px solid var(--line); }
+.story h2 { font-size: clamp(30px, 2.9vw, 48px); }
+.story img { display: block; margin-top: 24px; width: min(75%, 156px); height: auto; }
+.story-copy { font-size: clamp(16px, 1.2vw, 19px); color: #48463f; line-height: 1.75; max-width: 72ch; text-wrap: pretty; }
+.story-copy p + p { margin-top: 1em; }
+.story-copy strong { color: var(--ink); font-weight: 600; }
+.story-copy .ce-link { color: var(--iris); margin-top: 12px; font-size: 16px; }
+.principle {
+    margin: 0; background: var(--lilac); position: relative;
+    padding: clamp(28px, 3.5vw, 60px); padding-right: 13%;
+}
+.principle figcaption { color: var(--iris-hover); font-weight: 500; font-size: 15px; }
+.principle blockquote { margin: .5em 0 0; font-size: clamp(24px, 2.35vw, 40px); font-weight: 500; letter-spacing: -.04em; line-height: 1.24; text-wrap: balance; }
+.principle .ce-icon { position: absolute; right: 4%; top: 18%; width: 6%; height: auto; }
+
+@media (max-width: 1000px) {
+    .about-crumb { display: none; }
+    .developer .intro h1 { font-size: 5.55vw; }
+}
+@media (max-width: 670px) {
+    .developer { grid-template-columns: minmax(0, 1fr); }
+    .developer .intro { padding: 28px 6% 0; }
+    .developer .intro .hello { display: flex; }
+    .developer .intro h1 { font-size: clamp(34px, 10.2vw, 56px); }
+    .college { gap: 12px; }
+    .college img { width: clamp(54px, 15vw, 76px); }
+    .developer-art { margin-top: 20px; width: min(100%, 390px); justify-self: center; }
+    .developer-art img { inset-inline: 0; width: 100%; }
+}
+@media (max-width: 760px) {
+    .story { grid-template-columns: minmax(0, 1fr); gap: 18px; padding-block: 28px; }
+    .story > div:first-child { display: flex; align-items: center; gap: 12px; justify-content: space-between; }
+    .story img { width: clamp(64px, 18vw, 92px); margin-top: 0; }
+    .story-copy { line-height: 1.65; }
+    .principle { padding: 24px 6%; }
+    .principle figcaption { font-size: 14px; padding-right: 40px; }
+    .principle .ce-icon { width: 32px; top: 24px; right: 6%; }
+}
+@media (max-width: 350px) {
+    .about .account-links > a:first-child { padding-inline: 7px; }
+}

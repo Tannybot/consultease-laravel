@@ -36,10 +36,32 @@ test("admin add, reset, view, edit, remove, and sign out", async ({ page, isMobi
   await dialog.getByRole("button", { name: "Add", exact: true }).click();
   await expect(dialog).toContainText("Faculty added successfully");
   await page.goto("/admin/faculty");
-  const card = page.locator(".record-card").filter({ hasText: uid });
+  const card = page.locator(".faculty-entry").filter({ hasText: uid });
+  const search = page.getByRole("searchbox");
+  await expect(card.locator(".faculty-subject")).toContainText(fields.spec);
+  await expect(card).toContainText("No hours posted");
+  await search.fill(fields.email);
+  await page.getByRole("button", { name: "Monday" }).click();
+  await expect(page.getByText("No matching faculty")).toBeVisible();
+  await page.getByRole("button", { name: "Any day" }).click();
+  await expect(page.locator("[data-count]")).toHaveText("1");
+  for (const layout of ["Grid", "List"]) {
+    await page.getByRole("button", { name: layout + " view" }).click();
+    await expect(card).toBeVisible();
+    expect(await card.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBeTruthy();
+    if (process.env.LAYOUT_PREVIEWS) {
+      await page.screenshot({
+        path: `../storage/framework/testing/admin-faculty-${layout}${isMobile ? "-phone" : ""}.png`,
+        animations: "disabled",
+      });
+    }
+  }
   await card.getByText("View", { exact: true }).click();
-  await expect(dialog).toContainText("Statistics");
+  await expect(dialog.getByRole("article", { name: "Faculty ID card" })).toContainText(fields.spec);
+  await expect(dialog).toContainText("No availability set.");
+  await expect(dialog.getByRole("link", { name: "Edit faculty" })).toBeVisible();
   await page.keyboard.press("Escape");
+  await expect(search).toHaveValue(fields.email);
   await expect(card.getByText("View", { exact: true })).toBeFocused();
   await card.getByText("Edit", { exact: true }).click();
   await page.locator("#edit_name").fill("Edited " + uid);

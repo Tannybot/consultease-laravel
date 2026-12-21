@@ -76,9 +76,70 @@ test("scene controls, navigation, walkthroughs and gallery support the keyboard"
   await expect(gallery.getByAltText(/open notebook/)).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(photo).toBeFocused();
+  await page.getByRole("button", { name: "Next slide" }).click();
   await page.getByText("Which time zone does ConsultEase use?").click();
   await expect(page.getByText(/Asia\/Manila/)).toBeVisible();
   expect(errors).toEqual([]);
+});
+
+test("slide controls, keyboard and browser history keep the active guide in sync", async ({
+  page,
+  isMobile,
+}) => {
+  await page.goto("/");
+  const controls = page.getByRole("group", { name: "Slide controls" });
+  const selected = controls.locator("[aria-current]");
+  const title = page.getByRole("heading", { level: 1, name: "ConsultEase" });
+  await expect(title).toBeInViewport();
+  await expect(selected).toHaveText("Welcome");
+  await page.getByPlaceholder("Enter your email").press("ArrowRight");
+  await expect(selected).toHaveText("Welcome");
+  await controls.getByRole("button", { name: "Previous slide" }).click();
+  await expect(selected).toHaveText("FAQs");
+  await expect(page.locator(".valley")).toHaveAttribute("inert", "");
+  await selected.press("ArrowLeft");
+  await expect(selected).toHaveText("Faculty");
+  await expect(selected).toBeFocused();
+  await expect(page.locator("#faculty")).toBeInViewport();
+  await page.goBack();
+  await expect(selected).toHaveText("FAQs");
+  await page.goForward();
+  await expect(selected).toHaveText("Faculty");
+  await controls.getByRole("link", { name: "Welcome" }).click();
+  await expect(title).toBeInViewport();
+  if (isMobile) {
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send("Input.dispatchTouchEvent", {
+      type: "touchStart",
+      touchPoints: [{ x: 285, y: 246 }],
+    });
+    await cdp.send("Input.dispatchTouchEvent", {
+      type: "touchMove",
+      touchPoints: [{ x: 85, y: 248 }],
+    });
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    await expect(selected).toHaveText("Students");
+    await cdp.detach();
+  }
+  await page.goto("/#about");
+  await expect(selected).toHaveText("Students");
+  await expect(page.locator("#student-1 p")).toBeInViewport();
+});
+
+test("guides and registration stay accessible with scripts disabled", async ({
+  browser,
+  baseURL,
+}) => {
+  const page = await browser.newPage({ baseURL, javaScriptEnabled: false });
+  try {
+    await page.goto("/");
+    await expect(page.locator(".slide-bar")).toBeHidden();
+    await expect(page.locator("[data-slide]:visible")).toHaveCount(4);
+    await page.getByRole("link", { name: "Get started" }).click();
+    await expect(page).toHaveURL("/signup");
+  } finally {
+    await page.close();
+  }
 });
 
 test("responsive hero and reduced motion", async ({ page }) => {
@@ -88,16 +149,19 @@ test("responsive hero and reduced motion", async ({ page }) => {
   for (const [width, height] of [
     [320, 568],
     [360, 800],
+    [375, 812],
     [568, 320],
     [390, 844],
     [768, 1024],
     [820, 390],
     [1024, 768],
+    [1280, 800],
     [1300, 684],
     [1440, 900],
   ] as const) {
     await page.setViewportSize({ width, height });
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    await expect(page.locator("#headline")).toBeInViewport({ ratio: 1 });
     await expect(page.locator(".scene-controls")).toBeInViewport({ ratio: 1 });
     const overlap = await page.evaluate(
       () =>
@@ -111,12 +175,50 @@ test("responsive hero and reduced motion", async ({ page }) => {
       const rows = await posters.evaluateAll((links) =>
         links.map((link) => link.getBoundingClientRect().toJSON()),
       );
-      expect(rows[1].top).toBeGreaterThan(rows[0].bottom);
-      expect(rows[2].top).toBeGreaterThan(rows[1].bottom);
-      expect(rows[0].width).toBeGreaterThan(width * 0.7);
+      expect(rows[1].left).toBeGreaterThan(rows[0].right);
+      expect(rows[2].left).toBeGreaterThan(rows[1].right);
+      expect(rows.every((row) => row.top === rows[0].top && row.width > 80)).toBeTruthy();
     }
+    if (height >= 568) await expect(page.locator(".slide-bar")).toBeInViewport({ ratio: 1 });
+    if (height >= 768) await expect(page.locator(".posters")).toBeInViewport({ ratio: 1 });
     expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
   }
+});
+
+test("About Us opens from the menu and links back to a guide", async ({ page, isMobile }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.goto("/");
+  const menu = page.getByRole("button", { name: "Navigation menu" });
+  const nav = page.getByRole("navigation", { name: "Main" });
+  if (isMobile) await menu.click();
+  const about = nav.getByRole("link", { name: "About Us" });
+  await about.click();
+  await expect(page).toHaveURL("/about");
+  await expect(page.locator(".developer h1")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "About ConsultEase" })).toBeVisible();
+  const images = page.locator(".developer img");
+  await expect(images).toHaveCount(2);
+  for (const image of await images.all()) {
+    const alpha = await image.evaluate(async (img: HTMLImageElement) => {
+      await img.decode();
+      const ctx = document.createElement("canvas").getContext("2d")!;
+      ctx.drawImage(img, 0, 0, 100, 100);
+      const sample = (x: number, y: number) => ctx.getImageData(x, y, 1, 1).data[3];
+      return {
+        corners: [sample(0, 0), sample(0, 99), sample(99, 0), sample(99, 99)],
+        center: sample(50, 50),
+      };
+    });
+    expect(alpha.corners).toEqual([0, 0, 0, 0]);
+    expect(alpha.center).toBeGreaterThanOrEqual(250);
+  }
+  if (isMobile) await menu.click();
+  await expect(about).toHaveAttribute("aria-current", "page");
+  await nav.getByText("For students", { exact: true }).click();
+  await nav.getByRole("link", { name: "Choose a session" }).click();
+  await expect(page.locator("#student-2 p")).toBeVisible();
+  expect(errors).toEqual([]);
 });
 
 test("missing pages show a working return link and preserve the status", async ({ page }) => {
@@ -134,6 +236,7 @@ test("guide search and illustrated shortcuts open the requested step", async ({ 
   await finder.press("ArrowDown");
   await page.keyboard.press("Enter");
   await expect(page.locator("#faq-5 p")).toBeVisible();
+  await expect(page.locator("#faq-5 summary")).toBeFocused();
   await page.locator(".poster").nth(1).click();
   await expect(page.locator("#student-2 p")).toBeVisible();
   await page.locator(".poster").last().click();

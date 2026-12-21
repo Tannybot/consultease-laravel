@@ -184,7 +184,7 @@
         }
     }
 
-    // Keep the student's search, day and scroll position while viewing a record.
+    // Keep the directory search, day and scroll position while viewing a record.
     // Direct links and browsers without a native dialog use the full Blade page.
     const facultyDialog = workspace.querySelector('.faculty-dialog');
     if (facultyDialog?.showModal) {

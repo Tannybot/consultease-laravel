@@ -10,11 +10,7 @@
 @endsection
 
 @section('dialogs')
-@if($showHours)
-    <div id="popup1" class="overlay">
-        @include('student.faculty-hours')
-    </div>
-@elseif($action === 'book')
+@if($action === 'book')
     <div id="popup1" class="overlay">
         <section class="popup">
             <a class="close" aria-label="Close" href="{{ route('student.faculty') }}"><x-icon name="close" /></a>
@@ -26,6 +22,6 @@
         </section>
     </div>
 @else
-    <dialog class="faculty-dialog" aria-labelledby="hours-title"></dialog>
+    @include('shared.faculty-dialog')
 @endif
 @endsection

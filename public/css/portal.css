@@ -12,17 +12,25 @@
     --coral: #ee6450;
     --iris: #63428e;
     --iris-hover: #4f307d;
-    --radius: 3px;
+    --radius: 12px;
+    --panel-radius: clamp(18px, 1.8vw, 30px);
+    --frame-radius: clamp(22px, 2.4vw, 38px);
+    --edge: clamp(8px, 1.2vw, 22px);
+    --frame-height: calc(100svh - var(--edge) * 2);
     --ease: cubic-bezier(.2,.72,.22,1);
     --control: 150ms var(--ease);
     --panel: 260ms var(--ease);
     --rail: clamp(220px, 17vw, 260px);
     --gutter: clamp(24px, 3.5vw, 65px);
+    background: #eae6da;
 }
 [hidden] { display: none !important; }
 *, *::before, *::after { box-sizing: border-box; }
 body {
-    margin: 0;
+    margin: var(--edge);
+    border-radius: var(--frame-radius);
+    min-height: var(--frame-height);
+    box-shadow: 0 4px 20px #463c2710;
     font: 400 16px/1.55 Inter, system-ui, sans-serif;
     background: var(--paper);
     color: var(--ink);
@@ -45,7 +53,11 @@ h1, h2, h3 { font-weight: 500; letter-spacing: -.045em; line-height: 1.12; text-
 [aria-pressed="true"] .eye-slash { stroke-dashoffset: 0; }
 .bell-clapper { transform-origin: 12px 13px; }
 .mast nav > a[aria-current], .menu nav a[aria-current] {
-    background: var(--sand); box-shadow: inset 4px 0 var(--sun); font-weight: 600;
+    background: var(--sand); font-weight: 600;
+}
+.mast nav > a, .mast summary, .menu nav :is(a,button), .ce-account button { border-radius: var(--radius); }
+.mast nav > a[aria-current]::after, .menu nav a[aria-current]::after {
+    content: ""; margin-left: auto; width: 8px; height: 8px; border-radius: 50%; background: var(--sun);
 }
 .ce-brand {
     display: inline-flex; gap: 8px; align-items: center; width: fit-content;
@@ -59,7 +71,7 @@ h1, h2, h3 { font-weight: 500; letter-spacing: -.045em; line-height: 1.12; text-
     color: var(--ink); line-height: 1.5;
 }
 .ce-button, .access .btn {
-    border: 1px solid transparent; border-radius: 2px;
+    border: 1px solid transparent; border-radius: var(--radius);
     display: inline-flex; align-items: center; justify-content: center; gap: 9px;
     padding: 11px 16px; min-height: 44px; background-color: var(--ink); color: #fff;
     font-size: 14px; font-weight: 500; line-height: 1.4; text-align: center;
@@ -119,7 +131,7 @@ form[aria-busy="true"] button.ce-button .ce-icon { display: none; }
     display: grid; grid-template: auto auto minmax(0,1fr) / 1fr auto; align-items: center;
     position: relative; isolation: isolate; overflow: hidden; --bleed: clamp(12px,1.15vw,24px);
     background: var(--paper); padding: var(--bleed); min-height: 100%; container-type: inline-size;
-    outline: 2px solid transparent; outline-offset: -2px; border-radius: var(--radius);
+    outline: 2px solid transparent; outline-offset: -2px; border-radius: calc(var(--radius) + 4px);
 }
 .poster:nth-child(2) { background: var(--sun); }
 .poster:nth-child(3) { background: var(--iris); color: white; }
@@ -139,6 +151,7 @@ form[aria-busy="true"] button.ce-button .ce-icon { display: none; }
 .poster:focus-visible { outline-offset: 3px; outline-width: 3px; }
 .after-dark .poster:focus-visible, .after-dark button:focus-visible { outline-color: white; }
 .promo {
+    border-radius: var(--panel-radius);
     position: relative; background: var(--sun); display: grid; gap: 25px; padding: 38px 13px 13px; text-align: center;
 }
 .promo-bolt {
@@ -147,7 +160,7 @@ form[aria-busy="true"] button.ce-button .ce-icon { display: none; }
 }
 .promo-bolt .ce-icon { width: 26px; height: 26px; }
 .promo strong { font-weight: 500; font-size: clamp(21px,1.85vw,30px); letter-spacing: -.06em; line-height: 1.06; text-wrap: balance; }
-.promo-label { background: var(--paper); padding: 12px; font-size: 14px; text-align: left; }
+.promo-label { background: var(--paper); padding: 12px; font-size: 14px; text-align: left; border-radius: var(--radius); }
 @media (prefers-reduced-motion: no-preference) {
     .poster, .poster img, .poster .ce-icon, .promo-bolt, .promo-label {
         transition: transform var(--panel), outline-color var(--control), background-color var(--control), color var(--control);
@@ -159,7 +172,7 @@ form[aria-busy="true"] button.ce-button .ce-icon { display: none; }
 }
 .promo:is(:hover,:focus-visible) .promo-label { color: white; background: var(--ink); }
 @media (max-width: 768px) {
-    :root { --gutter: clamp(16px,5vw,28px); }
+    :root { --gutter: clamp(10px,3.5vw,24px); }
     .poster { --bleed: 14px; }
     .poster-label { font-size: clamp(18px,15cqi,25px); margin-top: 8%; }
 }

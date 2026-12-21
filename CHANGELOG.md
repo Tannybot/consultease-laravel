@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- The home page now introduces ConsultEase with four slides for Welcome, Students, Faculty and FAQs. Use the slide links, arrow buttons, keyboard or a swipe. Guide search, shortcuts and bookmarked steps open the relevant slide. The public pages, account forms and all three workspaces now share a softly rounded frame.
+- Added a public About Us page with the developer’s biography, portrait, college seal and the story behind ConsultEase. Open it from the home navigation or footer, or from any workspace footer. Signed-in visitors can return to their dashboard.
+- The admin Faculty directory now uses the same cards, search, day filters and ID popup as the student directory. Administrators can view weekly consultation hours and still add, edit and remove faculty.
 - Faculty Settings and View profile now use the student ID design with the signed-in faculty member’s photo or initials, faculty ID, subject, email, phone and barcode. The same serial appears in the student-facing directory.
 - Updated the student Faculty directory with colorful profile cards, live name, subject and email search, and weekday filters. Availability opens a faculty ID with a Code 39 barcode alongside every weekly consultation interval in Manila time. On phones the hours follow the ID. Session links distinguish faculty members with the same name.
 - Removed password and confirmation fields from student and faculty profile edits, including faculty edits by administrators. Profile changes preserve the existing password. New accounts still require a confirmed password.

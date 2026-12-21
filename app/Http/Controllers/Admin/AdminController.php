@@ -53,35 +53,23 @@ class AdminController extends Controller
 
     public function faculty(Request $request)
     {
-        $this->validateList($request);
         $admin = $this->authenticatedAdmin();
-
-        $today = date('Y-m-d');
-        $action = $request->query('action', '');
-        $id = $request->query('id', '');
-        $error_1 = $request->query('error', '0');
-        $nameget = '';
-
-        $subjects = $this->subjectOptions()->keyBy('id');
-        $query = DB::table('faculty')->select('facid', 'facname', 'facemail', 'subject', 'factel');
-        $searching = $request->isMethod('post') && $request->filled('search');
-        if ($searching) {
-            $keyword = $request->input('search');
-            $query->where('facemail', $keyword)->orWhere('facname', 'like', "%$keyword%");
-        } else {
-            $query->orderByDesc('facid');
+        $directory = $this->facultyDirectory($request) + ['role' => 'admin', 'admin' => $admin];
+        if ($directory['onlyDialog']) {
+            return view('shared.faculty-hours', $directory);
         }
-        $faculties = $query->get();
-        $facultyList = $searching ? DB::table('faculty')->get(['facname', 'facemail']) : $faculties;
-        $facultyDetails = $faculties->firstWhere('facid', $id);
+
+        $action = $directory['action'];
         if ($action === 'drop') {
-            abort_unless($facultyDetails, 404);
-            $nameget = $facultyDetails->facname;
+            abort_unless($directory['selectedFaculty'], 404);
         }
 
-        return view('admin.faculty', compact(
-            'admin', 'today', 'action', 'id', 'error_1', 'nameget', 'facultyList', 'faculties', 'facultyDetails', 'subjects'
-        ));
+        return view('admin.faculty', $directory + [
+            'error_1' => $request->query('error', '0'),
+            'subjects' => in_array($action, ['add', 'edit'], true) ? $this->subjectOptions() : [],
+            'facultyList' => $request->isMethod('post') && $request->filled('search')
+                ? DB::table('faculty')->get(['facname', 'facemail']) : $directory['faculties'],
+        ]);
     }
 
     public function addFaculty(Request $request, Profiles $profiles)

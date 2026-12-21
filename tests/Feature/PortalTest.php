@@ -9,6 +9,17 @@ use Tests\ConsultEaseTestCase;
 
 class PortalTest extends ConsultEaseTestCase
 {
+    public function test_about_page_returns_to_the_verified_workspace_only(): void
+    {
+        foreach (['s' => 'student', 'f' => 'faculty', 'a' => 'admin'] as $code => $role) {
+            $this->asRole($code)->get('/'.$role.'/dashboard')->assertOk()->assertSee(route('about'));
+            $this->get('/about?role=admin')->assertOk()
+                ->assertViewHas('dashboard', route($role.'.dashboard'))->assertDontSeeText('Sign in');
+        }
+        $this->withSession(['profile_stamp' => 'stale'])->get('/about')->assertOk()
+            ->assertSeeText('Sign in')->assertDontSee('/admin/dashboard');
+    }
+
     public function test_rejected_form_keeps_editable_values_and_escapes_them_in_the_dialog(): void
     {
         $form = '/student/schedule?action=add-session';

@@ -4,7 +4,7 @@
     $formatTime = static fn ($time) => strlen($time) === 8 && substr($time, -3) === ':00' ? substr($time, 0, 5) : $time;
 @endphp
 <section class="popup faculty-sheet">
-    <a class="close" aria-label="Close" href="{{ route('student.faculty') }}"><x-icon name="close" /></a>
+    <a class="close" aria-label="Close" href="{{ route($role.'.faculty') }}"><x-icon name="close" /></a>
     @include('shared.campus-card', ['person' => $selectedFaculty, 'cardRole' => 'Faculty'])
     <div class="faculty-hours">
         <header>
@@ -34,8 +34,12 @@
             </div>
         @endif
         <div class="faculty-actions">
-            <a class="ce-button soft" href="{{ route('student.faculty') }}" data-close>Close</a>
-            @include('student.faculty-sessions', ['person' => $selectedFaculty])
+            <a class="ce-button soft" href="{{ route($role.'.faculty') }}" data-close>Close</a>
+            @if($role === 'admin')
+                <a class="ce-button" href="{{ route('admin.faculty', ['action' => 'edit', 'id' => $selectedFaculty->facid, 'error' => 0]) }}"><x-icon name="edit" /> Edit faculty</a>
+            @else
+                @include('student.faculty-sessions', ['person' => $selectedFaculty])
+            @endif
         </div>
     </div>
 </section>

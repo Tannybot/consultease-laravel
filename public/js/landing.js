@@ -6,7 +6,6 @@
     const sound = document.querySelector('.sound');
     const status = document.querySelector('.scene-status');
     const light = document.querySelector('.light-switch');
-    const night = valley.querySelector('.night');
     const motion = matchMedia('(pointer: fine) and (prefers-reduced-motion: no-preference)');
 
     function setMenu(visible) {
@@ -35,6 +34,9 @@
             menu.focus();
         }
     });
+    if (!valley) return;
+
+    const night = valley.querySelector('.night');
     const finder = mast.querySelector('.guide-search');
     const query = finder.querySelector('input');
     const results = finder.querySelector('#guide-results');
@@ -76,36 +78,90 @@
     });
     results.addEventListener('click', () => results.hidden = true);
 
-    function showStep(hash) {
-        const step = document.getElementById(hash.slice(1));
-        if (step?.matches('.guide details, .questions details')) {
-            step.open = true;
-            step.querySelector('summary').focus({ preventScroll: true });
-        }
-    }
-    document.addEventListener('click', event => {
-        const link = event.target.closest('a');
-        if (link?.hash && link.pathname === location.pathname) showStep(link.hash);
-    });
-    window.addEventListener('hashchange', () => showStep(location.hash));
-    showStep(location.hash);
+    const deck = document.querySelector('.slides');
+    const slides = [...deck.querySelectorAll('[data-slide]')];
+    const controls = document.querySelector('.slide-bar');
+    const links = [...controls.querySelectorAll('a')];
+    const announcement = controls.querySelector('.slide-status');
+    let current = 0;
+    let audio;
 
-    const sections = [...nav.querySelectorAll(':scope > a[href^="#"]')].map(link => ({
-        link, target: document.getElementById(link.hash.slice(1))
-    }));
-    function highlightSection() {
-        const atEnd = Math.ceil(scrollY + innerHeight) >= document.documentElement.scrollHeight;
-        let active = sections[0];
-        for (const item of sections) {
-            if (atEnd || item.target.getBoundingClientRect().top <= innerHeight * .35) active = item;
-        }
-        if (active.link.hasAttribute('aria-current')) return;
+    function showSlide(hash, focusStep = false) {
+        const target = hash ? document.getElementById(hash.slice(1)) : null;
+        const slide = hash === '#about' ? document.getElementById('student') : target?.closest('[data-slide]');
+        current = slide ? slides.indexOf(slide) : 0;
+        if (current !== 0 && audio) stopSound();
+        slides.forEach((item, i) => {
+            item.inert = i !== current;
+            item.classList.toggle('before', i < current);
+            if (i === current) links[i].setAttribute('aria-current', 'step');
+            else links[i].removeAttribute('aria-current');
+        });
+        const section = current === 0 ? '#main' : slide.id === 'faq' ? '#faq' : '#about';
         nav.querySelector('[aria-current]')?.removeAttribute('aria-current');
-        active.link.setAttribute('aria-current', 'location');
+        nav.querySelector('a[href="' + section + '"]').setAttribute('aria-current', 'location');
+        announcement.textContent = slides[current].dataset.slide + ', ' + (current + 1) + ' of ' + slides.length;
+        if (target?.matches('.guide details, .questions details')) {
+            target.open = true;
+            if (focusStep) target.querySelector('summary').focus({ preventScroll: true });
+        }
     }
-    window.addEventListener('scroll', highlightSection, { passive: true });
-    window.addEventListener('resize', highlightSection);
-    highlightSection();
+
+    function navigate(hash) {
+        if (location.hash !== hash) history.pushState(null, '', hash);
+        showSlide(hash, true);
+        if (deck.getBoundingClientRect().top < 0) window.scrollTo(0, 0);
+        const step = slides[current].querySelector('details:focus-within');
+        if (step && step.getBoundingClientRect().bottom > innerHeight) {
+            step.scrollIntoView({ block: 'nearest' });
+        }
+    }
+
+    function shift(direction) {
+        const next = (current + direction + slides.length) % slides.length;
+        navigate(links[next].hash);
+    }
+
+    document.addEventListener('click', event => {
+        if (event.defaultPrevented || event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+        const button = event.target.closest('[data-shift]');
+        if (button) return shift(Number(button.dataset.shift));
+        const link = event.target.closest('a[href^="#"]');
+        if (!link) return;
+        if (link.matches('.ce-skip')) {
+            event.preventDefault();
+            document.getElementById('main').focus();
+            return;
+        }
+        if (link.hash !== '#main' && !deck.contains(document.getElementById(link.hash.slice(1)))) return;
+        event.preventDefault();
+        navigate(link.hash);
+    });
+    document.addEventListener('keydown', event => {
+        if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
+            event.target.closest('input, textarea, select, [contenteditable], dialog, .mast')) return;
+        if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
+        event.preventDefault();
+        shift(event.key === 'ArrowRight' ? 1 : -1);
+        if (event.target.closest('.slide-links, [inert]')) links[current].focus({ preventScroll: true });
+    });
+
+    let startTouch;
+    deck.addEventListener('touchstart', event => {
+        startTouch = event.touches.length === 1 && !event.target.closest('input') ? event.touches[0] : null;
+    }, { passive: true });
+    deck.addEventListener('touchend', event => {
+        if (!startTouch) return;
+        const dx = event.changedTouches[0].clientX - startTouch.clientX;
+        const dy = event.changedTouches[0].clientY - startTouch.clientY;
+        startTouch = null;
+        if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) shift(dx < 0 ? 1 : -1);
+    }, { passive: true });
+
+    window.addEventListener('hashchange', () => showSlide(location.hash));
+    showSlide(location.hash);
+    deck.classList.add('ready');
+    controls.hidden = false;
 
     function centerScene() {
         valley.style.removeProperty('--pan-x');
@@ -142,7 +198,6 @@
     });
 
     // Generate a quiet moving breeze locally, only after a deliberate click.
-    let audio;
     if (window.AudioContext) sound.hidden = false;
     function setSound(on) {
         sound.setAttribute('aria-pressed', String(on));
@@ -244,12 +299,12 @@
 
     const gallery = document.querySelector('.gallery');
     const photos = [...document.querySelectorAll('.study')];
-    let current = 0;
+    let currentPhoto = 0;
     function showPhoto(index) {
-        current = (index + photos.length) % photos.length;
+        currentPhoto = (index + photos.length) % photos.length;
         const picture = new Image();
-        picture.src = photos[current].querySelector('img').src;
-        picture.alt = photos[current].dataset.description;
+        picture.src = photos[currentPhoto].querySelector('img').src;
+        picture.alt = photos[currentPhoto].dataset.description;
         gallery.querySelector('img').replaceWith(picture);
     }
     photos.forEach((photo, index) => {
@@ -260,10 +315,10 @@
         });
     });
     gallery.querySelectorAll('[data-step]').forEach(button => {
-        button.addEventListener('click', () => showPhoto(current + Number(button.dataset.step)));
+        button.addEventListener('click', () => showPhoto(currentPhoto + Number(button.dataset.step)));
     });
     gallery.addEventListener('keydown', event => {
-        if (event.key === 'ArrowLeft') showPhoto(current - 1);
-        if (event.key === 'ArrowRight') showPhoto(current + 1);
+        if (event.key === 'ArrowLeft') showPhoto(currentPhoto - 1);
+        if (event.key === 'ArrowRight') showPhoto(currentPhoto + 1);
     });
 })();

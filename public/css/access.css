@@ -1,5 +1,6 @@
 .error-sheet { width: min(92%,880px); margin: 8vh auto; }
 .error-sheet section {
+    border-radius: var(--panel-radius);
     display: flex; align-items: center; justify-content: space-between; gap: 24px; overflow-wrap: anywhere;
     margin-top: 32px; padding: clamp(24px,5vw,64px); background: var(--sand);
 }
@@ -12,10 +13,11 @@
 .access-shell {
     display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(460px, 1fr);
     grid-template-rows: 1fr auto;
-    min-height: 100vh; min-height: 100svh; background: var(--paper);
+    min-height: var(--frame-height); background: var(--paper); border-radius: inherit;
 }
 .wide .access-shell { grid-template-columns: minmax(0,1fr) minmax(525px,1.1fr); }
 .campus {
+    border-radius: var(--frame-radius) 0 0 0;
     background: var(--sand); padding: clamp(24px,5vh,62px) 3.7vw 0;
     display: flex; flex-direction: column; gap: 36px;
 }
@@ -26,9 +28,9 @@
     }
 }
 .pitch h2 { font-size: clamp(36px,min(5vw,8svh),64px); line-height: 1.02; letter-spacing: -.06em; }
-.pitch .ce-link { margin-top: 23px; padding: 10px 14px; border: 1px solid var(--ink); }
+.pitch .ce-link { margin-top: 23px; padding: 10px 14px; border: 1px solid var(--ink); border-radius: var(--radius); }
 .pitch .ce-link:hover { background: var(--sun); text-decoration: none; }
-.access-guides { padding: 36px 3.7vw clamp(24px,5vh,62px); background: var(--sand); }
+.access-guides { padding: 36px 3.7vw clamp(24px,5vh,62px); background: var(--sand); border-radius: 0 0 0 var(--frame-radius); }
 .access-guides .posters { min-height: clamp(240px,24vw,420px); }
 .access-form { grid-area: 1/2/3; display: grid; grid-template-columns: minmax(0,1fr); place-items: center; padding: 5vh 4vw; }
 body.access .access-card { width: min(100%,414px); }
@@ -36,7 +38,7 @@ body.access.wide .access-card { width: min(100%,560px); }
 .access-card { overflow-wrap: anywhere; color: var(--ink); }
 .access-tag {
     display: inline-flex; align-items: center; gap: 8px; font-size: 14px;
-    padding: 7px 12px; background: var(--sand);
+    padding: 7px 12px; background: var(--sand); border-radius: var(--radius);
 }
 .access h1, .access h2:not(.pitch h2) { font-size: clamp(32px,3.5vw,54px); line-height: 1.02; letter-spacing: -.055em; margin: 20px 0 12px; }
 .access .ce-link { color: var(--iris); }
@@ -47,7 +49,7 @@ body.access.wide .access-card { width: min(100%,560px); }
 .auth-form label { display: flex; align-items: center; gap: 8px; font-weight: 500; font-size: 14px; margin-bottom: 8px; }
 .auth-form label .ce-icon { width: 20px; height: 20px; color: var(--ink); }
 .input-text {
-    background: #fffdf7; width: 100%; min-width: 0; min-height: 49px; border-radius: 3px;
+    background: #fffdf7; width: 100%; min-width: 0; min-height: 49px; border-radius: var(--radius);
     padding: 10px 15px; border: 1px solid #bcb7a9; appearance: none;
 }
 .input-text:focus { border-color: var(--iris); outline: 2px solid var(--iris); outline-offset: 1px; }
@@ -55,13 +57,13 @@ body.access.wide .access-card { width: min(100%,560px); }
 .password { position: relative; }
 .password input { padding-right: 47px; }
 .password button { position: absolute; right: 2px; top: 2px; bottom: 2px; width: 44px; color: var(--ink); }
-.password button[aria-pressed="true"] { color: var(--iris); background-color: var(--lilac); border-radius: 3px; }
+.password button[aria-pressed="true"] { color: var(--iris); background-color: var(--lilac); border-radius: var(--radius); }
 .auth-form > .ce-button { min-height: 50px; font-size: 15px; }
 .auth-footer { border-top: 1px solid var(--line); padding-top: 20px; margin-top: 24px; text-align: center; font-size: 14px; }
 .auth-footer a { margin-left: 4px; }
 .auth-error { color: #98253c; background: #fff0ef; padding: 13px; margin-top: 16px; border-radius: 3px; }
 .auth-form .role-card {
-    padding: 17px 14px; cursor: pointer; border: 1px solid var(--line); border-radius: 3px;
+    padding: 17px 14px; cursor: pointer; border: 1px solid var(--line); border-radius: var(--radius);
     margin: 0; gap: 14px; font-size: 16px;
 }
 .role-card:has(input:checked), .role-card:hover { border-color: var(--iris); background: var(--lilac); }
@@ -82,11 +84,11 @@ body.access.wide .access-card { width: min(100%,560px); }
 }
 @media (max-width: 980px) {
     .access-shell, .wide .access-shell { display: block; }
-    .campus { background: var(--paper); padding: 12px 6%; display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: center; border-bottom: 1px solid var(--line); }
+    .campus { background: var(--paper); padding: 12px 6%; display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: center; border-bottom: 1px solid var(--line); border-radius: var(--frame-radius) var(--frame-radius) 0 0; }
     .pitch h2 { display: none; }
     .pitch .ce-link { padding: 0; margin: 0; height: 44px; font-size: 14px; border: 0; }
     .campus .ce-brand { font-size: 21px; }
-    .access-guides { padding: 24px 6%; }
+    .access-guides { padding: 24px 6%; border-radius: 0 0 var(--frame-radius) var(--frame-radius); }
     .access-guides .posters { max-width: 680px; margin-inline: auto; }
     .access-form { padding: 0 6% 40px; }
     body.access .access-card { padding-top: 32px; }

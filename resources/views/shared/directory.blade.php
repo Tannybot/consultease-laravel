@@ -1,6 +1,9 @@
 <section class="ce-panel ce-filters">
     <div class="page-action-row">
         <h2 aria-live="polite"><x-icon :name="$isFaculty ? 'faculty' : 'users'" /> <span>{{ $isFaculty ? 'Faculty' : 'Student' }} directory (<span data-count>{{ $people->count() }}</span>)</span></h2>
+        @if($isFaculty && $role === 'admin')
+            <a href="{{ route('admin.faculty', ['action' => 'add', 'id' => 'none', 'error' => 0]) }}" class="btn"><x-icon name="plus" /> Add New Faculty</a>
+        @endif
     </div>
     <form class="toolbar-search" role="search" action="{{ $path }}" method="POST">
         @csrf
@@ -34,7 +37,7 @@
 <div class="ce-directory{{ $isFaculty ? ' faculty-list' : '' }}">
     @forelse($people as $person)
         @if($isFaculty)
-            @include('student.faculty-entry')
+            @include('shared.faculty-entry')
             @continue
         @endif
         <article class="ce-person">

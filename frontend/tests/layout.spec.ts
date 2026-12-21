@@ -59,6 +59,15 @@ for (const role of ["student", "faculty", "admin"]) {
                 const title = shortcut.querySelector(".poster-label")!;
                 const art = shortcut.querySelector("img")!.getBoundingClientRect();
                 if (hero && bounds.bottom > hero.bottom + 1) return false;
+                if (document.body.classList.contains("home")) {
+                  const label = title.getBoundingClientRect();
+                  return (
+                    art.height > 60 &&
+                    parseFloat(getComputedStyle(title).fontSize) >= 15 &&
+                    label.bottom <= bounds.bottom &&
+                    (innerWidth <= 600 ? art.bottom <= label.top : art.right < label.left)
+                  );
+                }
                 if (innerWidth > 600) return art.height > 60;
                 const previous = shortcuts[index - 1]?.getBoundingClientRect();
                 return (

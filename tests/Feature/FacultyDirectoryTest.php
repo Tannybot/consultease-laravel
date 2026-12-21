@@ -42,6 +42,35 @@ class FacultyDirectoryTest extends ConsultEaseTestCase
         $this->post('/student/faculty', ['search' => 'Unlisted'])->assertOk()->assertSeeText('No matches');
     }
 
+    public function test_admin_directory_shares_the_cards_and_hours_but_keeps_management_actions(): void
+    {
+        DB::table('faculty')->where('facid', 2)->update(['subject' => null]);
+        DB::table('faculty_availability')->insert([
+            ['facid' => 1, 'day_of_week' => 1, 'start_time' => '13:00', 'end_time' => '14:00'],
+            ['facid' => 1, 'day_of_week' => 1, 'start_time' => '08:00', 'end_time' => '09:00'],
+        ]);
+
+        $url = '/admin/faculty?action=view&id=1';
+        $ajax = ['X-Requested-With' => 'XMLHttpRequest'];
+        $this->asRole('s')->get($url, $ajax)->assertForbidden();
+        $this->get('/student/faculty')->assertSeeText('Book Now')->assertDontSee('/admin/faculty');
+        $this->asRole('a')->get('/admin/faculty')->assertOk()
+            ->assertSeeText('Add New Faculty')->assertSee('data-days="1"', false)
+            ->assertSeeText('No hours posted')->assertSeeText('No subject listed')
+            ->assertSeeText('Edit')->assertSeeText('View')->assertSeeText('Remove')
+            ->assertDontSee('/student/schedule')->assertDontSee('F-FA00');
+        $this->post('/admin/faculty', ['search' => 'Biol'])->assertOk()
+            ->assertViewHas('faculties', fn ($list) => $list->pluck('facid')->all() === [1]);
+        $this->get($url)->assertOk()->assertSee('faculty-sheet')->assertSeeText('F-FA00');
+        $this->get($url.'&name=Untrusted', $ajax)->assertOk()
+            ->assertSee('Faculty ID card')->assertSeeText('F-FA00')->assertSeeText('Biology')
+            ->assertSeeTextInOrder(['Monday', '08:00 – 09:00', '13:00 – 14:00'])
+            ->assertSee(route('admin.faculty', ['action' => 'edit', 'id' => 1, 'error' => 0]))
+            ->assertDontSee('Untrusted')->assertDontSee('Faculty 2')->assertDontSee('/student/');
+        $this->get('/admin/faculty?action=view&id=99', $ajax)->assertNotFound();
+        $this->getJson('/admin/faculty?action=view&id[]=1')->assertJsonValidationErrors('id');
+    }
+
     public function test_availability_card_shows_only_the_selected_profile_and_ordered_intervals(): void
     {
         DB::table('faculty')->where('facid', 1)->update([

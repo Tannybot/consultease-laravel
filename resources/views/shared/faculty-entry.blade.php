@@ -1,9 +1,10 @@
 @php
     $days = $hours->get($person->facid, collect())->keys();
     $emailParts = explode('@', $person->facemail, 2);
+    $profileUrl = route($role.'.faculty', ['action' => 'view', 'id' => $person->facid]);
 @endphp
 <article class="faculty-entry" data-days="{{ $days->implode(',') }}">
-    <a class="faculty-person" href="{{ route('student.faculty', ['action' => 'view', 'id' => $person->facid]) }}"
+    <a class="faculty-person" href="{{ $profileUrl }}"
        aria-haspopup="dialog" aria-label="View profile for {{ $person->facname }}">
         <span class="faculty-portrait" aria-hidden="true">
             @include('shared.portrait', ['portraitName' => $person->facname])
@@ -26,8 +27,14 @@
         </div>
     </div>
     <div class="faculty-actions">
-        <a class="ce-button" href="{{ route('student.faculty', ['action' => 'availability', 'id' => $person->facid]) }}"
-           aria-haspopup="dialog"><x-icon name="clock" /> Availability</a>
-        @include('student.faculty-sessions', ['label' => 'Book Now'])
+        @if($role === 'admin')
+            <a class="ce-button soft" href="{{ route('admin.faculty', ['action' => 'edit', 'id' => $person->facid, 'error' => 0]) }}"><x-icon name="edit" /> Edit</a>
+            <a class="ce-button" href="{{ $profileUrl }}" aria-haspopup="dialog"><x-icon name="eye" /> View</a>
+            <a class="ce-button danger" href="{{ route('admin.faculty', ['action' => 'drop', 'id' => $person->facid]) }}"><x-icon name="trash" /> Remove</a>
+        @else
+            <a class="ce-button soft" href="{{ route('student.faculty', ['action' => 'availability', 'id' => $person->facid]) }}"
+               aria-haspopup="dialog"><x-icon name="clock" /> Availability</a>
+            @include('student.faculty-sessions', ['label' => 'Book Now'])
+        @endif
     </div>
 </article>

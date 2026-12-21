@@ -37,49 +37,15 @@ class StudentController extends Controller
 
     public function faculty(Request $request)
     {
-        $this->validateList($request);
         $student = $this->authenticatedStudent();
-        $weekdays = [1 => 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
-        $action = $request->query('action');
-        $id = $request->query('id');
-        $showHours = in_array($action, ['availability', 'view'], true);
-        $onlyDialog = $showHours && $request->ajax();
-
-        $query = Faculty::leftJoin('subject as subjects', 'subjects.id', '=', 'faculty.subject')
-            ->select('facid', 'facname', 'facemail', 'factel', 'profile_pic', 'faculty.subject', 'subjects.sname as subject_name');
-        if ($onlyDialog) {
-            $query->where('facid', $id);
-        }
-        if ($request->isMethod('post') && $request->filled('search')) {
-            $keyword = $request->input('search');
-            $query->where(function ($q) use ($keyword) {
-                $q->where('facemail', $keyword)->orWhere('facname', 'LIKE', "%{$keyword}%")
-                    ->orWhere('subjects.sname', 'LIKE', "%{$keyword}%");
-            });
-        }
-        $faculties = $query->orderBy('facid', 'desc')->get();
-        $selectedFaculty = $id ? $faculties->firstWhere('facid', $id) : null;
-        if ($showHours || $action === 'book') {
-            abort_unless($selectedFaculty, 404);
+        $directory = $this->facultyDirectory($request);
+        if ($directory['action'] === 'book') {
+            abort_unless($directory['selectedFaculty'], 404);
         }
 
-        $availability = DB::table('faculty_availability')
-            ->whereIntegerInRaw('facid', $faculties->pluck('facid'))
-            ->whereBetween('day_of_week', [1, 7])
-            ->orderBy('day_of_week');
-        // Cards only need the weekdays. Load the intervals when opening a profile.
-        $slots = $showHours
-            ? $availability->orderBy('start_time')->get(['facid', 'day_of_week', 'start_time', 'end_time'])
-            : $availability->distinct()->get(['facid', 'day_of_week']);
-        $hours = $slots->groupBy(['facid', 'day_of_week']);
-
-        if ($onlyDialog) {
-            return view('student.faculty-hours', compact('selectedFaculty', 'hours', 'weekdays'));
-        }
-
-        return view('student.faculty', compact(
-            'student', 'faculties', 'action', 'showHours', 'selectedFaculty', 'hours', 'weekdays'
-        ));
+        return view($directory['onlyDialog'] ? 'shared.faculty-hours' : 'student.faculty', $directory + [
+            'role' => 'student', 'student' => $student,
+        ]);
     }
 
     public function schedule(Request $request)

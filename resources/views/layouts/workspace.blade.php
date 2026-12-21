@@ -106,7 +106,7 @@
             </main>
             <footer class="ce-foot">
                 <span><x-icon name="cap" /> ConsultEase</span>
-                <span>Campus consultations</span>
+                <a class="ce-link" href="{{ route('about') }}">About Us <x-icon name="diagonal" /></a>
             </footer>
         </div>
     </div>

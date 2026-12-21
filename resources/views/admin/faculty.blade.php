@@ -1,79 +1,20 @@
 @extends('layouts.workspace', ['role' => 'admin', 'page' => 'faculty'])
 
 @section('content')
-<div class="page-card">
-        <div class="page-action-row">
-            <div>
-                <h2 class="page-card__title"><x-icon name="faculty" /> Faculty directory</h2>
-            </div>
-            <a href="?action=add&id=none&error=0" class="login-btn btn-primary btn"><x-icon name="plus" /> Add New Faculty</a>
-        </div>
+@include('shared.directory', [
+    'path' => route('admin.faculty'),
+    'isFaculty' => true,
+    'people' => $faculties,
+    'suggestions' => $facultyList,
+])
 
-        <form action="{{ url('/admin/faculty') }}" method="post" class="toolbar-search" role="search">
-            @csrf
-            <input type="search" name="search" aria-label="Search" value="{{ request('search') }}" class="input-text header-searchbar" placeholder="Search faculty name or email" list="faculty">
-            <datalist id="faculty">
-                @foreach($facultyList as $fac)
-                    <option value="{{ $fac->facname }}"></option>
-                    <option value="{{ $fac->facemail }}"></option>
-                @endforeach
-            </datalist>
-            <button type="submit" class="btn btn-primary"><x-icon name="search" /> Search</button>
-            @if(request()->filled('search'))
-                <a class="ce-link" href="{{ route('admin.faculty') }}">Clear</a>
-            @endif
-        </form>
-
-        <datalist id="subject-options">
-            @foreach($subjects as $subject)
-                <option value="{{ $subject->sname }}"></option>
-            @endforeach
-        </datalist>
-    </div>
-
-    <div class="page-card">
-        <div class="page-card__header">
-            <div>
-                <h2 class="page-card__title">Faculty ({{ $faculties->count() }})</h2>
-            </div>
-        </div>
-
-        @if($faculties->count() == 0)
-            <div class="empty-state">
-                @if(request()->filled('search'))
-                    <img class="empty-art" src="{{ asset('img/arts/search-files.svg') }}" width="162" height="119" alt="">
-                    <p>No faculty members match your search.</p>
-                    <a href="{{ url('/admin/faculty') }}" class="btn-primary-soft btn">Show all faculty</a>
-                @else
-                    <img class="empty-art" src="{{ asset('img/arts/directory.svg') }}" width="112" height="120" alt="">
-                    <p>Add the first faculty profile to start your directory.</p>
-                @endif
-            </div>
-        @else
-            <div class="record-card-grid">
-                @foreach($faculties as $fac)
-                    <div class="record-card">
-                        <div>
-                            <span class="admin-initial" aria-hidden="true">{{ mb_strtoupper(mb_substr($fac->facname,0,1)) }}</span>
-                            <h3 class="record-card__title">{{ $fac->facname }}</h3>
-                            <p class="record-card__copy">{{ $fac->facemail }}</p>
-                        </div>
-
-                        <div>
-                            @php $facultySubjectName = optional($subjects->get((int) $fac->subject))->sname ?? $fac->subject; @endphp
-                            <p class="record-card__meta"><strong>Subject:</strong> {{ mb_substr((string) $facultySubjectName,0,40) }}</p>
-                        </div>
-
-                        <div class="record-card__actions">
-                            <a href="?action=edit&id={{ $fac->facid }}&error=0" class="btn-primary-soft btn btn-edit"><x-icon name="edit" /> Edit</a>
-                            <a href="?action=view&id={{ $fac->facid }}" class="btn-primary-soft btn btn-view"><x-icon name="eye" /> View</a>
-                            <a href="?action=drop&id={{ $fac->facid }}&name={{ urlencode($fac->facname) }}" class="btn-primary-soft btn btn-delete"><x-icon name="trash" /> Remove</a>
-                        </div>
-                    </div>
-                @endforeach
-            </div>
-        @endif
-    </div>
+@if($subjects)
+    <datalist id="subject-options">
+        @foreach($subjects as $subject)
+            <option value="{{ $subject->sname }}"></option>
+        @endforeach
+    </datalist>
+@endif
 @endsection
 
 @section('dialogs')
@@ -90,7 +31,7 @@
                 <center>
                     <h2>Delete faculty record?</h2>
                     <a class="close" aria-label="Close" href="{{ url('/admin/faculty') }}"><x-icon name="close" /></a>
-                    <div class="content">You are about to delete <b>{{ mb_substr($nameget,0,40) }}</b>.</div>
+                    <div class="content">You are about to delete <b>{{ mb_substr($selectedFaculty->facname,0,40) }}</b>.</div>
                     <div class="dialog-actions">
                         <form action="{{ route('admin.faculty.delete') }}" method="POST">
                             @csrf
@@ -98,43 +39,6 @@
                             <button type="submit" class="ce-button destructive">Yes, delete</button>
                         </form>
                         <a href="{{ url('/admin/faculty') }}" class="btn-primary-soft btn">Cancel</a>
-                    </div>
-                </center>
-            </div>
-        </div>
-    @elseif($action=='view' && $facultyDetails)
-        <div id="popup1" class="overlay">
-            <div class="popup">
-                <center>
-                    <a class="close" aria-label="Close" href="{{ url('/admin/faculty') }}"><x-icon name="close" /></a>
-                    <div class="app-form-card" style="text-align:left;">
-                        <div class="page-card__header">
-                            <div>
-                                <span class="page-card__eyebrow">Faculty Profile</span>
-                                <h2 class="page-card__title">View details</h2>
-                            </div>
-                        </div>
-                        <div class="detail-list">
-                            <div class="detail-list__item">
-                                <span class="detail-list__label">Name</span>
-                                <div class="detail-list__value">{{ $facultyDetails->facname }}</div>
-                            </div>
-                            <div class="detail-list__item">
-                                <span class="detail-list__label">Email</span>
-                                <div class="detail-list__value">{{ $facultyDetails->facemail }}</div>
-                            </div>
-                            <div class="detail-list__item">
-                                <span class="detail-list__label">Telephone</span>
-                                <div class="detail-list__value">{{ $facultyDetails->factel }}</div>
-                            </div>
-                            <div class="detail-list__item">
-                                <span class="detail-list__label">Subject</span>
-                                <div class="detail-list__value">{{ optional($subjects->get((int) $facultyDetails->subject))->sname ?? $facultyDetails->subject }}</div>
-                            </div>
-                        </div>
-                        <div class="dialog-actions">
-                            <a href="{{ url('/admin/faculty') }}" class="btn-primary-soft btn">Close</a>
-                        </div>
                     </div>
                 </center>
             </div>
@@ -207,7 +111,7 @@
                 </div>
             </div>
         @endif
-    @elseif($action=='edit' && ($facultyDetails || $error_1 == '4'))
+    @elseif($action=='edit' && ($selectedFaculty || $error_1 == '4'))
         @if($error_1 != '4')
             <div id="popup1" class="overlay">
                 <div class="popup">
@@ -229,24 +133,24 @@
                             <form action="{{ route('admin.faculty.edit') }}" method="POST" class="auth-form">
                                 @csrf
                                 <input type="hidden" value="{{ $id }}" name="id00">
-                                <input type="hidden" name="oldemail" value="{{ $facultyDetails->facemail }}">
+                                <input type="hidden" name="oldemail" value="{{ $selectedFaculty->facemail }}">
 
                                 <div class="app-form-grid">
                                     <div class="auth-field">
                                         <label for="edit_email" class="form-label">Email</label>
-                                        <input id="edit_email" type="email" name="email" class="input-text" placeholder="Email address" value="{{ is_scalar(old('email')) ? old('email') : $facultyDetails->facemail }}" required>
+                                        <input id="edit_email" type="email" name="email" class="input-text" placeholder="Email address" value="{{ is_scalar(old('email')) ? old('email') : $selectedFaculty->facemail }}" required>
                                     </div>
                                     <div class="auth-field">
                                         <label for="edit_name" class="form-label">Name</label>
-                                        <input id="edit_name" type="text" name="name" class="input-text" placeholder="Faculty name" value="{{ is_scalar(old('name')) ? old('name') : $facultyDetails->facname }}" required>
+                                        <input id="edit_name" type="text" name="name" class="input-text" placeholder="Faculty name" value="{{ is_scalar(old('name')) ? old('name') : $selectedFaculty->facname }}" required>
                                     </div>
                                     <div class="auth-field">
                                         <label for="edit_tele" class="form-label">Telephone</label>
-                                        <input id="edit_tele" type="tel" name="Tele" class="input-text" placeholder="Telephone number" value="{{ is_scalar(old('Tele')) ? old('Tele') : $facultyDetails->factel }}" required>
+                                        <input id="edit_tele" type="tel" name="Tele" class="input-text" placeholder="Telephone number" value="{{ is_scalar(old('Tele')) ? old('Tele') : $selectedFaculty->factel }}" required>
                                     </div>
                                     <div class="auth-field">
                                         <label for="edit_spec" class="form-label">Subject</label>
-                                        <input id="edit_spec" type="text" name="spec" class="input-text" placeholder="Subject" list="subject-options" value="{{ is_scalar(old('spec')) ? old('spec') : optional($subjects->get((int) $facultyDetails->subject))->sname ?? $facultyDetails->subject }}" required>
+                                        <input id="edit_spec" type="text" name="spec" class="input-text" placeholder="Subject" list="subject-options" value="{{ is_scalar(old('spec')) ? old('spec') : $selectedFaculty->subject_name ?? $selectedFaculty->subject }}" required>
                                     </div>
                                 </div>
 
@@ -272,5 +176,7 @@
                 </div>
             </div>
         @endif
+    @else
+        @include('shared.faculty-dialog')
     @endif
 @endsection
