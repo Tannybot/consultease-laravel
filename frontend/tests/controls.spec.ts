@@ -43,8 +43,7 @@ test("admin add, reset, view, edit, remove, and sign out", async ({ page, isMobi
   await expect(card.getByText("View", { exact: true })).toBeFocused();
   await card.getByText("Edit", { exact: true }).click();
   await page.locator("#edit_name").fill("Edited " + uid);
-  await page.locator("#edit_password").fill(password);
-  await page.locator("#edit_cpassword").fill(password);
+  await expect(dialog.locator('input[type="password"]')).toHaveCount(0);
   await dialog.getByRole("button", { name: "Save" }).click();
   await expect(dialog).toContainText("Faculty updated successfully");
   await page.goto("/admin/faculty");

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Faculty Settings and View profile now use the student ID design with the signed-in faculty member’s photo or initials, faculty ID, subject, email, phone and barcode. The same serial appears in the student-facing directory.
+- Updated the student Faculty directory with colorful profile cards, live name, subject and email search, and weekday filters. Availability opens a faculty ID with a Code 39 barcode alongside every weekly consultation interval in Manila time. On phones the hours follow the ID. Session links distinguish faculty members with the same name.
+- Removed password and confirmation fields from student and faculty profile edits, including faculty edits by administrators. Profile changes preserve the existing password. New accounts still require a confirmed password.
+- Student settings and the authorized student detail view now show a violet, gold and cream ID card with a photo or initials, campus ID, contact information and a scannable Code 39 barcode. Its serial stays the same after profile edits. Student IDs 1 through 65,536 receive four uppercase hexadecimal characters. Higher IDs use more digits to preserve uniqueness.
 - Reworked phone layouts across ConsultEase. Illustrated shortcuts stack vertically, account forms come first and the workspace fits navigation, alerts and profile access in one row. Updated the SVG icons, search results, calendar controls and booking details. Added a link to the next scheduled time and support for adding another faculty time slot on the same day.
 - Keep editable fields after rejected scheduling, availability and profile changes. Clarified the separate booking step and optional planning note. The faculty review dialog now explains that saving reviews is unavailable.
 - Updated the public pages, account forms and all three role workspaces with a cream, gold and violet design, original icons and illustrated shortcuts. Added searchable guides, a filterable dashboard agenda, saved grid and list views, and keyboard navigation for the faculty calendar.

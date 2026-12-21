@@ -39,39 +39,46 @@ class StudentController extends Controller
     {
         $this->validateList($request);
         $student = $this->authenticatedStudent();
+        $weekdays = [1 => 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+        $action = $request->query('action');
+        $id = $request->query('id');
+        $showHours = in_array($action, ['availability', 'view'], true);
+        $onlyDialog = $showHours && $request->ajax();
 
-        $query = Faculty::select('facid', 'facname', 'facemail', 'factel', 'profile_pic', 'subject');
-        if ($request->isMethod('post') && $request->has('search')) {
+        $query = Faculty::leftJoin('subject as subjects', 'subjects.id', '=', 'faculty.subject')
+            ->select('facid', 'facname', 'facemail', 'factel', 'profile_pic', 'faculty.subject', 'subjects.sname as subject_name');
+        if ($onlyDialog) {
+            $query->where('facid', $id);
+        }
+        if ($request->isMethod('post') && $request->filled('search')) {
             $keyword = $request->input('search');
             $query->where(function ($q) use ($keyword) {
-                $q->where('facemail', $keyword)->orWhere('facname', 'LIKE', "%{$keyword}%");
+                $q->where('facemail', $keyword)->orWhere('facname', 'LIKE', "%{$keyword}%")
+                    ->orWhere('subjects.sname', 'LIKE', "%{$keyword}%");
             });
         }
         $faculties = $query->orderBy('facid', 'desc')->get();
-        $subjects = DB::table('subject')->get()->keyBy('id');
+        $selectedFaculty = $id ? $faculties->firstWhere('facid', $id) : null;
+        if ($showHours || $action === 'book') {
+            abort_unless($selectedFaculty, 404);
+        }
 
-        $action = $request->query('action');
-        $id = $request->query('id');
-        $name = '';
-        $selectedFaculty = null;
-        $availabilities = [];
-        $spcil_name = 'Unknown';
+        $availability = DB::table('faculty_availability')
+            ->whereIntegerInRaw('facid', $faculties->pluck('facid'))
+            ->whereBetween('day_of_week', [1, 7])
+            ->orderBy('day_of_week');
+        // Cards only need the weekdays. Load the intervals when opening a profile.
+        $slots = $showHours
+            ? $availability->orderBy('start_time')->get(['facid', 'day_of_week', 'start_time', 'end_time'])
+            : $availability->distinct()->get(['facid', 'day_of_week']);
+        $hours = $slots->groupBy(['facid', 'day_of_week']);
 
-        if ($action == 'view' && $id) {
-            $selectedFaculty = $faculties->firstWhere('facid', $id);
-            if ($selectedFaculty && isset($subjects[$selectedFaculty->subject])) {
-                $spcil_name = $subjects[$selectedFaculty->subject]->sname;
-            }
-        } elseif ($action == 'availability' && $id) {
-            $member = $faculties->firstWhere('facid', $id);
-            abort_unless($member, 404);
-            $name = $member->facname;
-            $availabilityRecords = DB::table('faculty_availability')->where('facid', $id)->orderBy('day_of_week')->get();
-            foreach ($availabilityRecords as $record) { $availabilities[$record->day_of_week][] = $record; }
+        if ($onlyDialog) {
+            return view('student.faculty-hours', compact('selectedFaculty', 'hours', 'weekdays'));
         }
 
         return view('student.faculty', compact(
-            'student', 'faculties', 'subjects', 'action', 'id', 'name', 'selectedFaculty', 'spcil_name', 'availabilities'
+            'student', 'faculties', 'action', 'showHours', 'selectedFaculty', 'hours', 'weekdays'
         ));
     }
 
@@ -88,7 +95,11 @@ class StudentController extends Controller
             ->where('schedule.scheduledate', '>=', $today);
         $searchQuery = '';
 
-        if ($request->isMethod('post') && $request->has('search')) {
+        if ($request->isMethod('post') && $request->filled('docid')) {
+            // A directory selection targets one faculty member even if names match.
+            $query->where('schedule.facid', $request->input('docid'));
+            $searchQuery = $request->input('search', '');
+        } elseif ($request->isMethod('post') && $request->has('search')) {
             $keyword = $request->input('search');
             if (!empty($keyword)) {
                 $query->where(function ($q) use ($keyword) {

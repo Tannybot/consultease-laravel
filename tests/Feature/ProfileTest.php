@@ -15,8 +15,12 @@ class ProfileTest extends ConsultEaseTestCase
         return [
             'name' => 'Updated Profile', 'email' => $email, 'Tele' => '01234567890',
             'address' => 'Campus', 'spec' => 'Statistics',
-            'password' => $this->password, 'cpassword' => $this->password,
         ];
+    }
+
+    private function newFaculty(): array
+    {
+        return $this->fields() + ['password' => $this->password, 'cpassword' => $this->password];
     }
 
     private function picture(): UploadedFile
@@ -32,7 +36,9 @@ class ProfileTest extends ConsultEaseTestCase
             'id00' => 1, 'oldemail' => 's1@example.test',
         ])->assertStatus(409);
         $this->assertDatabaseHas('webuser', ['email' => 's1@example.test', 'usertype' => 's']);
-        $this->post('/admin/faculty/edit', $this->fields('f2@example.test') + ['id00' => 1])
+        $this->post('/admin/faculty/edit', $this->fields('f2@example.test') + [
+            'id00' => 1, 'password' => $this->password, 'cpassword' => $this->password,
+        ])
             ->assertRedirect('/admin/faculty?action=edit&id=1&error=1')
             ->assertSessionHas('_old_input.email', 'f2@example.test')
             ->assertSessionMissing('_old_input.id00')->assertSessionMissing('_old_input.cpassword')
@@ -49,9 +55,13 @@ class ProfileTest extends ConsultEaseTestCase
 
     public function test_admin_creation_and_removal_are_scoped(): void
     {
-        $this->asRole('a')->post('/admin/faculty/add', $this->fields())
+        $this->asRole('a')->postJson('/admin/faculty/add', $this->fields())
+            ->assertJsonValidationErrors(['password', 'cpassword']);
+        $this->postJson('/admin/faculty/add', ['cpassword' => 'mismatch'] + $this->newFaculty())
+            ->assertJsonValidationErrors('cpassword');
+        $this->post('/admin/faculty/add', $this->newFaculty())
             ->assertRedirect('/admin/faculty?action=add&id=none&error=4');
-        $this->post('/admin/faculty/add', $this->fields())->assertRedirect('/admin/faculty?action=add&id=none&error=1');
+        $this->post('/admin/faculty/add', $this->newFaculty())->assertRedirect('/admin/faculty?action=add&id=none&error=1');
         $this->assertDatabaseCount('faculty', 3);
         $schedule = $this->createSession();
         $this->addBooking($schedule);
@@ -62,6 +72,24 @@ class ProfileTest extends ConsultEaseTestCase
         $this->assertDatabaseCount('faculty', 2);
         $this->assertDatabaseMissing('webuser', ['email' => 'f1@example.test']);
         $this->assertDatabaseHas('webuser', ['email' => 'f2@example.test']);
+    }
+
+    public function test_profile_edits_ignore_passwords_from_old_forms(): void
+    {
+        $replacement = bin2hex(random_bytes(16));
+        foreach ([
+            ['s', '/student/settings/edit', 'student', 'sid', 1, 'spassword'],
+            ['f', '/faculty/settings/edit', 'faculty', 'facid', 1, 'facpassword'],
+            ['a', '/admin/faculty/edit', 'faculty', 'facid', 2, 'facpassword'],
+        ] as [$role, $path, $table, $key, $id, $column]) {
+            $hash = DB::table($table)->where($key, $id)->value($column);
+            $email = "edited-$role@example.test";
+            $this->asRole($role)->post($path, $this->fields($email) + [
+                'id00' => $id, 'password' => $replacement, 'cpassword' => $replacement,
+            ])->assertSessionHasNoErrors();
+            $this->assertDatabaseHas('webuser', ['email' => $email]);
+            $this->assertSame($hash, DB::table($table)->where($key, $id)->value($column));
+        }
     }
 
     public function test_own_edit_rotates_session_keeps_history_and_rejects_bad_photos(): void
@@ -118,7 +146,7 @@ class ProfileTest extends ConsultEaseTestCase
         $this->post('/faculty/settings/delete', ['id' => 2])->assertRedirect('/login')->assertSessionMissing('user');
         $this->assertDatabaseHas('faculty', ['facid' => 2]);
         $this->assertDatabaseCount('web_notifications', 1);
-        $this->asRole('a')->post('/admin/faculty/add', $this->fields());
+        $this->asRole('a')->post('/admin/faculty/add', $this->newFaculty());
         $this->post('/login', ['useremail' => 'updated@example.test', 'userpassword' => $this->password])
             ->assertRedirect('/faculty/dashboard');
         $this->getJson('/api/notifications')->assertJsonCount(0, 'notifications');
@@ -130,7 +158,7 @@ class ProfileTest extends ConsultEaseTestCase
     public function test_bcrypt_limits_apply_to_bytes_and_reject_null_characters(): void
     {
         foreach ([str_repeat("\u{00e9}", 37), $this->password."\0"] as $password) {
-            $this->asRole('f')->postJson('/faculty/settings/edit', [
+            $this->asRole('a')->postJson('/admin/faculty/add', [
                 'password' => $password, 'cpassword' => $password,
             ] + $this->fields())->assertJsonValidationErrors('password');
         }

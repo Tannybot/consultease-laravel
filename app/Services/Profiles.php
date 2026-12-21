@@ -33,7 +33,7 @@ final class Profiles
             }
             WebUser::insert(['email' => $data['email'], 'usertype' => 'f']);
             WebNotification::retire('faculty', $data['email']);
-            Faculty::insert($this->fields('f', $data));
+            Faculty::insert($this->fields('f', $data) + ['facpassword' => Hash::make($data['password'])]);
 
             return true;
         });
@@ -89,16 +89,15 @@ final class Profiles
 
     private function fields(string $role, array $data): array
     {
-        $hash = Hash::make($data['password']);
         if ($role === 's') {
             return [
-                'semail' => $data['email'], 'sname' => $data['name'], 'spassword' => $hash,
+                'semail' => $data['email'], 'sname' => $data['name'],
                 'stel' => $data['Tele'], 'saddress' => $data['address'],
             ];
         }
 
         return [
-            'facemail' => $data['email'], 'facname' => $data['name'], 'facpassword' => $hash,
+            'facemail' => $data['email'], 'facname' => $data['name'],
             'factel' => $data['Tele'], 'subject' => $this->subjectId($data['spec']),
         ];
     }

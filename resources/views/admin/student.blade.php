@@ -11,18 +11,6 @@
 
 @section('dialogs')
 @if($action=='view' && $studentDetails)
-    @include('shared.profile', [
-        'type' => 'Student',
-        'person' => $studentDetails,
-        'name' => $studentDetails->sname,
-        'back' => 'admin.student',
-        'fields' => [
-            'Student ID' => 'S-'.$studentDetails->sid,
-            'Date of birth' => $studentDetails->sdob,
-            'Telephone' => $studentDetails->stel,
-            'Email' => $studentDetails->semail,
-            'Address' => $studentDetails->saddress,
-        ],
-    ])
+    @include('shared.student-profile', ['person' => $studentDetails, 'back' => 'admin.student'])
 @endif
 @endsection

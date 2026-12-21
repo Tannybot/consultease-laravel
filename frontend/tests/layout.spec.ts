@@ -5,12 +5,30 @@ for (const role of ["student", "faculty", "admin"]) {
   test(role + " workspace fits the screen", async ({ page }, info) => {
     test.setTimeout(60000);
     const errors: string[] = [];
+    let serial: string | undefined;
     page.on("pageerror", (error) => errors.push(error.message));
     await page.route("https://**", (route) => route.abort());
     async function visit(path: string) {
       const response = await page.goto(path);
       expect(response?.status(), path).toEqual(200);
       await page.evaluate(() => document.fonts.ready);
+      const settings = role !== "admin" && path === "/" + role + "/settings";
+      if (settings) {
+        const faculty = role === "faculty";
+        const card = page.getByRole("article", {
+          name: faculty ? "Faculty ID card" : "Student ID card",
+        });
+        await expect(card.locator(".campus-card__portrait")).toHaveText("AG");
+        await expect(card.locator("h2")).toHaveText("Alex Garcia");
+        await expect(card).toContainText("01234567890");
+        if (faculty) await expect(card).toContainText("Algebra");
+        await expect(card.locator("svg")).toBeVisible();
+        serial = await card.locator(".campus-card__barcode strong").innerText();
+        expect(serial).toMatch(faculty ? /^F-[0-9A-F]{4}$/ : /^[0-9A-F]{4}$/);
+      }
+      if (path === "/" + role + "/settings?action=view") {
+        await expect(page.locator(".overlay .campus-card__barcode strong")).toHaveText(serial!);
+      }
       const overflow = await page.evaluate(
         () => document.documentElement.scrollWidth - window.innerWidth,
       );
@@ -27,7 +45,7 @@ for (const role of ["student", "faculty", "admin"]) {
           await page.setViewportSize({ width, height: 900 });
           const fits = await page.evaluate(() => {
             const elements = document.querySelectorAll(
-              "html, .overlay, .popup, .poster, .ce-panel, .record-card, .settings-layout",
+              "html, .overlay, .popup, .poster, .ce-panel, .record-card, .settings-layout, .campus-card, .campus-card__barcode",
             );
             const fitsWidth = [...elements].every(
               (element) => element.scrollWidth <= element.clientWidth + 1,
@@ -56,11 +74,17 @@ for (const role of ["student", "faculty", "admin"]) {
           if (
             process.env.LAYOUT_PREVIEWS &&
             [390, 1440].includes(width) &&
-            ["/", "/login", "/" + role + "/dashboard"].includes(path)
+            (settings || ["/", "/login", "/" + role + "/dashboard"].includes(path))
           ) {
             const name = path.slice(1).replace("/", "-") || "home";
             await page.screenshot({
               path: `../storage/framework/testing/preview-${name}-${width}.png`,
+              animations: "disabled",
+            });
+          }
+          if (process.env.LAYOUT_PREVIEWS && settings) {
+            await page.locator(".campus-card").screenshot({
+              path: `../storage/framework/testing/${role}-card-${width}-${serial}.png`,
               animations: "disabled",
             });
           }
@@ -159,13 +183,13 @@ for (const role of ["student", "faculty", "admin"]) {
     if (role !== "admin") {
       await page.goto("/" + role + "/settings?action=edit");
       const dialog = page.getByRole("dialog");
-      const password = randomBytes(16).toString("hex");
+      await expect(dialog.locator('input[type="password"]')).toHaveCount(0);
       await dialog.locator('[name="name"]').fill("Edited Person");
-      await dialog.locator('[name="password"]').fill(password);
-      await dialog.locator('[name="cpassword"]').fill(password);
       await dialog.locator('[type="submit"]').click();
       await expect(dialog).toContainText("Profile updated");
       await dialog.getByText("OK", { exact: true }).click();
+      await expect(page.locator(".campus-card h2")).toHaveText("Edited Person");
+      await expect(page.locator(".campus-card__barcode strong")).toHaveText(serial!);
       await page.getByText("Delete account", { exact: true }).click();
       await dialog.getByText("Keep account", { exact: true }).click();
       await page.getByText("Delete account", { exact: true }).click();

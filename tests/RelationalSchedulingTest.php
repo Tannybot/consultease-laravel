@@ -55,11 +55,11 @@ class RelationalSchedulingTest extends TestCase
                 ->assertOk()->assertSee('Session Full')->assertDontSee('Delete Session');
             $this->postJson('/api/notifications/log', ['title' => 'First', 'message' => 'Notice'])->assertOk();
             $email = str_repeat('x', 55).'@example.test';
-            $password = bin2hex(random_bytes(16));
             $this->post('/student/settings/edit', [
                 'name' => 'Creator', 'email' => $email, 'Tele' => '01234567890',
-                'address' => 'Campus', 'password' => $password, 'cpassword' => $password,
+                'address' => 'Campus',
             ])->assertSessionHas('user', $email);
+            $this->assertSame($hash, DB::table('student')->where('sid', $creator->sid)->value('spassword'));
             $this->getJson('/api/notifications')->assertOk()->assertJsonPath('notifications.0.user_id', $email);
             $this->assertLessThanOrEqual(50, strlen(DB::table('web_notifications')->value('user_id')));
 

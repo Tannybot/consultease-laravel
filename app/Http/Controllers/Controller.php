@@ -81,12 +81,13 @@ class Controller extends BaseController
             'name' => 'required|string|max:255',
             'email' => 'required|string|email|max:255',
             'Tele' => 'required|regex:/^\d{11}$/',
-            'password' => $this->newPasswordRules(),
-            'cpassword' => 'required|same:password',
             ($student ? 'address' : 'spec') => 'required|string|max:255',
         ];
         if (!$admin) {
             $rules['profile_pic'] = 'bail|nullable|image|mimes:jpg,jpeg,png,webp|max:2048|dimensions:min_width=1,min_height=1';
+        } elseif ($request->routeIs('admin.faculty.add')) {
+            $rules['password'] = $this->newPasswordRules();
+            $rules['cpassword'] = 'required|same:password';
         } elseif ($request->routeIs('admin.faculty.edit')) {
             $rules['id00'] = 'required|integer|min:1';
             $rules['oldemail'] = 'sometimes|required|string|email|max:255';

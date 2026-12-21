@@ -113,7 +113,7 @@
 
     const layout = workspace.querySelector('.view-options');
     const results = workspace.querySelector('.record-card-grid, .ce-directory');
-    if (layout && results?.querySelector('.record-card, .ce-person')) {
+    if (layout && results?.querySelector('.record-card, .ce-person, .faculty-entry')) {
         const heading = results.parentElement.querySelector(':scope > .page-card__header, :scope > .ce-filters .page-action-row');
         if (heading) heading.append(layout);
         else results.before(layout);
@@ -136,6 +136,88 @@
                 } catch { /* Use this layout for the current page only. */ }
             });
         }
+    }
+
+    const weekdays = workspace.querySelector('.faculty-filter');
+    if (weekdays) {
+        const members = [...results.querySelectorAll('.faculty-entry')].map(card => ({
+            card,
+            days: card.dataset.days.split(','),
+            text: card.querySelector('.faculty-person > div').textContent.toLowerCase(),
+        }));
+        const count = workspace.querySelector('[data-count]');
+        const empty = results.querySelector('.ce-empty');
+        let day = '';
+        // A search submitted without scripts may contain only a subset of the directory.
+        const fullList = !search.defaultValue;
+        function filterFaculty() {
+            const term = fullList ? search.value.trim().toLowerCase() : '';
+            let total = 0;
+            for (const member of members) {
+                member.card.hidden = (day && !member.days.includes(day)) || !member.text.includes(term);
+                if (!member.card.hidden) total++;
+            }
+            count.textContent = total;
+            empty.hidden = total > 0;
+        }
+        weekdays.hidden = false;
+        weekdays.addEventListener('click', event => {
+            const button = event.target.closest('button');
+            if (!button) return;
+            select(weekdays, button);
+            day = button.dataset.day;
+            filterFaculty();
+        });
+        if (fullList) {
+            search.removeAttribute('list');
+            search.addEventListener('input', filterFaculty);
+            search.form.addEventListener('submit', event => {
+                event.preventDefault();
+                filterFaculty();
+            });
+            empty.querySelector('a').addEventListener('click', event => {
+                event.preventDefault();
+                search.value = '';
+                weekdays.querySelector('button').click();
+                search.focus();
+            });
+        }
+    }
+
+    // Keep the student's search, day and scroll position while viewing a record.
+    // Direct links and browsers without a native dialog use the full Blade page.
+    const facultyDialog = workspace.querySelector('.faculty-dialog');
+    if (facultyDialog?.showModal) {
+        let pending;
+        results.addEventListener('click', async event => {
+            const link = event.target.closest('a[aria-haspopup="dialog"]');
+            if (!link || event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+            event.preventDefault();
+            pending?.abort();
+            pending = new AbortController();
+            const { signal } = pending;
+            link.setAttribute('aria-busy', 'true');
+            try {
+                const response = await fetch(link.href, { signal, headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+                if (!response.ok || response.redirected) throw new Error();
+                const html = new DOMParser().parseFromString(await response.text(), 'text/html');
+                const sheet = html.querySelector('.faculty-sheet');
+                if (!sheet) throw new Error();
+                facultyDialog.replaceChildren(sheet);
+                facultyDialog.showModal();
+            } catch {
+                if (!signal.aborted) location.assign(link.href);
+            } finally {
+                link.removeAttribute('aria-busy');
+            }
+        });
+        facultyDialog.addEventListener('click', event => {
+            if (event.target === facultyDialog || event.target.closest('.close, [data-close]')) {
+                event.preventDefault();
+                facultyDialog.close();
+            }
+        });
+        facultyDialog.addEventListener('close', () => facultyDialog.replaceChildren());
     }
 
     // Add a second interval only once the current pair has been filled.

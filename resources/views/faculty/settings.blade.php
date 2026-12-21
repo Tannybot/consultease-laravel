@@ -6,10 +6,9 @@
     'account' => $faculty,
     'accountName' => $faculty->facname,
     'accountId' => $faculty->facid,
-    'email' => $faculty->facemail,
     'options' => [
         ['eye', 'view', 'View profile', 'Review your contact details and campus ID.'],
-        ['edit', 'edit', 'Edit profile', 'Update your information, photo, or password.'],
+        ['edit', 'edit', 'Edit profile', 'Update your contact details, subject, or photo.'],
         ['clock', 'availability', 'Availability', 'Set your weekly consultation hours.'],
         ['history', 'history', 'Booking history', 'Review past consultations and export a CSV file.'],
     ],
@@ -20,18 +19,7 @@
 @if($action=='drop')
     @include('shared.delete-account', ['role' => 'faculty', 'name' => $faculty->facname, 'accountId' => $faculty->facid])
 @elseif($action=='view')
-    @include('shared.profile', [
-        'type' => 'Faculty',
-        'person' => $faculty,
-        'name' => $faculty->facname,
-        'back' => 'faculty.settings',
-        'fields' => [
-            'Faculty ID' => 'F-'.$faculty->facid,
-            'Subject' => optional($subjects->firstWhere('id', (int) $faculty->subject))->sname ?? $faculty->subject,
-            'Telephone' => $faculty->factel,
-            'Email' => $faculty->facemail,
-        ],
-    ])
+    @include('shared.profile', ['person' => $faculty, 'cardRole' => 'Faculty', 'back' => 'faculty.settings'])
 @elseif($action=='availability')
         @php
             $days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
@@ -165,7 +153,6 @@
         @php
             $errorlist = [
                 '1' => 'This email address is already in use.',
-                '2' => 'Enter the same password in both fields.',
                 '3' => 'Please provide a valid subject.',
                 '4' => '',
                 '0' => '',
@@ -196,7 +183,7 @@
                             <input type="tel" name="Tele" class="input-text" value="{{ is_scalar(old('Tele')) ? old('Tele') : $faculty->factel }}" required>
                         </label>
                         <label class="auth-field">Subject
-                            <input type="text" name="spec" class="input-text" list="faculty-subject-options" value="{{ is_scalar(old('spec')) ? old('spec') : optional($subjects->firstWhere('id', (int) $faculty->subject))->sname ?? $faculty->subject }}" required>
+                            <input type="text" name="spec" class="input-text" list="faculty-subject-options" value="{{ is_scalar(old('spec')) ? old('spec') : $faculty->subject_name ?? $faculty->subject }}" required>
                         </label>
                         <datalist id="faculty-subject-options">
                             @foreach($subjects as $subject)
@@ -205,12 +192,6 @@
                         </datalist>
                         <label class="auth-field full">Profile photo
                             <input type="file" name="profile_pic" class="input-text" accept="image/*">
-                        </label>
-                        <label class="auth-field">Password
-                            <input type="password" name="password" class="input-text" autocomplete="new-password" required>
-                        </label>
-                        <label class="auth-field">Confirm password
-                            <input type="password" name="cpassword" class="input-text" autocomplete="new-password" required>
                         </label>
                     </div>
                     <div class="app-form-actions">

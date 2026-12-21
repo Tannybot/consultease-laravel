@@ -80,7 +80,7 @@
 @php
     $facultyError = $errors->first() ?: ([
         '1' => 'Already have an account for this email address.',
-        '2' => 'Password confirmation error. Please confirm your password again.',
+        '2' => $action === 'add' ? 'Enter the same password in both fields.' : '',
         '3' => 'Please provide a valid subject.',
     ][$error_1] ?? '');
 @endphp
@@ -247,14 +247,6 @@
                                     <div class="auth-field">
                                         <label for="edit_spec" class="form-label">Subject</label>
                                         <input id="edit_spec" type="text" name="spec" class="input-text" placeholder="Subject" list="subject-options" value="{{ is_scalar(old('spec')) ? old('spec') : optional($subjects->get((int) $facultyDetails->subject))->sname ?? $facultyDetails->subject }}" required>
-                                    </div>
-                                    <div class="auth-field">
-                                        <label for="edit_password" class="form-label">Password</label>
-                                        <input id="edit_password" type="password" name="password" class="input-text" placeholder="Define a password" required>
-                                    </div>
-                                    <div class="auth-field">
-                                        <label for="edit_cpassword" class="form-label">Confirm password</label>
-                                        <input id="edit_cpassword" type="password" name="cpassword" class="input-text" placeholder="Confirm password" required>
                                     </div>
                                 </div>
 

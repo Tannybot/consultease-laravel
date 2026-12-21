@@ -6,10 +6,9 @@
     'account' => $student,
     'accountName' => $student->sname,
     'accountId' => $student->sid,
-    'email' => $student->semail,
     'options' => [
         ['eye', 'view', 'View profile', 'Review your contact details and campus ID.'],
-        ['edit', 'edit', 'Edit profile', 'Update your information, photo, or password.'],
+        ['edit', 'edit', 'Edit profile', 'Update your name, contact details, or photo.'],
     ],
 ])
 @endsection
@@ -18,19 +17,7 @@
 @if($action=='drop')
     @include('shared.delete-account', ['role' => 'student', 'name' => $student->sname, 'accountId' => $student->sid])
 @elseif($action=='view' && $viewStudent)
-    @include('shared.profile', [
-        'type' => 'Student',
-        'person' => $viewStudent,
-        'name' => $viewStudent->sname,
-        'back' => 'student.settings',
-        'fields' => [
-            'Student ID' => 'S-'.$viewStudent->sid,
-            'Date of birth' => $viewStudent->sdob,
-            'Telephone' => $viewStudent->stel,
-            'Email' => $viewStudent->semail,
-            'Address' => $viewStudent->saddress,
-        ],
-    ])
+    @include('shared.student-profile', ['person' => $viewStudent, 'back' => 'student.settings'])
 @elseif($action=='edit' && $viewStudent && $error != '4')
     <div id="popup1" class="overlay">
         <div class="popup">
@@ -49,8 +36,6 @@
                         <div class="status-banner status-banner--error" role="alert">{{ $errors->first() }}</div>
                     @elseif($error == '1')
                         <div class="status-banner status-banner--error" style="margin-bottom: 16px;">Already have an account for this email address.</div>
-                    @elseif($error == '2')
-                        <div class="status-banner status-banner--error" style="margin-bottom: 16px;">Password confirmation error. Please confirm your password again.</div>
                     @endif
 
                     <form action="{{ url('/student/settings/edit') }}" method="POST" class="auth-form" enctype="multipart/form-data">
@@ -78,14 +63,6 @@
                             <div class="auth-field">
                                 <label for="address" class="form-label">Address</label>
                                 <input id="address" type="text" name="address" class="input-text" placeholder="Address" value="{{ is_scalar(old('address')) ? old('address') : $viewStudent->saddress }}" required>
-                            </div>
-                            <div class="auth-field">
-                                <label for="password" class="form-label">Password</label>
-                                <input id="password" type="password" name="password" class="input-text" placeholder="Define a password" required>
-                            </div>
-                            <div class="auth-field">
-                                <label for="cpassword" class="form-label">Confirm password</label>
-                                <input id="cpassword" type="password" name="cpassword" class="input-text" placeholder="Confirm password" required>
                             </div>
                         </div>
 

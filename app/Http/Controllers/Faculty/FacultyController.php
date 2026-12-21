@@ -254,7 +254,11 @@ class FacultyController extends Controller
                 ->get();
         }
 
-        $subjects = in_array($action, ['edit', 'history', 'view'], true) ? $this->subjectOptions() : collect();
+        $needsOptions = in_array($action, ['edit', 'history'], true);
+        $subjects = $needsOptions ? $this->subjectOptions() : collect();
+        $faculty->subject_name = $needsOptions
+            ? optional($subjects->firstWhere('id', $faculty->subject))->sname
+            : DB::table('subject')->where('id', $faculty->subject)->value('sname');
 
         $webuser = $faculty;
 
