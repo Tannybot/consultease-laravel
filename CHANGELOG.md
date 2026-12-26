@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Students and faculty can chat in a floating window or a full inbox. Search contacts, send with Enter, use Shift+Enter for a new line, minimize a draft and resume it on the same page. Faculty cards now include a message shortcut. Open conversations check for replies every five seconds.
+
+- Fixed the PHP dependency lock, updated CommonMark, phpseclib and Express, and added a combined production build for Mix and the React inbox. The Windows launcher checks the application key, writable directories and database readiness before opening the site.
+- Separated sign-in and registration limits and gave each account its own request limits for notifications, messages and concerns. Both notification drawers hide old content and offer sign-in when a session expires. Settings now explain when Google verification is unavailable. Incomplete EmailJS configuration leaves delivery queued.
+
 - Added open-seat and reservation filters, session sorting, current-hour checks, dismissible alerts and a loading state. Hardened account revocation and confidential delivery. Documented the three additive migrations, verification evidence and release gates.
 
 - Added participant messages and feedback, course and subject management, searchable faculty assignments, account suspension, permissions, announcements, audit history and monthly or six-month consultation reports with aggregate CSV downloads.

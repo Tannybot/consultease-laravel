@@ -36,6 +36,10 @@
             <a class="ce-button soft" href="{{ route('student.faculty', ['action' => 'availability', 'id' => $person->facid]) }}"
                aria-haspopup="dialog"><x-icon name="clock" /> Availability</a>
             @include('student.faculty-sessions', ['label' => 'Book Now'])
+            @if(config('college.support'))
+                <a class="ce-button soft chat-direct" data-start-chat title="Message {{ $person->facname }}"
+                   aria-label="Message {{ $person->facname }}" href="{{ route('student.messages', ['with' => $person->facid]) }}"><x-icon name="messages" /></a>
+            @endif
         @endif
     </div>
 </article>

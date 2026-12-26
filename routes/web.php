@@ -26,9 +26,9 @@ Route::get('/signup', [AuthController::class, 'showSignup'])->name('signup');
 Route::post('/signup/role', [AuthController::class, 'processSignupRole']);
 // Role specific signup routes
 Route::get('/signup/student', [AuthController::class, 'showStudentSignup'])->name('signup.student');
-Route::post('/signup/student', [AuthController::class, 'registerStudent'])->middleware('throttle:5,1');
+Route::post('/signup/student', [AuthController::class, 'registerStudent'])->middleware('throttle:5,1,signup-student');
 Route::get('/signup/faculty', [AuthController::class, 'showFacultySignup'])->name('signup.faculty');
-Route::post('/signup/faculty', [AuthController::class, 'registerFaculty'])->middleware('throttle:5,1');
+Route::post('/signup/faculty', [AuthController::class, 'registerFaculty'])->middleware('throttle:5,1,signup-faculty');
 
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
@@ -40,7 +40,7 @@ Route::post('/settings/google-2fa/enable', [AuthController::class, 'enableGoogle
 Route::post('/settings/google-2fa/disable', [AuthController::class, 'disableGoogle2FA'])->middleware('session.auth')->name('google.2fa.disable');
 
 // Dynamic Web Notification API Routes
-Route::middleware(['session.auth', 'throttle:60,1,notifications'])->group(function () {
+Route::middleware(['session.auth', 'throttle:notifications'])->group(function () {
     Route::get('/api/notifications', [NotificationController::class, 'fetch'])->name('notifications.fetch');
     Route::post('/api/notifications/log', [NotificationController::class, 'log'])->name('notifications.log');
     Route::post('/api/notifications/read', [NotificationController::class, 'markAsRead'])->name('notifications.read');
@@ -114,7 +114,7 @@ Route::middleware(['session.auth', 'role:a'])->prefix('admin')->name('admin.')->
 foreach (['student' => 's', 'faculty' => 'f'] as $prefix => $code) {
     Route::middleware(['session.auth', 'role:'.$code])->prefix($prefix)->name($prefix.'.')->group(function () {
         Route::get('/messages', [MessageController::class, 'index'])->name('messages');
-        Route::post('/messages', [MessageController::class, 'send'])->middleware('throttle:40,1,messages')->name('messages.send');
+        Route::post('/messages', [MessageController::class, 'send'])->middleware('throttle:messages')->name('messages.send');
         Route::post('/submit-review', [FeedbackController::class, 'store'])->name('submit-review');
         Route::get('/consultations', [AppointmentController::class, 'index'])->name('consultations');
         Route::post('/consultations', [AppointmentController::class, 'update'])->name('consultations.update');
@@ -134,9 +134,9 @@ foreach (['student' => 's', 'faculty' => 'f', 'admin' => 'a'] as $prefix => $cod
         }
         Route::get('/concerns', [ConcernController::class, 'index'])->name('concerns');
         Route::get('/concerns/file', [ConcernController::class, 'download'])->name('concerns.file');
-        Route::post('/concerns/update', [ConcernController::class, 'update'])->middleware('throttle:30,1,support')->name('concerns.update');
+        Route::post('/concerns/update', [ConcernController::class, 'update'])->middleware('throttle:support')->name('concerns.update');
         if ($code === 's') {
-            Route::post('/concerns', [ConcernController::class, 'create'])->middleware('throttle:10,1,intake')->name('concerns.create');
+            Route::post('/concerns', [ConcernController::class, 'create'])->middleware('throttle:intake')->name('concerns.create');
         }
     });
 }

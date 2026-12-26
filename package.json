@@ -1,6 +1,7 @@
 {
     "private": true,
     "scripts": {
+        "build": "npm run production && npm --prefix frontend run build",
         "dev": "npm run development",
         "development": "mix",
         "watch": "mix watch",

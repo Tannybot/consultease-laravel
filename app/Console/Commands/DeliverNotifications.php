@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Models\Auth\WebNotification;
+use App\Services\IntegrationSettings;
 use App\Services\RoleSession;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
@@ -15,11 +16,11 @@ class DeliverNotifications extends Command
 
     public function handle()
     {
-        $config = config('services.emailjs');
-        if (empty($config['user_id']) || empty($config['service_id']) || empty($config['template_id'])) {
+        if (!IntegrationSettings::emailConfigured()) {
             $this->warn('EmailJS is not configured. Alerts remain queued.');
             return 0;
         }
+        $config = config('services.emailjs');
         $ids = DB::table('notification_delivery')->where('state', 'queued')
             ->orderBy('notification_id')->limit(40)->pluck('notification_id');
         $attempted = false;

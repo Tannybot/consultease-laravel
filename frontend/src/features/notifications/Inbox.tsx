@@ -1,5 +1,12 @@
 import { useEffect, useState } from "react";
-import { formatDate, loadInbox, markRead, type Endpoints, type Notice } from "./api";
+import {
+  formatDate,
+  loadInbox,
+  markRead,
+  SessionExpired,
+  type Endpoints,
+  type Notice,
+} from "./api";
 
 function NotificationItem({ notice }: { notice: Notice }) {
   const [expanded, setExpanded] = useState(false);
@@ -31,17 +38,23 @@ export function Inbox({ api }: { api: Endpoints }) {
     const controller = new AbortController();
     const { signal } = controller;
     async function refresh() {
+      let reading = false;
       try {
         const notices = await loadInbox(api, signal);
         if (signal.aborted) return;
         setItems(notices);
-        try {
-          await markRead(api, notices, signal);
-        } catch {
-          if (!signal.aborted) setError("Could not mark notifications as read.");
+        reading = true;
+        await markRead(api, notices, signal);
+      } catch (failure) {
+        if (signal.aborted) return;
+        if (failure instanceof SessionExpired) {
+          setItems(undefined);
+          setError("expired");
+        } else {
+          setError(
+            reading ? "Could not mark notifications as read." : "Could not load notifications.",
+          );
         }
-      } catch {
-        if (!signal.aborted) setError("Could not load notifications.");
       }
     }
     void refresh();
@@ -50,20 +63,29 @@ export function Inbox({ api }: { api: Endpoints }) {
 
   return (
     <div className="notification-list" id="notificationList" aria-live="polite">
-      {error && (
+      {error === "expired" ? (
         <div role="alert" className="notification-state notification-state--error">
-          <p>{error}</p>
-          <button
-            className="btn btn-primary-soft"
-            onClick={() => {
-              setItems(undefined);
-              setError("");
-              setAttempt(attempt + 1);
-            }}
-          >
-            Try again
-          </button>
+          <p>Your session has expired.</p>
+          <a className="btn btn-primary-soft" href={api.login}>
+            Sign in again
+          </a>
         </div>
+      ) : (
+        error && (
+          <div role="alert" className="notification-state notification-state--error">
+            <p>{error}</p>
+            <button
+              className="btn btn-primary-soft"
+              onClick={() => {
+                setItems(undefined);
+                setError("");
+                setAttempt(attempt + 1);
+              }}
+            >
+              Try again
+            </button>
+          </div>
+        )
       )}
       {!items && !error && (
         <div role="status" className="notification-state">

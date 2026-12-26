@@ -120,6 +120,17 @@ class AppointmentWorkflowTest extends ConsultEaseTestCase
         $this->assertDatabaseCount('appointment', 2);
     }
 
+    public function test_partial_email_configuration_leaves_alerts_queued_and_visible(): void
+    {
+        $this->requestSeat();
+        config(['services.emailjs' => ['user_id' => 'fixture', 'service_id' => 'service', 'template_id' => ' ']]);
+        Http::fake();
+        $this->artisan('notifications:deliver')->assertExitCode(0);
+        Http::assertNothingSent();
+        $this->assertSame(2, DB::table('notification_delivery')->where('state', 'queued')->count());
+        $this->getJson('/api/notifications')->assertOk()->assertJsonPath('unread_count', 1);
+    }
+
     public function test_email_is_generic_server_side_and_never_replayed(): void
     {
         $this->requestSeat();

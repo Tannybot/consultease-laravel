@@ -100,11 +100,26 @@ class RoleSessionTest extends ConsultEaseTestCase
 
     public function test_unconfigured_google_link_fails_without_calling_a_provider(): void
     {
+        $this->asRole('s')->get('/student/settings')->assertOk()->assertSee(route('google.2fa.enable'));
         config(['services.google.client_id' => null]);
         Socialite::shouldReceive('driver')->never();
+        $this->get('/student/settings')->assertOk()->assertSeeText('Google verification is unavailable.')
+            ->assertDontSee(route('google.2fa.enable'));
         $this->asRole('s')->from('/student/settings')->post('/settings/google-2fa/enable')
             ->assertRedirect('/student/settings')->assertSessionHas('error')->assertSessionMissing('google_oauth_purpose');
         $this->get('/student/dashboard')->assertOk();
+    }
+
+    public function test_unconfigured_google_never_bypasses_a_required_second_factor(): void
+    {
+        config(['services.google.redirect' => '']);
+        Socialite::shouldReceive('driver')->never();
+        DB::table('webuser')->where('email', 's1@example.test')
+            ->update(['google_id' => 'linked', 'google_2fa_enabled' => true]);
+        $this->asRole('f')->post('/login', ['useremail' => 's1@example.test', 'userpassword' => $this->password])
+            ->assertRedirect('/login')->assertSessionHas('error')
+            ->assertSessionMissing('user')->assertSessionMissing('2fa_pending_email');
+        $this->get('/student/dashboard')->assertRedirect('/login');
     }
 
     public function test_protected_pages_and_api_have_private_headers_and_no_wildcard_cors(): void

@@ -1,6 +1,7 @@
 param(
     [ValidateRange(1, 65535)][int]$Port = 8000,
-    [switch]$NoBrowser
+    [switch]$NoBrowser,
+    [switch]$CheckOnly
 )
 
 $ErrorActionPreference = 'Stop'
@@ -23,19 +24,32 @@ function Test-ConsultEasePage {
     return $true
 }
 
+foreach ($required in @('.env', 'vendor\autoload.php', 'artisan', 'server.php', 'public\index.php')) {
+    if (-not (Test-Path -LiteralPath (Join-Path $root $required) -PathType Leaf)) {
+        throw "Missing $required. Complete the local setup in README.md first."
+    }
+}
+$php = Join-Path $root 'storage\framework\testing\php82\php.exe'
+if (-not (Test-Path -LiteralPath $php -PathType Leaf)) {
+    $php = (Get-Command php.exe -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1).Source
+    if (-not $php) {
+        throw 'PHP was not found. Install PHP 8.2 and add it to PATH.'
+    }
+}
+
+# A public page can render even when authentication queries would fail.
+Push-Location -LiteralPath $root
+try {
+    & $php artisan consultease:check --no-interaction
+    if ($LASTEXITCODE -ne 0) {
+        throw 'ConsultEase setup is incomplete. Resolve the error above before starting the site.'
+    }
+} finally {
+    Pop-Location
+}
+if ($CheckOnly) { return }
+
 if (-not (Test-ConsultEasePage)) {
-    foreach ($required in @('.env', 'vendor\autoload.php', 'server.php', 'public\index.php')) {
-        if (-not (Test-Path -LiteralPath (Join-Path $root $required) -PathType Leaf)) {
-            throw "Missing $required. Complete the local setup in README.md first."
-        }
-    }
-    $php = Join-Path $root 'storage\framework\testing\php82\php.exe'
-    if (-not (Test-Path -LiteralPath $php -PathType Leaf)) {
-        $php = (Get-Command php.exe -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1).Source
-        if (-not $php) {
-            throw 'PHP was not found. Install PHP 8.2 and add it to PATH.'
-        }
-    }
     Write-Host "Starting ConsultEase at $url"
     $server = Start-Process -FilePath $php -WorkingDirectory $root -WindowStyle Hidden -PassThru `
         -ArgumentList '-S', $address, '-t', 'public', 'server.php'

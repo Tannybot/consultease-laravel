@@ -1,7 +1,13 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { formatDate, inbox, loadInbox, markRead } from "../src/features/notifications/api";
+import {
+  formatDate,
+  inbox,
+  loadInbox,
+  markRead,
+  SessionExpired,
+} from "../src/features/notifications/api";
 
-const api = { list: "/list", read: "/read", csrf: "test-token" };
+const api = { list: "/list", read: "/read", login: "/login", csrf: "test-token" };
 const signal = new AbortController().signal;
 const notice = { id: 3, title: "Title", message: "Message", is_read: false, created_at: null };
 
@@ -23,9 +29,14 @@ it("rejects HTTP errors and invalid response bodies", async () => {
     .mockResolvedValueOnce(Response.json({}))
     .mockResolvedValueOnce(Response.json({ success: false }));
   vi.stubGlobal("fetch", fetch);
-  await expect(loadInbox(api, signal)).rejects.toThrow();
+  await expect(loadInbox(api, signal)).rejects.toThrow(SessionExpired);
   await expect(loadInbox(api, signal)).rejects.toThrow();
   await expect(markRead(api, [notice], signal)).rejects.toThrow();
+});
+
+it("detects a stale token while acknowledging notifications", async () => {
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("", { status: 419 })));
+  await expect(markRead(api, [notice], signal)).rejects.toThrow(SessionExpired);
 });
 
 it("skips already read or aborted snapshots and sends a bounded CSRF receipt", async () => {

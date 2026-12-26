@@ -189,21 +189,18 @@ test("a second student's reservation protects the session and appears on the fac
     await faculty.goto("/faculty/consultations");
     await expect(faculty.getByText("Reviewed together")).toBeVisible();
     await guest.goto("/student/messages");
-    const contacts = guest.locator('select[name="with"]');
-    const id = await contacts.locator("option").filter({ hasText: uid }).getAttribute("value");
-    await contacts.selectOption(id!);
-    await guest.getByRole("button", { name: "Open", exact: true }).click();
+    await guest.getByRole("searchbox", { name: "Find a contact" }).fill(uid);
+    await guest.locator(".chat-person").filter({ hasText: uid }).click();
     await guest.getByLabel("Private message").fill("Private <text>");
     await guest.getByRole("button", { name: "Send message" }).click();
     await expect(guest.getByText("Message sent.")).toBeVisible();
     await faculty.goto("/faculty/messages");
-    await faculty.locator("a.queue-row").first().click();
+    await faculty.locator(".chat-person").first().click();
     await expect(faculty.getByText("Private <text>")).toBeVisible();
     await faculty.getByLabel("Private message").fill("Reply");
     await faculty.getByRole("button", { name: "Send message" }).click();
     await expect(faculty.getByText("Message sent.")).toBeVisible();
-    await guest.reload();
-    await expect(guest.getByText("Reply", { exact: true })).toBeVisible();
+    await expect(guest.getByText("Reply", { exact: true })).toBeVisible({ timeout: 15000 });
     expect(errors).toEqual([]);
   } finally {
     await faculty.close();

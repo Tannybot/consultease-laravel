@@ -8,6 +8,12 @@ for (const role of ["student", "faculty", "admin"]) {
     const errors: string[] = [];
     let serial: string | undefined;
     page.on("pageerror", (error) => errors.push(error.message));
+    page.on("response", (response) => {
+      const url = new URL(response.url());
+      if (url.origin === info.project.use.baseURL && response.status() >= 400) {
+        errors.push(response.status() + " " + url.pathname);
+      }
+    });
     await page.route("https://**", (route) => route.abort());
     async function visit(path: string) {
       const response = await page.goto(path);
@@ -19,6 +25,9 @@ for (const role of ["student", "faculty", "admin"]) {
       }
       const settings = role !== "admin" && path === "/" + role + "/settings";
       if (settings) {
+        await expect(
+          page.getByText("Google verification is unavailable.", { exact: false }),
+        ).toBeVisible();
         const faculty = role === "faculty";
         const card = page.getByRole("article", {
           name: faculty ? "Faculty ID card" : "Student ID card",

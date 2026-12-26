@@ -1,4 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg">
+  <symbol id="messages" viewBox="0 0 24 24"><path d="M10 12a6 6 0 0 0 7 8l4 1-1-3a6 6 0 0 0-1-8" fill="#ffbe21"/><path d="M10 3c4.5 0 8 3 8 7s-3.5 7-8 7l-2.5-.3L3 19l1-4C-.5 10.5 3 3 10 3Z" fill="currentColor"/><path d="M6.7 10h.1m3.2 0h.1m3.2 0h.1" stroke="var(--chat-dots,#fbf8ed)" stroke-width="2.1"/></symbol>
+  <symbol id="send" viewBox="0 0 24 24"><path d="m3 3 18 9-18 9 2.6-9L3 3Z" fill="currentColor"/><path d="M4 12h9" stroke="#6941a5" stroke-width="2"/></symbol>
+  <symbol id="minimize" viewBox="0 0 24 24"><path d="M5 12h14" stroke-width="2.3"/></symbol>
   <symbol id="alert" viewBox="0 0 24 24"><path d="M10.3 4a2 2 0 0 1 3.4 0l8 14a2 2 0 0 1-1.7 3H4a2 2 0 0 1-1.7-3Z" fill="#ffbe21"/><path d="M12 9v4m0 4v.1" stroke-width="2.2"/></symbol>
   <symbol id="history" viewBox="0 0 24 24"><path d="M4.4 7A9 9 0 1 1 3 14" fill="#fffdf6"/><path d="M3 2.8V9h6.2Z" fill="#ffbe21"/><path d="M12 7v5l4 2" stroke="#63428e"/></symbol>
   <symbol id="filter" viewBox="0 0 24 24"><path d="M2 7h20M2 17h20"/><circle cx="8" cy="7" r="3" fill="#ffbe21" stroke="#201f1b"/><circle cx="16" cy="17" r="3" fill="#bda0e3" stroke="#201f1b"/></symbol>

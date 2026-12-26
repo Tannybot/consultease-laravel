@@ -59,5 +59,12 @@ class RouteServiceProvider extends ServiceProvider
         RateLimiter::for('api', function (Request $request) {
             return Limit::perMinute(60)->by(optional($request->user())->id ?: $request->ip());
         });
+
+        // Role sessions do not populate the default guard. Avoid combining every
+        // account on a campus network into a single IP-based request limit.
+        foreach (['notifications' => 60, 'messages' => 40, 'support' => 30, 'intake' => 10] as $name => $limit) {
+            RateLimiter::for($name, static fn (Request $request) => Limit::perMinute($limit)
+                ->by($request->session()->get('profile_stamp') ?: $request->ip()));
+        }
     }
 }

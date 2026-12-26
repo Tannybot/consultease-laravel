@@ -20,7 +20,7 @@
     if ($role !== 'admin') $links['consultations'] = ['clock', 'Consultations'];
     if ($role === 'faculty') $links['availability'] = ['calendar', 'Availability'];
     if (config('college.support')) $links['concerns'] = ['shield', $role === 'student' ? 'My concerns' : 'Concerns'];
-    if ($role !== 'admin' && config('college.support')) $links['messages'] = ['mail', 'Messages'];
+    if ($role !== 'admin' && config('college.support')) $links['messages'] = ['messages', 'Messages'];
     if ($role !== 'student') $links['academics'] = ['book', $role === 'admin' ? 'Academics' : 'My subjects'];
     if ($role === 'admin') {
         $links['accounts'] = ['users', 'Accounts'];
@@ -49,6 +49,10 @@
     <link rel="stylesheet" href="{{ asset('css/workspace.css') }}">
     <link rel="stylesheet" href="{{ asset('css/college.css') }}">
     <script defer src="{{ asset('js/portal.js') }}"></script>
+    @if(isset($links['messages']))
+        <link rel="stylesheet" href="{{ asset('css/messages.css') }}">
+        <script defer src="{{ asset('js/messages.js') }}"></script>
+    @endif
 </head>
 <body class="workspace page-{{ $page }}" data-today="{{ date('Y-m-d') }}" data-tomorrow="{{ date('Y-m-d', strtotime('+1 day')) }}">
     <a class="ce-skip" href="#main">Skip to content</a>
@@ -62,7 +66,8 @@
                 @if($key === 'settings')
                     <button type="button" class="ce-inbox" hidden><x-icon name="bell" />Notifications</button>
                 @endif
-                <a href="{{ route($role.'.'.$key) }}" @if($key === $page) aria-current="page" @endif>
+                <a href="{{ route($role.'.'.$key) }}" @if($key === $page) aria-current="page" @endif
+                   @if($key === 'messages' && $page !== 'messages') data-start-chat @endif>
                     <x-icon :name="$icon" />{{ $label }}
                 </a>
             @endforeach
@@ -132,6 +137,14 @@
         </div>
     </div>
     @yield('dialogs')
+    @if(isset($links['messages']) && $page !== 'messages')
+        <button type="button" class="chat-launch" aria-label="Open messages" aria-haspopup="dialog"
+                aria-controls="chat-window" aria-expanded="false" title="Messages" hidden>
+            <x-icon name="messages" />
+        </button>
+        <dialog id="chat-window" class="chat-window" aria-label="Messages" data-chat-root
+                data-base="{{ route($role.'.messages') }}" data-login="{{ route('login') }}" data-token="{{ csrf_token() }}"></dialog>
+    @endif
     @include('shared.notifications')
     <script>
         const overlay = document.querySelector('.overlay');

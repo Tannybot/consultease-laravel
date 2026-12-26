@@ -30,6 +30,7 @@ trait CreatesApplication
             'college.dean' => null,
             'services.google.client_id' => 'test',
             'services.google.client_secret' => bin2hex(random_bytes(16)),
+            'services.google.redirect' => 'http://localhost/auth/google/callback',
             'services.emailjs' => ['user_id' => null, 'service_id' => null, 'template_id' => null],
             'mail.default' => 'array',
             'cors.allowed_origins' => [],

@@ -31,6 +31,7 @@ jobs:
         run: |
           composer validate --no-check-publish
           composer install --no-interaction --no-progress --prefer-dist --no-plugins --no-scripts
+          composer check-platform-reqs
           find app bootstrap config database routes tests -name '*.php' -print0 | xargs -0 -n1 php -l
           php vendor/bin/phpunit
 
@@ -48,20 +49,21 @@ jobs:
           export DB_USERNAME="$USER"
           export APP_KEY="base64:$(openssl rand -base64 32)"
           php artisan migrate --no-interaction
+          php artisan consultease:check
           php artisan appointments:expire
           php vendor/bin/phpunit tests/RelationalSchedulingTest.php
 
-      - name: Verify existing Mix build
+      - name: Install both frontend lockfiles and build production assets
         run: |
           npm ci --ignore-scripts --no-audit
-          npm run prod
+          npm --prefix frontend ci --ignore-scripts --no-audit
+          npm run build
 
       - name: Verify TypeScript and Laravel browser workflows
         working-directory: frontend
         run: |
-          npm ci --ignore-scripts --no-audit
           npm run lint
           npm test
-          npm run build
           npx playwright install --with-deps chromium
           npm run test:e2e
+          NOTIFICATIONS_BUNDLE=false npm run test:e2e -- notifications.spec.ts

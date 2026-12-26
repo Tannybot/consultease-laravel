@@ -17,6 +17,15 @@
     </div>
     <div class="settings-security">
         @php $enabled = $webuser && $webuser->google_2fa_enabled; @endphp
+        @if(!$enabled && !\App\Services\IntegrationSettings::googleConfigured())
+        <div class="ce-setting">
+            <span class="ce-tile"><x-icon name="shield" /></span>
+            <span>
+                <strong>Google two-factor authentication</strong>
+                <small>Google verification is unavailable. Contact administration.</small>
+            </span>
+        </div>
+        @else
         <form class="ce-setting" method="POST" action="{{ route($enabled ? 'google.2fa.disable' : 'google.2fa.enable') }}">
             @csrf
             <span class="ce-tile"><x-icon name="shield" /></span>
@@ -26,6 +35,7 @@
             </span>
             <button type="submit" class="ce-button soft">{{ $enabled ? 'Disable' : 'Enable' }}</button>
         </form>
+        @endif
         <a class="ce-setting ce-danger" href="{{ route($role.'.settings', ['action' => 'drop', 'id' => $accountId, 'name' => $accountName]) }}">
             <span class="ce-tile"><x-icon name="trash" /></span>
             <span><strong>Delete account</strong><small>Review the details before permanently deleting your account.</small></span>

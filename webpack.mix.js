@@ -1,5 +1,10 @@
 const mix = require('laravel-mix');
 
+// Desktop notifications can keep a headless Windows build waiting after compilation.
+if (mix.inProduction()) {
+    mix.disableNotifications();
+}
+
 /*
  |--------------------------------------------------------------------------
  | Mix Asset Management

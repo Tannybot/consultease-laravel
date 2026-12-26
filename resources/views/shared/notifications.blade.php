@@ -1,7 +1,7 @@
 @if(config('app.notifications_bundle') && is_file(public_path('build/notifications.js')))
     <dialog id="notificationPanel" class="notification-panel" aria-labelledby="notificationPanelTitle"
             data-list="{{ route('notifications.fetch') }}" data-read="{{ route('notifications.read') }}"
-            data-csrf="{{ csrf_token() }}">
+            data-login="{{ route('login') }}" data-csrf="{{ csrf_token() }}">
         <div class="notification-header">
             <h3 id="notificationPanelTitle"><x-icon name="bell" /> Notifications</h3>
             <form method="dialog">
@@ -84,8 +84,20 @@
             return button;
         }
 
+        function expired(response, signal) {
+            if (signal.aborted) return true;
+            if (response.type !== 'opaqueredirect' && ![401, 419].includes(response.status)) return false;
+            const error = element('div', 'notification-state notification-state--error', '');
+            error.setAttribute('role', 'alert');
+            const login = element('a', 'btn btn-primary-soft', 'Sign in again');
+            login.href = @json(route('login'));
+            error.append(element('p', '', 'Your session has expired.'), login);
+            notifList.replaceChildren(error);
+            return true;
+        }
+
         async function refresh(signal) {
-            const options = { signal, mode: 'same-origin', redirect: 'error', cache: 'no-store' };
+            const options = { signal, mode: 'same-origin', redirect: 'manual', cache: 'no-store' };
             const loading = element('div', 'notification-state', 'Loading notifications...');
             loading.setAttribute('role', 'status');
             notifList.replaceChildren(loading);
@@ -94,6 +106,7 @@
                 const response = await fetch('{{ route("notifications.fetch") }}', {
                     ...options, headers: { Accept: 'application/json' }
                 });
+                if (expired(response, signal)) return;
                 if (!response.ok) throw new Error();
                 const { notifications } = await response.json();
                 if (signal.aborted) return;
@@ -120,6 +133,7 @@
                     },
                     body: JSON.stringify({ through_id: notifications.reduce((id, item) => Math.max(id, item.id), 0) })
                 });
+                if (expired(receipt, signal)) return;
                 if (!receipt.ok || (await receipt.json()).success !== true) throw new Error();
             } catch {
                 if (signal.aborted) return;

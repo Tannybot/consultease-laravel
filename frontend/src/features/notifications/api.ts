@@ -18,17 +18,24 @@ export type Notice = z.infer<typeof inbox>["notifications"][number];
 export interface Endpoints {
   list: string;
   read: string;
+  login: string;
   csrf: string;
 }
+
+export class SessionExpired extends Error {}
 
 async function request(url: string, init: RequestInit): Promise<unknown> {
   const response = await fetch(url, {
     ...init,
     mode: "same-origin",
-    redirect: "error",
+    redirect: "manual",
     cache: "no-store",
     headers: { Accept: "application/json", ...init.headers },
   });
+  // A missing session redirects to login. A revoked one returns 401.
+  if (response.type === "opaqueredirect" || response.status === 401 || response.status === 419) {
+    throw new SessionExpired();
+  }
   if (!response.ok) throw new Error("Notification request failed");
   return response.json();
 }

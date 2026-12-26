@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use App\Models\Auth\WebNotification;
 use App\Models\Auth\WebUser;
+use App\Services\IntegrationSettings;
 use App\Services\Profiles;
 use App\Services\RoleSession;
 use Illuminate\Http\Request;
@@ -46,8 +47,8 @@ class AuthController extends Controller
             $profile->{$field} = $hash;
         }
 
-        if ($profile->google_2fa_enabled && !$profile->google_id) {
-            return $this->redirectToLogin()->with('error', 'Google verification is unavailable. Contact administration.');
+        if ($profile->google_2fa_enabled && (!$profile->google_id || !IntegrationSettings::googleConfigured())) {
+            return $this->logout()->with('error', 'Google verification is unavailable. Contact administration.');
         }
         RoleSession::start($profile, $role, (bool) $profile->google_2fa_enabled);
 
@@ -80,7 +81,7 @@ class AuthController extends Controller
     private function beginGoogle(string $purpose)
     {
         Session::forget('google_oauth_purpose');
-        if (!config('services.google.client_id') || !config('services.google.client_secret')) {
+        if (!IntegrationSettings::googleConfigured()) {
             return back()->with('error', 'Google authentication is unavailable. Contact administration.');
         }
         try {
@@ -98,6 +99,10 @@ class AuthController extends Controller
         $purpose = Session::pull('google_oauth_purpose');
         if (!in_array($purpose, ['2fa', 'link'], true)) {
             return $this->redirectToLogin()->with('error', 'Session expired. Please login again.');
+        }
+        if (!IntegrationSettings::googleConfigured()) {
+            $response = $purpose === '2fa' ? $this->logout() : $this->redirectToLogin();
+            return $response->with('error', 'Google verification is unavailable. Contact administration.');
         }
         try {
             $googleId = Socialite::driver('google')->user()->getId();

@@ -17,6 +17,7 @@ if (trigger && panel && content) {
   const api: Endpoints = {
     list: panel.dataset.list!,
     read: panel.dataset.read!,
+    login: panel.dataset.login!,
     csrf: panel.dataset.csrf!,
   };
   const root = createRoot(content);

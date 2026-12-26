@@ -33,6 +33,10 @@ test("student inbox uses the Laravel session, CSRF and keyboard controls", async
   const trigger = page.locator("#notification-btn");
   const toggle = page.locator("#menuToggleButton");
   const dialog = page.getByRole("dialog", { name: "Notifications" });
+  await expect(page.locator("#notificationPanel")).toHaveJSProperty(
+    "tagName",
+    process.env.NOTIFICATIONS_BUNDLE === "false" ? "DIV" : "DIALOG",
+  );
   if (isMobile) {
     await toggle.click();
     await expect(page.getByRole("navigation")).toBeVisible();
@@ -76,11 +80,23 @@ test("student inbox uses the Laravel session, CSRF and keyboard controls", async
     data,
   });
   expect(created.status()).toBe(200);
+  // Simulate session loss between the list and its receipt. Hide the old contents
+  // and leave the actual notification unread for the next successful request.
+  await page.route(
+    "**/api/notifications/read",
+    (route) => route.fulfill({ status: 302, headers: { Location: "/login" } }),
+    { times: 1 },
+  );
+  await open();
+  const notice = dialog.getByRole("button", { name: /Schedule notice/ });
+  await expect(dialog.getByRole("alert")).toContainText("Your session has expired.");
+  await expect(notice).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
   const receipt = page.waitForResponse((response) =>
     response.url().endsWith("/api/notifications/read"),
   );
   await open();
-  const notice = dialog.getByRole("button", { name: /Schedule notice/ });
   await expect(notice.getByText("New", { exact: true })).toBeVisible();
   await expect(notice).toHaveAttribute("aria-expanded", "false");
   await notice.press("Enter");
@@ -96,5 +112,13 @@ test("student inbox uses the Laravel session, CSRF and keyboard controls", async
   await expect(notice).toBeVisible();
   await expect(dialog.locator(".unread")).toHaveCount(0);
   await expect(notice.getByText("New", { exact: true })).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await page.context().clearCookies();
+  await open();
+  await expect(dialog.getByRole("alert")).toContainText("Your session has expired.");
+  await expect(notice).toHaveCount(0);
+  await dialog.getByRole("link", { name: "Sign in again" }).click();
+  await expect(page).toHaveURL("/login");
   expect(errors).toEqual([]);
 });

@@ -10,6 +10,27 @@ use Tests\ConsultEaseTestCase;
 
 class AccountTest extends ConsultEaseTestCase
 {
+    public function test_registration_attempts_do_not_exhaust_the_other_forms(): void
+    {
+        foreach (['student', 'faculty'] as $role) {
+            for ($i = 0; $i < 5; ++$i) {
+                $this->postJson("/signup/$role")->assertJsonValidationErrors('newemail');
+            }
+            $this->postJson("/signup/$role")->assertStatus(429)->assertHeader('Retry-After');
+        }
+
+        $this->post('/login', ['useremail' => 's1@example.test', 'userpassword' => $this->password])
+            ->assertRedirect('/student/dashboard')->assertHeader('X-RateLimit-Remaining', '4');
+    }
+
+    public function test_inbox_request_limits_are_shared_by_an_account_but_not_by_its_neighbours(): void
+    {
+        $this->asRole('s')->getJson('/api/notifications')->assertOk()->assertHeader('X-RateLimit-Remaining', '59');
+        $this->postJson('/api/notifications/read')->assertOk()->assertHeader('X-RateLimit-Remaining', '58');
+        $this->asRole('s', 2)->getJson('/api/notifications')->assertOk()->assertHeader('X-RateLimit-Remaining', '59');
+        $this->asRole('s')->getJson('/api/notifications')->assertOk()->assertHeader('X-RateLimit-Remaining', '57');
+    }
+
     public function test_registration_stores_matching_profiles_and_hashes(): void
     {
         foreach (['student' => 's', 'faculty' => 'f'] as $name => $role) {
@@ -87,6 +108,16 @@ class AccountTest extends ConsultEaseTestCase
         Socialite::shouldReceive('driver->user')->once()->andReturn((new User())->map(['id' => 'other']));
         $this->withSession(['google_oauth_purpose' => '2fa'])->get('/auth/google/callback')
             ->assertRedirect('/login')->assertSessionMissing('user')->assertSessionMissing('2fa_pending_email');
+    }
+
+    public function test_provider_configuration_lost_during_verification_clears_the_pending_login(): void
+    {
+        $this->startGoogleLogin();
+        config(['services.google.client_secret' => null]);
+        Socialite::shouldReceive('driver')->never();
+        $this->withSession(['google_oauth_purpose' => '2fa'])->get('/auth/google/callback')
+            ->assertRedirect('/login')->assertSessionHas('error')->assertSessionMissing('user')
+            ->assertSessionMissing('google_oauth_purpose')->assertSessionMissing('2fa_pending_email');
     }
 
     public function test_read_receipt_only_marks_successfully_fetched_notifications(): void
