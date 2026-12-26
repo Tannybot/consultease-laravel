@@ -24,6 +24,6 @@ export default defineConfig({
     url: baseURL,
     reuseExistingServer: false,
     stderr: "ignore",
-    timeout: 30000,
+    timeout: 90000,
   },
 });

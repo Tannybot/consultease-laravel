@@ -177,11 +177,17 @@ class AuthController extends Controller
 
     public function showStudentSignup()
     {
+        if (!\App\Services\College::enabled('student_signup')) {
+            return redirect()->route('login')->with('error', 'Student registration is closed. Contact the college for access.');
+        }
         return view('auth.signup-student');
     }
 
     public function showFacultySignup()
     {
+        if (!\App\Services\College::enabled('faculty_signup')) {
+            return redirect()->route('login')->with('error', 'Faculty registration is closed. Contact the college for access.');
+        }
         return view('auth.signup-faculty', ['subjects' => $this->subjectOptions()]);
     }
 
@@ -197,6 +203,7 @@ class AuthController extends Controller
 
     private function register(Request $request, string $role)
     {
+        abort_unless(\App\Services\College::enabled($role === 's' ? 'student_signup' : 'faculty_signup'), 403);
         $rules = $role === 's'
             ? ['address' => 'required|string|max:255', 'dob' => 'required|date_format:Y-m-d|before_or_equal:today']
             : ['subject' => 'required|string|max:255'];

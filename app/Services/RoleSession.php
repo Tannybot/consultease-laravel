@@ -27,9 +27,9 @@ final class RoleSession
 
         [$class, $column] = self::PROFILES[$role];
         $query = $class::query()->join('webuser', $column, '=', 'webuser.email')
-            ->where('webuser.email', $email)->where('webuser.usertype', $role)
+            ->where('webuser.suspended', false)->where('webuser.email', $email)->where('webuser.usertype', $role)
             ->select((new $class)->getTable().'.*', 'webuser.email as account_email',
-                'webuser.google_id', 'webuser.google_2fa_enabled');
+                'webuser.session_version', 'webuser.google_id', 'webuser.google_2fa_enabled');
         if ($lock) {
             $query->lockForUpdate();
         }
@@ -47,7 +47,7 @@ final class RoleSession
     private static function stamp(Model $profile, string $role): string
     {
         return hash_hmac('sha256', serialize([
-            $role, $profile->getKey(), $profile->account_email,
+            $role, $profile->getKey(), $profile->account_email, (int) $profile->session_version,
             $profile->{self::passwordField($role)}, $profile->google_id, (bool) $profile->google_2fa_enabled,
         ]), config('app.key'));
     }

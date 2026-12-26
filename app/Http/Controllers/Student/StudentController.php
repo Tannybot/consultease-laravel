@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Student;
 use App\Http\Controllers\Controller;
 use App\Models\Faculty\Faculty;
 use App\Services\Profiles;
+use App\Services\Appointments;
+use Illuminate\Validation\Rule;
 use App\Services\Scheduling;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -22,7 +24,7 @@ class StudentController extends Controller
         $upcomingBookings = DB::table('schedule')
             ->join('appointment', 'schedule.scheduleid', '=', 'appointment.scheduleid')
             ->join('faculty', 'schedule.facid', '=', 'faculty.facid')
-            ->whereNotIn('appointment.status', ['done', 'canceled', 'expired'])
+            ->whereIn('appointment.status', Appointments::OPEN)
             ->select('appointment.apponum', 'schedule.title', 'faculty.facname', 'schedule.scheduledate', 'schedule.scheduletime')
             ->where('appointment.pid', $student->sid)
             ->where('schedule.scheduledate', '>=', $today)
@@ -58,6 +60,12 @@ class StudentController extends Controller
             ->join('faculty', 'schedule.facid', '=', 'faculty.facid')
             ->leftJoin('schedule_creators', 'schedule.scheduleid', '=', 'schedule_creators.scheduleid')
             ->select('schedule.*', 'faculty.facname', 'schedule_creators.sid as creator')
+            ->selectSub(Appointments::hours(), 'within_hours')
+            ->whereNotIn('faculty.facemail', DB::table('webuser')->where('suspended', true)->select('email'))
+            ->whereNotExists(function ($q) {
+                $q->from('blocked_dates as b')->whereColumn('b.facid', 'schedule.facid')
+                    ->whereColumn('b.day', 'schedule.scheduledate');
+            })
             ->where('schedule.scheduledate', '>=', $today);
         $searchQuery = '';
 
@@ -77,17 +85,24 @@ class StudentController extends Controller
             }
         }
 
-        $schedules = $query->orderBy('schedule.scheduledate', 'asc')->get();
-        $allFaculties = Faculty::orderBy('facname', 'asc')->get(['facid', 'facname']);
+        $request->validate(['sort' => 'nullable|in:soonest,latest,faculty', 'seats' => 'nullable|in:available,mine']);
+        if ($request->input('sort') === 'faculty') {
+            $query->orderBy('faculty.facname');
+        }
+        $order = $request->input('sort') === 'latest' ? 'desc' : 'asc';
+        $schedules = $query->orderBy('schedule.scheduledate', $order)->orderBy('schedule.scheduletime', $order)->get();
+        $allFaculties = Faculty::whereNotIn('facemail', DB::table('webuser')->where('suspended', true)->select('email'))->orderBy('facname', 'asc')->get(['facid', 'facname']);
         $allTitles = $searchQuery === ''
             ? $schedules->keyBy('title')
             : DB::table('schedule')->where('scheduledate', '>=', $today)->distinct()->get(['title']);
 
         $bookings = DB::table('appointment')
             ->whereIntegerInRaw('scheduleid', $schedules->pluck('scheduleid'))
+            ->whereNotIn('status', Appointments::RELEASED)
             ->select('scheduleid')
             ->selectRaw('count(*) as total, count(case when pid = ? then 1 end) as mine', [$student->sid])
-            ->selectRaw('max(case when pid = ? then appoid end) as booking_id', [$student->sid])
+            ->selectRaw("max(case when pid = ? and status in ('confirmed','pending','active','booked','reschedule_requested') then appoid end) as booking_id", [$student->sid])
+            ->selectRaw("count(case when status in ('pending','confirmed','reschedule_requested','completed','no_show') then 1 end) as protected_count")
             ->groupBy('scheduleid')->get()->keyBy('scheduleid');
 
         foreach ($schedules as $session) {
@@ -95,7 +110,15 @@ class StudentController extends Controller
             $session->total = (int) ($summary->total ?? 0);
             $session->bookingId = $summary->booking_id ?? null;
             $session->canDelete = (int) $session->creator === $student->sid
+                && empty($summary->protected_count)
                 && $session->total === (int) ($summary->mine ?? 0);
+        }
+
+        if ($request->input('seats') === 'mine') {
+            $schedules = $schedules->filter(fn ($s) => $s->bookingId)->values();
+        } elseif ($request->input('seats') === 'available') {
+            $schedules = $schedules->filter(fn ($s) => !$s->bookingId && $s->within_hours && $s->total < $s->nop
+                && strtotime($s->scheduledate.' '.$s->scheduletime) > time())->values();
         }
 
         $action = $request->query('action', '');
@@ -130,10 +153,12 @@ class StudentController extends Controller
             'date' => 'required|date_format:Y-m-d|after_or_equal:today',
             'time' => ['required', 'date_format:H:i,H:i:s'],
         ]);
-        if (!$scheduling->create($student, $data)) {
+        if (!$scheduling->create($student, $data, $created)) {
             return redirect()->route('student.schedule', ['action' => 'add-session', 'error' => 'availability'])
                 ->withInput($data);
         }
+
+        session()->put(['draft_id' => $created, 'draft_purpose' => $data['purpose'] ?? null]);
 
         return redirect()->route('student.schedule', ['action' => 'session-added', 'title' => $data['title']]);
     }
@@ -172,39 +197,47 @@ class StudentController extends Controller
         if ($action === 'add') {
             $id = $request->validate(['id' => 'required|integer|min:1'])['id'];
             if (!$request->isMethod('post')) {
-                $session = DB::table('schedule')->where('scheduleid', $id)->first();
+                $session = DB::table('schedule')->join('faculty','faculty.facid','=','schedule.facid')
+                    ->where('scheduleid', $id)->first(['schedule.*','faculty.facname']);
                 abort_unless($session, 404);
 
                 return view('shared.confirm-appointment', [
                     'session' => $session,
                     'action' => route('student.appointment.filter', ['action' => 'add', 'id' => $id]),
                     'back' => route('student.schedule'),
-                    'label' => 'Book Now',
+                    'label' => 'Book Now', 'booking' => true,
                 ]);
             }
-            $error = $scheduling->book($student, $id);
+            $details = $request->validate([
+                'mode' => 'required_with:purpose,category,accommodation|nullable|in:Online,Face-to-face',
+                'category' => ['required_with:mode,purpose,accommodation', 'nullable', Rule::in(Appointments::CATEGORIES)],
+                'purpose' => 'required_with:mode,category|nullable|string|max:1000',
+                'accommodation' => 'nullable|string|max:500',
+            ]);
+            $error = $scheduling->book($student, $id, $details);
+
+            if (!$error && $id == session('draft_id')) {
+                session()->forget(['draft_id', 'draft_purpose']);
+            }
 
             return $error
                 ? redirect()->route('student.schedule')->with('error', $error)
                 : redirect()->route('student.appointment')->with('booked_schedule', $id)
-                    ->with('success', 'Appointment booked successfully!');
+                    ->with('success', 'Request sent. Awaiting faculty confirmation.');
         }
 
         $today = date('Y-m-d');
         $query = DB::table('schedule')
             ->join('appointment', 'schedule.scheduleid', '=', 'appointment.scheduleid')
             ->join('faculty', 'schedule.facid', '=', 'faculty.facid')
-            ->select('appointment.*', 'schedule.title', 'schedule.scheduledate', 'schedule.scheduletime', 'faculty.facname', 'faculty.facemail')
+            ->select('appointment.appoid', 'appointment.apponum', 'appointment.appodate', 'appointment.status', 'schedule.title', 'schedule.scheduledate', 'schedule.scheduletime', 'faculty.facname')
             ->where('appointment.pid', $student->sid)
-            ->whereNotIn('appointment.status', ['done', 'canceled', 'expired']);
+            ->whereIn('appointment.status', Appointments::OPEN);
 
         if ($request->isMethod('post') && $request->filled('sheduledate')) {
             $query->where('schedule.scheduledate', $request->input('sheduledate'));
         }
         $appointments = $query->orderBy('appointment.appodate', 'asc')->get();
-        $booked = session()->has('booked_schedule')
-            ? $appointments->firstWhere('scheduleid', session('booked_schedule'))
-            : null;
         $titleParam = $docParam = '';
         if ($action === 'drop') {
             $record = $appointments->firstWhere('appoid', $id);
@@ -213,7 +246,7 @@ class StudentController extends Controller
             $docParam = $record->facname;
         }
 
-        return view('student.appointment', compact('student', 'today', 'appointments', 'booked', 'action', 'id', 'titleParam', 'docParam'));
+        return view('student.appointment', compact('student', 'today', 'appointments', 'action', 'id', 'titleParam', 'docParam'));
     }
 
     public function settings(Request $request)

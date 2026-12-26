@@ -183,7 +183,7 @@
                             <input type="tel" name="Tele" class="input-text" value="{{ is_scalar(old('Tele')) ? old('Tele') : $faculty->factel }}" required>
                         </label>
                         <label class="auth-field">Subject
-                            <input type="text" name="spec" class="input-text" list="faculty-subject-options" value="{{ is_scalar(old('spec')) ? old('spec') : $faculty->subject_name ?? $faculty->subject }}" required>
+                            <input type="text" name="spec" {{ \App\Services\College::enabled('faculty_subjects') ? '' : 'readonly' }} class="input-text" list="faculty-subject-options" value="{{ is_scalar(old('spec')) ? old('spec') : $faculty->subject_name ?? $faculty->subject }}" required>
                         </label>
                         <datalist id="faculty-subject-options">
                             @foreach($subjects as $subject)

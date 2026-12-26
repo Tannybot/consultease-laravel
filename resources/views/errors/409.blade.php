@@ -2,4 +2,4 @@
 
 @section('title', __('Conflict'))
 @section('code', '409')
-@section('message', __('This account has changed. Reopen the form to try again.'))
+@section('message', __('This change is unavailable. Check the current status or existing reservations and try again.'))

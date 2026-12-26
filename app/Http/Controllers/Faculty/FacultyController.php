@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Faculty;
 
 use App\Http\Controllers\Controller;
 use App\Services\Profiles;
+use App\Services\Appointments;
 use App\Services\Scheduling;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -31,11 +32,14 @@ class FacultyController extends Controller
 
         $weekBookings = DB::table('appointment')
             ->whereIntegerInRaw('scheduleid', $upcomingSessions->pluck('scheduleid'))
-            ->whereNotIn('status', ['done', 'canceled', 'expired'])
+            ->whereIn('status', Appointments::OPEN)
             ->selectRaw('count(*) as bookings, count(distinct pid) as students')
             ->first();
 
-        return view('faculty.dashboard', compact('faculty', 'today', 'upcomingSessions', 'weekBookings'));
+        $pendingCount = DB::table('appointment')->join('schedule', 'schedule.scheduleid', '=', 'appointment.scheduleid')
+            ->where('facid', $faculty->facid)->whereIn('status', ['pending', 'reschedule_requested'])->count();
+
+        return view('faculty.dashboard', compact('faculty', 'today', 'upcomingSessions', 'weekBookings', 'pendingCount'));
     }
 
     public function appointment(Request $request)
@@ -55,13 +59,18 @@ class FacultyController extends Controller
             ->get(['scheduledate', 'scheduletime', 'title'])
             ->map(fn ($record) => (array) $record)->groupBy('scheduledate')->toArray();
 
+        if ($request->query('action') === 'review') {
+            $id = $request->validate(['id' => 'required|integer|min:1'])['id'];
+            abort_unless($this->assignedAppointment($id)->exists(), 404);
+            return redirect()->route('faculty.consultations', ['id' => $id]);
+        }
         $appointmentRecords = DB::table('schedule')
             ->join('appointment', 'schedule.scheduleid', '=', 'appointment.scheduleid')
             ->join('student', 'student.sid', '=', 'appointment.pid')
             ->where('schedule.facid', $faculty->facid)
             ->whereBetween('schedule.scheduledate', [$today, $endOfMonth])
-            ->whereNotIn('appointment.status', ['done', 'canceled', 'expired'])
-            ->select('appointment.appoid', 'schedule.title', 'student.sname',
+            ->whereIn('appointment.status', Appointments::OPEN)
+            ->select('appointment.appoid', 'appointment.status', 'schedule.title', 'student.sname',
                 'schedule.scheduledate', 'schedule.scheduletime', 'appointment.apponum')
             ->orderBy('schedule.scheduledate', 'asc')
             ->orderBy('schedule.scheduletime', 'asc')
@@ -96,7 +105,7 @@ class FacultyController extends Controller
     public function deleteAppointment(Request $request)
     {
         $data = $request->validate(['appoid' => 'required|integer|min:1']);
-        abort_unless($this->assignedAppointment($data['appoid'])->delete(), 404);
+        Appointments::change($this->authenticatedFaculty(), $data['appoid'], 'cancel');
 
         return redirect()->route('faculty.appointment');
     }
@@ -118,22 +127,13 @@ class FacultyController extends Controller
                 'label' => 'Mark as done',
             ]);
         }
-        $booking->update(['status' => 'done']);
+        $notes = $request->validate([
+            'outcome' => 'nullable|string|max:2000',
+            'follow_up' => 'nullable|string|max:1000',
+        ]);
+        Appointments::change($this->authenticatedFaculty(), $data['id'], 'complete', $notes);
 
         return redirect()->route('faculty.appointment');
-    }
-
-    public function submitReview(Request $request)
-    {
-        $data = $request->validate([
-            'appoid' => 'required|integer|min:1',
-            'rating' => 'required|integer|between:1,5',
-            'comments' => 'nullable|string|max:1000',
-        ]);
-        abort_unless($this->assignedAppointment($data['appoid'])->exists(), 404);
-
-        // Simple mock review functionality.
-        return redirect()->route('faculty.appointment')->with('review', 'success');
     }
 
     public function schedule(Request $request)
@@ -237,7 +237,7 @@ class FacultyController extends Controller
                 ->join('subject', 'faculty.subject', '=', 'subject.id')
                 ->select('appointment.appoid', 'appointment.appodate', 'schedule.scheduletime', 'schedule.title', 'subject.sname as subject_name', 'appointment.status')
                 ->where('schedule.facid', $id)
-                ->whereIn('appointment.status', ['done', 'expired']);
+                ->whereIn('appointment.status', ['done', 'completed', 'no_show', 'expired']);
 
             if ($request->has('from_date') && !empty($request->input('from_date'))) {
                 $query->where('appointment.appodate', '>=', $request->input('from_date'));
@@ -295,6 +295,12 @@ class FacultyController extends Controller
                             'start_time' => 'Enter both times with the end after the start, or clear both to remove the slot.',
                         ]);
                     }
+                    foreach ($slots as $other) {
+                        if ($day == $other['day_of_week'] && strtotime($start) < strtotime($other['end_time'])
+                            && strtotime($end) > strtotime($other['start_time'])) {
+                            throw ValidationException::withMessages(['start_time' => 'Weekly intervals cannot overlap.']);
+                        }
+                    }
                     $slots[] = [
                         'facid' => $faculty->facid, 'day_of_week' => $day,
                         'start_time' => $start, 'end_time' => $end,
@@ -304,6 +310,17 @@ class FacultyController extends Controller
 
             DB::transaction(function () use ($faculty, $slots) {
                 abort_unless(DB::table('faculty')->where('facid', $faculty->facid)->lockForUpdate()->first(), 404);
+                $stored = DB::table('schedule as s')->join('appointment as a', 'a.scheduleid', '=', 's.scheduleid')
+                    ->where('facid', $faculty->facid)->whereIn('a.status', Appointments::OPEN)
+                    ->where('scheduledate', '>=', date('Y-m-d'))->distinct()->get(['scheduledate','scheduletime']);
+                foreach ($stored as $reservation) {
+                    $day = date('N', strtotime($reservation->scheduledate));
+                    $time = strtotime($reservation->scheduletime);
+                    if (!collect($slots)->contains(fn ($slot) => $slot['day_of_week'] == $day
+                        && strtotime($slot['start_time']) <= $time && strtotime($slot['end_time']) >= $time)) {
+                        throw ValidationException::withMessages(['start_time' => 'Resolve bookings outside these hours first.']);
+                    }
+                }
                 DB::table('faculty_availability')->where('facid', $faculty->facid)->delete();
                 if ($slots) {
                     DB::table('faculty_availability')->insert($slots);

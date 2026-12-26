@@ -38,8 +38,9 @@ class ConsultationTest extends ConsultEaseTestCase
         $this->get("/student/appointment?action=add&id=$id")->assertOk()->assertSee('Book Now');
         $this->assertDatabaseCount('appointment', 0);
         $this->post("/student/appointment?action=add&id=$id")->assertSessionHas('booked_schedule')->assertRedirect('/student/appointment');
-        $this->assertDatabaseHas('appointment', ['scheduleid' => $id, 'pid' => 1, 'status' => 'booked', 'apponum' => 1]);
-        $this->get('/student/appointment')->assertOk()->assertSee('emailjs.send');
+        $this->assertDatabaseHas('appointment', ['scheduleid' => $id, 'pid' => 1, 'status' => 'pending', 'apponum' => 1]);
+        $this->get('/student/appointment')->assertOk()->assertSee('pending')->assertDontSee('emailjs.send');
+        $this->assertDatabaseCount('notification_delivery', 2);
         $this->post("/student/appointment?action=add&id=$id")->assertSessionMissing('booked_schedule')->assertSessionHas('error');
         $this->post('/student/appointment', ['sheduledate' => $this->scheduleInput()['date']])
             ->assertOk()->assertSee('Lab questions');

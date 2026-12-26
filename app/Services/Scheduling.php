@@ -11,78 +11,59 @@ use Illuminate\Support\Facades\Log;
 
 class Scheduling
 {
-    public function create(Student $creator, array $data): bool
+    public function create(Model $creator, array $data, ?int &$created = null): bool
     {
-        return DB::transaction(function () use ($creator, $data) {
+        return DB::transaction(function () use ($creator, $data, &$created) {
             $faculty = DB::table('faculty')->where('facid', $data['docid'])->lockForUpdate()->first();
             if (!$faculty) {
                 return false;
             }
-            $time = date('H:i:s', strtotime($data['time']));
-            $available = DB::table('faculty_availability')
-                ->where('facid', $data['docid'])
-                ->where('day_of_week', date('N', strtotime($data['date'])))
-                ->whereTime('start_time', '<=', $time)
-                ->whereTime('end_time', '>=', $time)
-                ->lockForUpdate()->first();
-
-            if (!$available) {
+            if (!Appointments::available($data['docid'], $data['date'], $data['time'])
+                || DB::table('schedule')->where('facid', $data['docid'])->where('scheduledate', $data['date'])
+                    ->whereTime('scheduletime', date('H:i:s', strtotime($data['time'])))->exists()) {
                 return false;
             }
 
-            $id = DB::table('schedule')->insertGetId([
+            $created = $id = DB::table('schedule')->insertGetId([
                 'facid' => $data['docid'], 'title' => $data['title'], 'nop' => $data['nop'],
                 'scheduledate' => $data['date'], 'scheduletime' => $data['time'],
             ], 'scheduleid');
-            DB::table('schedule_creators')->insert(['scheduleid' => $id, 'sid' => $creator->sid]);
+            if ($creator instanceof Student) {
+                DB::table('schedule_creators')->insert(['scheduleid' => $id, 'sid' => $creator->sid]);
+            }
 
             return true;
         });
     }
 
-    // All competing bookings and whole-session deletions lock the schedule first.
-    public function book(Student $student, int $id): ?string
+    public function book(Student $student, int $id, array $details = []): ?string
     {
-        return DB::transaction(function () use ($student, $id) {
-            $schedule = DB::table('schedule')->where('scheduleid', $id)->lockForUpdate()->first();
-            if (!$schedule || $schedule->scheduledate < date('Y-m-d')) {
+        $faculty = DB::table('schedule')->where('scheduleid', $id)->value('facid');
+
+        return DB::transaction(function () use ($student, $faculty, $id, $details) {
+            abort_unless(DB::table('student')->where('sid', $student->sid)->lockForUpdate()->first(), 404);
+            if (!DB::table('faculty')->where('facid', $faculty)->lockForUpdate()->first()) {
                 return 'This session is no longer available.';
             }
-
-            $bookings = DB::table('appointment')->where('scheduleid', $id)
-                ->selectRaw('count(*) as total, max(apponum) as last_number, count(case when pid = ? then 1 end) as mine', [$student->sid])
-                ->first();
-            if ($bookings->mine) {
-                return 'You have already booked this session.';
+            $slot = DB::table('schedule')->where('scheduleid', $id)->where('facid', $faculty)->lockForUpdate()->first();
+            [$error, $number] = Appointments::seat($slot, $student->sid);
+            if ($error) {
+                return $error;
             }
-            if ($bookings->total >= $schedule->nop) {
-                return 'This session is already full.';
-            }
-
-            DB::table('appointment')->insert([
-                'pid' => $student->sid, 'scheduleid' => $id, 'status' => 'booked',
-                'appodate' => date('Y-m-d'), 'apponum' => max($bookings->total, $bookings->last_number) + 1,
-            ]);
+            $values = [
+                'pid' => $student->sid, 'scheduleid' => $id, 'status' => 'pending',
+                'appodate' => date('Y-m-d'), 'apponum' => $number,
+            ] + array_intersect_key($details, array_flip(['mode', 'category', 'purpose', 'accommodation']));
+            $booking = DB::table('appointment')->insertGetId($values, 'appoid');
+            Appointments::record($student, (object) ($values + ['appoid' => $booking, 'facid' => $faculty]), 'pending');
 
             return null;
-        });
+        }, 3);
     }
 
     public function cancel(Student $student, int $appointmentId): void
     {
-        $booking = DB::table('appointment')->where('appoid', $appointmentId)->where('pid', $student->sid);
-        $id = $booking->value('scheduleid');
-        abort_unless($id, 404);
-
-        DB::transaction(function () use ($booking, $id, $student) {
-            $schedule = DB::table('schedule')->where('scheduleid', $id)->lockForUpdate()->first();
-            abort_unless($schedule && $booking->where('scheduleid', $id)->delete(), 404);
-
-            // Preserve last-booking cleanup only when the cancelling student created the session.
-            if ($this->isCreator($student, $id) && !DB::table('appointment')->where('scheduleid', $id)->exists()) {
-                DB::table('schedule')->where('scheduleid', $id)->delete();
-            }
-        });
+        Appointments::change($student, $appointmentId, 'cancel');
     }
 
     /** @param Student|Faculty|Admin $actor */
@@ -97,6 +78,7 @@ class Scheduling
             } elseif ($actor instanceof Student) {
                 abort_unless($this->isCreator($actor, $id), 403);
                 $others = DB::table('appointment')->where('scheduleid', $id)
+                    ->whereNotIn('status', Appointments::RELEASED)
                     ->where(function ($query) use ($actor) {
                         $query->whereNull('pid')->orWhere('pid', '<>', $actor->sid);
                     })->exists();
@@ -105,6 +87,19 @@ class Scheduling
                 abort_unless($actor instanceof Admin, 403);
             }
 
+            $bookings = DB::table('appointment')->where('scheduleid', $id)->lockForUpdate()->get();
+            abort_if(DB::table('feedback')->whereIn('appoid', $bookings->pluck('appoid'))->exists(), 409);
+            $protected = ['pending', 'confirmed', 'reschedule_requested', 'completed', 'no_show'];
+            foreach ($bookings as $booking) {
+                abort_if(in_array($booking->status, $protected), 409,
+                    'This session has consultation records. Manage individual appointments instead.');
+                if (in_array($booking->status, Appointments::OPEN)) {
+                    $booking->facid = $schedule->facid;
+                    Appointments::record($actor, $booking, 'cancelled');
+                }
+            }
+            abort_if(DB::table('appointment')->where('proposed_schedule', $id)->exists(), 409);
+            Activity::audit($actor, 'schedule.delete', $id);
             DB::table('appointment')->where('scheduleid', $id)->delete();
             DB::table('schedule')->where('scheduleid', $id)->delete();
         });

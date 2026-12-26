@@ -82,6 +82,7 @@ test("admin add, reset, view, edit, remove, and sign out", async ({ page, isMobi
 });
 
 test("browser POST routes reject requests without a token", async ({ page }) => {
+  test.setTimeout(90000);
   await page.goto("/login");
   const paths = [
     "login",
@@ -100,6 +101,23 @@ test("browser POST routes reject requests without a token", async ({ page }) => 
       ["settings", "settings/edit", "settings/delete"].map((path) => role + "/" + path),
     ),
     "student/faculty",
+    "admin/announcements",
+    "admin/accounts/student",
+    "admin/accounts/access",
+    "admin/catalog",
+    "admin/academics",
+    "admin/settings",
+    "faculty/academics",
+    "faculty/messages",
+    "student/messages",
+    "student/submit-review",
+    "student/concerns",
+    "student/concerns/update",
+    "faculty/concerns/update",
+    "admin/concerns/update",
+    "student/consultations",
+    "faculty/consultations",
+    "faculty/availability",
     "student/schedule/add",
     "student/appointment",
     "faculty/appointment/done",

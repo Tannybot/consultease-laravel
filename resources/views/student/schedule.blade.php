@@ -20,6 +20,16 @@
                 <option value="{{ $t->title }}"></option>
             @endforeach
         </datalist>
+        <select class="input-text" name="seats" aria-label="Seat availability">
+            <option value="">All sessions</option>
+            <option value="available" {{ request('seats') === 'available' ? 'selected' : '' }}>Open seats</option>
+            <option value="mine" {{ request('seats') === 'mine' ? 'selected' : '' }}>My bookings</option>
+        </select>
+        <select class="input-text" name="sort" aria-label="Sort sessions">
+            <option value="soonest">Soonest first</option>
+            <option value="latest" {{ request('sort') === 'latest' ? 'selected' : '' }}>Latest first</option>
+            <option value="faculty" {{ request('sort') === 'faculty' ? 'selected' : '' }}>Faculty name</option>
+        </select>
         <button type="submit" class="btn-primary btn"><x-icon name="search" /> Search</button>
         @if($searchQuery != '')
             <a class="ce-link" href="{{ route('student.schedule') }}">Clear</a>
@@ -80,18 +90,19 @@
                     <div class="record-card__actions">
                         @if($isBooked)
                             @php $bookedAppoId = $sched->bookingId; @endphp
-                            <a href="?action=drop&id={{ $bookedAppoId }}&title={{ urlencode($sched->title) }}&doc={{ urlencode($sched->facname) }}" class="login-btn btn-primary-soft btn"><x-icon name="cancel" /> Cancel Booking</a>
+                            <a href="?action=drop&id={{ $bookedAppoId }}" class="login-btn btn-primary-soft btn"><x-icon name="cancel" /> Cancel Booking</a>
+                        @elseif(strtotime($sched->scheduledate.' '.$sched->scheduletime) <= time())
+                            <span class="state">Started</span>
+                        @elseif(!$sched->within_hours)
+                            <span class="state">Outside current hours</span>
                         @elseif($isFull)
-                            <button class="btn" disabled><x-icon name="lock" /> Session Full</button>
+                            <span class="state"><x-icon name="lock" /> Session Full</span>
                         @else
-                            <form action="{{ route('student.appointment.filter', ['action' => 'add', 'id' => $sched->scheduleid]) }}" method="POST">
-                                @csrf
-                                <button type="submit" class="login-btn btn-primary btn">Book Now <x-icon name="arrow" /></button>
-                            </form>
+                            <a class="login-btn btn-primary btn" href="{{ route('student.appointment', ['action' => 'add', 'id' => $sched->scheduleid]) }}">Book Now <x-icon name="arrow" /></a>
                         @endif
 
                         @if($sched->canDelete)
-                            <a href="?action=delete-session&id={{ $sched->scheduleid }}&title={{ urlencode($sched->title) }}&doc={{ urlencode($sched->facname) }}" class="login-btn btn danger"><x-icon name="trash" /> Delete Session</a>
+                            <a href="?action=delete-session&id={{ $sched->scheduleid }}" class="login-btn btn danger"><x-icon name="trash" /> Delete Session</a>
                         @endif
                     </div>
                 </div>
@@ -132,7 +143,7 @@
                             <div class="full auth-field">
                                 <label for="purpose" class="form-label">Purpose (optional)</label>
                                 <input id="purpose" value="{{ is_scalar(old('purpose')) ? old('purpose') : '' }}" type="text" name="purpose" maxlength="1000" class="input-text" placeholder="Planning note" aria-describedby="purpose-note">
-                                <small id="purpose-note">Only the session title is saved. Include your topic in the title.</small>
+                                <small id="purpose-note">Review your private note when booking. Session titles are public.</small>
                             </div>
                             <div class="full auth-field">
                                 <label for="docid" class="form-label">Select faculty</label>
@@ -188,7 +199,7 @@
                 <h2>Cancel this appointment?</h2>
                 <a class="close" aria-label="Close" href="{{ url('/student/schedule') }}"><x-icon name="close" /></a>
                 <div class="content">
-                    If you created this session and yours is the last booking, the session will also be removed.<br><br>
+                    This releases your seat.<br><br>
                     Faculty name: <b>{{ $docParam }}</b><br>
                     Session title: <b>{{ $titleParam }}</b>
                 </div>

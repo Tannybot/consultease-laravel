@@ -5,6 +5,7 @@
         <div class="status-banner status-banner--success" role="status">{{ session('success') }}</div>
     @endif
 
+    <a class="ce-link" href="{{ route('student.consultations') }}">History, decisions and rescheduling <x-icon name="arrow" /></a>
     <div class="page-card">
         <div class="page-card__header">
             <div>
@@ -40,6 +41,7 @@
                 @foreach($appointments as $appo)
                     <div class="record-card">
                         <div>
+                            <span class="state">{{ str_replace('_', ' ', $appo->status) }}</span>
                             <h3 class="record-card__title">{{ $appo->title }}</h3>
                             <p class="record-card__copy">{{ $appo->facname }}</p>
                         </div>
@@ -56,7 +58,8 @@
                         </div>
 
                         <div class="record-card__actions">
-                            <a href="?action=drop&id={{ $appo->appoid }}&title={{ urlencode($appo->title) }}&doc={{ urlencode($appo->facname) }}" class="login-btn btn-primary-soft btn"><x-icon name="cancel" /> Cancel Booking</a>
+                            <a class="ce-link" href="{{ route('student.consultations', ['id' => $appo->appoid]) }}">Manage</a>
+                            <a href="?action=drop&id={{ $appo->appoid }}" class="login-btn btn-primary-soft btn"><x-icon name="cancel" /> Cancel Booking</a>
                         </div>
                     </div>
                 @endforeach
@@ -73,7 +76,7 @@
                     <h2>Cancel this booking?</h2>
                     <a class="close" aria-label="Close" href="{{ url('/student/appointment') }}"><x-icon name="close" /></a>
                     <div class="content">
-                        If you created this session and yours is the last booking, the session will also be removed.<br><br>
+                        This releases your seat.<br><br>
                         Faculty name: <b>{{ $docParam }}</b><br>
                         Session title: <b>{{ $titleParam }}</b>
                     </div>
@@ -90,7 +93,5 @@
         </div>
     @endif
 
-    @if($booked)
-        @include('student.booking-email')
-    @endif
+
 @endsection

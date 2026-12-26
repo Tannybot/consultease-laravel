@@ -26,6 +26,8 @@ trait CreatesApplication
             'database.connections.sqlite.foreign_key_constraints' => true,
             'session.driver' => 'array',
             'app.debug' => false,
+            'college.support' => true,
+            'college.dean' => null,
             'services.google.client_id' => 'test',
             'services.google.client_secret' => bin2hex(random_bytes(16)),
             'services.emailjs' => ['user_id' => null, 'service_id' => null, 'template_id' => null],

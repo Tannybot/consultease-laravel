@@ -30,8 +30,9 @@ return [
         'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
     ],
 
-    // These identifiers are intentionally visible to the browser. Never configure a private key here.
+    // Server-side only. Use a generic notification template.
     'emailjs' => [
+        'accessToken' => env('EMAILJS_PRIVATE_KEY'),
         'user_id' => env('EMAILJS_USER_ID'),
         'service_id' => env('EMAILJS_SERVICE_ID'),
         'template_id' => env('EMAILJS_TEMPLATE_ID'),

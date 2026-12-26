@@ -1,6 +1,8 @@
 # ConsultEase
 
-Students schedule consultations, faculty manage availability and appointments, and administrators oversee the directory and sessions. The live application is Laravel with Blade. A separately built React feature handles the notification drawer.
+Students book consultations, contact faculty and raise concerns. Faculty manage availability, consultation records and support requests. The Dean handles confidential reports, escalations, academic management and college analytics. The live application is Laravel with Blade. A separately built React feature handles the notification drawer.
+
+See the [college implementation record](IMPLEMENTATION_PROGRESS.md) and [release and rollback guide](COLLEGE_ROLLOUT.md) before running the updated application against an existing database. The three new migrations are required.
 
 Start with [architecture](ARCHITECTURE.md), [route inventory](FEATURE_INVENTORY.md), [migration plan](MIGRATION_PLAN.md) and [verification history](PROGRESS.md). The inventory captures the original behavior. [Changelog](CHANGELOG.md) records the changes since then.
 
@@ -37,11 +39,11 @@ php artisan storage:link
 php artisan serve
 ```
 
-Set NOTIFICATIONS_BUNDLE=false to select the Blade drawer. Use this environment variable with `npm run test:e2e -- notifications.spec.ts` in frontend/ to exercise the fallback. Cross-origin clients need approved comma-separated origins in CORS_ALLOWED_ORIGINS. The defaults support same-origin requests. Set EMAILJS_USER_ID, EMAILJS_SERVICE_ID and EMAILJS_TEMPLATE_ID only to public browser identifiers. A missing configuration leaves bookings intact and reports the delivery failure. Use APP_DEBUG=false and SESSION_SECURE_COOKIE=true for HTTPS deployments.
+Set NOTIFICATIONS_BUNDLE=false to select the Blade drawer. Use this environment variable with `npm run test:e2e -- notifications.spec.ts` in frontend/ to exercise the fallback. Cross-origin clients need approved comma-separated origins in CORS_ALLOWED_ORIGINS. The defaults support same-origin requests. Follow the [server-side EmailJS setup](COLLEGE_ROLLOUT.md#emailjs-and-scheduling). A missing configuration leaves committed alerts in the delivery queue. Use APP_DEBUG=false and SESSION_SECURE_COOKIE=true for HTTPS deployments.
 
 Register a faculty account, set available hours, then register a student to try scheduling. Administrator provisioning is optional. The database seeder reads **process environment** variables CONSULTEASE_ADMIN_EMAIL and CONSULTEASE_ADMIN_PASSWORD (12–72 bytes). Supply them only to the local seeding process using your secret manager. Run `php artisan db:seed` only on the intended new development database. It does not reset existing credentials.
 
-The root npm scripts are the independent legacy Mix build. Build the new asset in frontend/ and ship public/build/notifications.js with the server. Without it the original drawer is used. For Google sign-in configure the three GOOGLE_ variables in .env.example. The existing browser EmailJS integration attempts delivery after a confirmed reservation. Use the isolated browser tests for offline testing. In deployment the Laravel scheduler needs an external runner for appointment expiry.
+The root npm scripts are the independent legacy Mix build. Build the new asset in frontend/ and ship public/build/notifications.js with the server. Without it the original drawer is used. For Google sign-in configure the three GOOGLE_ variables in .env.example. For isolated support testing set COLLEGE_SUPPORT_ENABLED=true and configure a synthetic Dean account. In deployment the Laravel scheduler needs an external runner for expiry, reminders and outbox delivery.
 
 **Existing installations** need the additive schedule_creators migration before the new scheduling code is enabled. Verify keys and a restorable backup first. See [rollout and rollback](MIGRATION_PLAN.md). The locked Laravel version is past its support window. Treat the audit and security work as a prerequisite to deployment review.
 

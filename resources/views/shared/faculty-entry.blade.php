@@ -12,7 +12,8 @@
         </span>
         <div>
             <h2>{{ $person->facname }} <x-icon name="diagonal" /></h2>
-            <p class="faculty-subject"><x-icon name="book" /> {{ $person->subject_name ?: 'No subject listed' }}</p>
+            <p class="faculty-subject"><x-icon name="book" /> {{ $person->offerings ?: 'No subject listed' }}</p>
+            @if($person->programs)<p>{{ $person->programs }}</p>@endif
             <p><x-icon name="mail" /> <span>{{ $emailParts[0] }}<wbr>{{ isset($emailParts[1]) ? '@'.$emailParts[1] : '' }}</span></p>
         </div>
     </a>

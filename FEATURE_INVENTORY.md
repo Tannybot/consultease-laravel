@@ -1,5 +1,7 @@
 # Feature and route inventory
 
+See [college routes and release notes](COLLEGE_ROLLOUT.md) for the December 27 additions and lifecycle changes. The older inventory below predates the server-side email outbox, persistent feedback and restricted concern workflow.
+
 Baseline behavior of all 60 routes in routes/web.php plus the application route in routes/api.php. Paths below omit the role prefix within each section. POST web forms use CSRF fields. Dialogs generally use action, id and display fields in the query string. Error codes and misspelled form field names are part of the existing contract. See [changes](CHANGELOG.md) for differences after this baseline.
 
 ## Current differences from the baseline below

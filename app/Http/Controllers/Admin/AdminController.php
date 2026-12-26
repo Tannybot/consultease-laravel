@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Services\Profiles;
+use App\Services\Appointments;
 use App\Services\Scheduling;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -28,8 +29,8 @@ class AdminController extends Controller
             ->join('appointment', 'schedule.scheduleid', '=', 'appointment.scheduleid')
             ->join('student', 'student.sid', '=', 'appointment.pid')
             ->join('faculty', 'schedule.facid', '=', 'faculty.facid')
-            ->select('appointment.appoid', 'schedule.scheduleid', 'schedule.title', 'faculty.facname', 'student.sname', 'schedule.scheduledate', 'schedule.scheduletime', 'appointment.apponum', 'appointment.appodate')
-            ->whereNotIn('appointment.status', ['done', 'canceled', 'expired'])
+            ->select('appointment.appoid', 'appointment.status', 'schedule.scheduleid', 'schedule.title', 'faculty.facname', 'student.sname', 'schedule.scheduledate', 'schedule.scheduletime', 'appointment.apponum', 'appointment.appodate')
+            ->whereIn('appointment.status', Appointments::OPEN)
             ->where('schedule.scheduledate', '>=', $today)
             ->where('schedule.scheduledate', '<=', $nextweek)
             ->orderBy('schedule.scheduledate')
@@ -46,7 +47,12 @@ class AdminController extends Controller
             ->orderBy('schedule.scheduletime')
             ->get();
 
-        return view('admin.dashboard', compact(
+        $pending = DB::table('appointment')->where('status','pending')->count();
+        $trend = DB::table('concerns')->where('created_at', '>=', now()->startOfMonth())
+            ->where(fn ($q) => $q->whereNull('dean_ref')->orWhere('dean_ref', \App\Services\Activity::ref($admin)))
+            ->selectRaw("count(*) as total, count(case when status in ('resolved', 'closed') then 1 end) as resolved")->first();
+
+        return view('admin.dashboard', compact('pending', 'trend',
             'admin', 'today', 'nextweek', 'facultyCount', 'studentCount', 'appointmentCount', 'scheduleCount', 'upcomingAppointments', 'upcomingSessions'
         ));
     }
@@ -174,7 +180,7 @@ class AdminController extends Controller
             ->join('schedule', 'schedule.scheduleid', '=', 'appointment.scheduleid')
             ->join('student', 'student.sid', '=', 'appointment.pid')
             ->join('faculty', 'schedule.facid', '=', 'faculty.facid')
-            ->select('appointment.appoid', 'schedule.scheduleid', 'schedule.title', 'faculty.facname', 'student.sname', 'schedule.scheduledate', 'schedule.scheduletime', 'appointment.apponum', 'appointment.appodate')
+            ->select('appointment.appoid', 'appointment.status', 'schedule.scheduleid', 'schedule.title', 'faculty.facname', 'student.sname', 'schedule.scheduledate', 'schedule.scheduletime', 'appointment.apponum', 'appointment.appodate')
             ->whereNotIn('appointment.status', ['expired']);
 
         $appointments = $this->filteredRecords($request, $query);
@@ -195,7 +201,7 @@ class AdminController extends Controller
     public function deleteAppointment(Request $request)
     {
         $id = $request->validate(['id' => 'required|integer|min:1'])['id'];
-        DB::table('appointment')->where('appoid', $id)->delete();
+        Appointments::change($this->authenticatedAdmin(), $id, 'cancel');
         return redirect('/admin/appointment');
     }
 
@@ -221,6 +227,10 @@ class AdminController extends Controller
         $studentDetails = $action === 'view' && $id
             ? DB::table('student')->where('sid', $id)->first(['sid', 'sname', 'semail', 'stel', 'profile_pic', 'sdob', 'saddress'])
             : null;
+
+        if ($studentDetails) {
+            \App\Services\Activity::audit($admin, 'student.view', $studentDetails->sid);
+        }
 
         return view('admin.student', compact(
             'admin', 'today', 'action', 'id', 'students', 'studentDetails', 'studentDataList'

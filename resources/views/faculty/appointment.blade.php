@@ -1,6 +1,7 @@
 @extends('layouts.workspace', ['role' => 'faculty', 'page' => 'appointment'])
 
 @section('content')
+    <a class="ce-link" href="{{ route('faculty.consultations') }}">Manage requests and outcomes <x-icon name="arrow" /></a>
 @php
         // Pure PHP helper function to render calendar
         $buildCalendar = function ($month, $year, $schedules, $appointments) {
@@ -88,31 +89,7 @@
 @endsection
 
 @section('dialogs')
-<dialog id="review-modal" class="review-modal" aria-label="Review student">
-       <button type="button" class="close" aria-label="Close" onclick="closeReviewModal()"><x-icon name="close" /></button>
-       <h3>Review Student</h3>
-       <p class="review-notice" role="status"><x-icon name="alert" /> Reviews are unavailable. Ratings and comments cannot be saved.</p>
-       <form id="review-form" action="{{ url('/faculty/submit-review') }}" method="post">
-           @csrf
-           <input type="hidden" name="appoid" id="review-appoid">
-           <fieldset disabled>
-           <label>Rating:</label>
-           <div class="stars" role="radiogroup" aria-label="Rating">
-               <input type="radio" id="star5" name="rating" value="5" aria-label="5 out of 5"><label for="star5"><x-icon name="star" /></label>
-               <input type="radio" id="star4" name="rating" value="4" aria-label="4 out of 5"><label for="star4"><x-icon name="star" /></label>
-               <input type="radio" id="star3" name="rating" value="3" aria-label="3 out of 5"><label for="star3"><x-icon name="star" /></label>
-               <input type="radio" id="star2" name="rating" value="2" aria-label="2 out of 5"><label for="star2"><x-icon name="star" /></label>
-               <input type="radio" id="star1" name="rating" value="1" aria-label="1 out of 5"><label for="star1"><x-icon name="star" /></label>
-           </div>
-           <label for="review-comments">Comments (optional)</label>
-           <textarea id="review-comments" name="comments" placeholder="Leave your comments here..."></textarea>
-           </fieldset>
-           <div class="buttons">
-               <button type="button" class="btn btn-primary-soft" onclick="closeReviewModal()">Cancel</button>
-               <button type="submit" class="btn btn-primary" disabled>Submit Review</button>
-           </div>
-       </form>
-   </dialog>
+
 
 @if($action=='drop')
     <div class="overlay">
@@ -146,11 +123,7 @@
                         <div class="book-student">{{ $booking['sname'] }}</div>
                         <div class="book-meta">{{ $booking['title'] }} · {{ $booking['scheduletime'] }} · #{{ $booking['apponum'] }}</div>
                         <div class="book-actions">
-                            <form action="{{ route('faculty.appointment.done') }}" method="POST">
-                                @csrf
-                                <input type="hidden" name="id" value="{{ $booking['appoid'] }}">
-                                <button class="btn-done" type="submit"><x-icon name="tick" /> Done</button>
-                            </form>
+                            <a class="ce-link" href="{{ route('faculty.consultations', ['id' => $booking['appoid']]) }}">Manage</a>
                             <form action="{{ route('faculty.appointment') }}" method="GET">
                                 <input type="hidden" name="action" value="drop">
                                 <input type="hidden" name="id" value="{{ $booking['appoid'] }}">
@@ -191,13 +164,7 @@
                 });
             });
 
-            // Check for review action
-            const urlParams = new URLSearchParams(window.location.search);
-            if (urlParams.get('action') === 'review') {
-                const appoid = urlParams.get('id');
-                document.getElementById('review-appoid').value = appoid;
-                document.getElementById('review-modal').showModal();
-            }
+
         });
 
         function showDetails(date) {
@@ -220,9 +187,6 @@
             }
         }
 
-        function closeReviewModal() {
-            document.getElementById('review-modal').close();
-            // Optionally clear URL parameters if wanted
-        }
+
     </script>
 @endsection

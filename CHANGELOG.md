@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- Added open-seat and reservation filters, session sorting, current-hour checks, dismissible alerts and a loading state. Hardened account revocation and confidential delivery. Documented the three additive migrations, verification evidence and release gates.
+
+- Added participant messages and feedback, course and subject management, searchable faculty assignments, account suspension, permissions, announcements, audit history and monthly or six-month consultation reports with aggregate CSV downloads.
+
+- Students can submit independent concerns or confidential reports to the assigned Dean. Added encrypted notes and supporting images, scoped access, referrals, decisions, student reopening and resolution history.
+
+- Faculty can publish sessions, block dates, decide requests and record outcomes. Students can review booking details and negotiate a new time. Added protected consultation history, a collapsible desktop menu and server-side EmailJS delivery with in-app updates and reminders.
+
 - Added a sun and moon switch for light and dark mode across public pages, account forms and all three workspaces. ConsultEase follows the device theme until you choose one and remembers your choice in that browser. The home page still lets you change the valley scene separately.
 - The home page now introduces ConsultEase with four slides for Welcome, Students, Faculty and FAQs. Use the slide links, arrow buttons, keyboard or a swipe. Guide search, shortcuts and bookmarked steps open the relevant slide. The public pages, account forms and all three workspaces now share a softly rounded frame.
 - Added a public About Us page with the developer’s biography, portrait, college seal and the story behind ConsultEase. Open it beside Sign in in the home header, from the navigation menu or from any workspace footer. The home footer now reads “ConsultEase created since 2026” in small, muted text. Signed-in visitors can return to their dashboard.

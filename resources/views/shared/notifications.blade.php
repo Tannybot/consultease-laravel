@@ -86,7 +86,9 @@
 
         async function refresh(signal) {
             const options = { signal, mode: 'same-origin', redirect: 'error', cache: 'no-store' };
-            notifList.replaceChildren(element('div', 'notification-state', 'Loading notifications...'));
+            const loading = element('div', 'notification-state', 'Loading notifications...');
+            loading.setAttribute('role', 'status');
+            notifList.replaceChildren(loading);
             let reading = false;
             try {
                 const response = await fetch('{{ route("notifications.fetch") }}', {

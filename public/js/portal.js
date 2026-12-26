@@ -23,6 +23,10 @@
     // Respect local form handlers and keep the submitter in the POST payload.
     document.addEventListener('submit', event => {
         const form = event.target;
+        if (form.dataset.confirm && !window.confirm(form.dataset.confirm)) {
+            event.preventDefault();
+            return;
+        }
         if (event.defaultPrevented || form.method !== 'post' || form.target) return;
         if (form.getAttribute('aria-busy') === 'true') {
             event.preventDefault();
@@ -69,6 +73,33 @@
 (() => {
     const workspace = document.querySelector('.workspace');
     if (!workspace) return;
+
+    const rail = workspace.querySelector('.rail-toggle');
+    if (rail) {
+        rail.hidden = false;
+        const setRail = folded => {
+            document.body.classList.toggle('folded', folded);
+            rail.setAttribute('aria-expanded', String(!folded));
+        };
+        try { setRail(localStorage.getItem('ce.folded') === '1'); } catch {}
+        rail.addEventListener('click', () => {
+            const folded = !document.body.classList.contains('folded');
+            setRail(folded);
+            try { localStorage.setItem('ce.folded', folded ? '1' : '0'); } catch {}
+        });
+    }
+
+    for (const notice of workspace.querySelectorAll('main > .status-banner--success')) {
+        const message = document.createElement('span');
+        message.textContent = notice.textContent;
+        notice.replaceChildren(message);
+        const close = document.createElement('button');
+        close.setAttribute('aria-label', 'Dismiss notification');
+        close.type = 'button';
+        close.textContent = 'Dismiss';
+        close.addEventListener('click', () => notice.remove());
+        notice.append(close);
+    }
 
     const inbox = workspace.querySelector('.ce-inbox');
     const bell = workspace.querySelector('#notification-btn');

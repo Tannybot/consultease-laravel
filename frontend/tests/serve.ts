@@ -16,6 +16,10 @@ const env = {
   APP_KEY: "base64:" + randomBytes(32).toString("base64"),
   APP_URL: "http://127.0.0.1:18763",
   APP_ENV: "browser",
+  COLLEGE_SUPPORT_ENABLED: "true",
+  COLLEGE_DEAN_EMAIL: "admin@example.test",
+  EMAILJS_PRIVATE_KEY: "",
+  BCRYPT_ROUNDS: "4",
   EMAILJS_USER_ID: "fixture",
   EMAILJS_SERVICE_ID: "fixture",
   EMAILJS_TEMPLATE_ID: "fixture",
@@ -36,7 +40,10 @@ const env = {
   LOG_CHANNEL: "stderr",
 };
 execFileSync("php", ["artisan", "migrate", "--seed", "--no-interaction"], { cwd, env });
-const server = spawn("php", ["-S", "127.0.0.1:18763", "-t", "public", "server.php"], {
+const phpFlags = process.env.BROWSER_OPCACHE
+  ? ["-d", "zend_extension=opcache", "-d", "opcache.enable_cli=1"]
+  : [];
+const server = spawn("php", [...phpFlags, "-S", "127.0.0.1:18763", "-t", "public", "server.php"], {
   cwd,
   env,
   stdio: "inherit",

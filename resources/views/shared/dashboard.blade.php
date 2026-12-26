@@ -20,6 +20,32 @@
     @include('shared.posters')
 </section>
 
+@if(config('college.support'))
+    @php
+        $owner = request()->attributes->get('role_profile');
+        $support = \App\Services\Concerns::visible($owner)->whereNotIn('status', ['resolved', 'closed']);
+    @endphp
+    <div class="panel split">
+        <a class="ce-link" href="{{ route($owner->getTable().'.concerns') }}">Open concerns ({{ $support->count() }})</a>
+        @if($owner->getTable() === 'student')
+            <a class="ce-link" href="{{ route('student.concerns', ['new'=>'faculty']) }}">Raise a concern</a>
+            <a class="ce-link" href="{{ route('student.concerns', ['new'=>'dean']) }}">Confidential report to Dean</a>
+        @elseif($owner->getTable() === 'admin')
+            <a class="ce-link" href="{{ route('admin.concerns', ['queue'=>'escalated']) }}">Escalated ({{ (clone $support)->where('confidential', false)->count() }})</a>
+            <a class="ce-link" href="{{ route('admin.concerns', ['queue'=>'confidential']) }}">Confidential ({{ (clone $support)->where('confidential', true)->count() }})</a>
+        @endif
+    </div>
+@endif
+@php
+    $latest = \App\Models\Auth\WebNotification::inbox(request()->attributes->get('role_profile'))
+        ->where('is_read', false)->orderByDesc('id')->first(['title','created_at']);
+@endphp
+@if($latest)
+    <button type="button" class="panel split" onclick="document.getElementById('notification-btn').click()">
+        <span class="ce-kicker">Activity</span>
+        <span>Latest unread · {{ $latest->title }}</span><span>{{ $latest->created_at->diffForHumans() }} <x-icon name="bell" /></span>
+    </button>
+@endif
 <div class="ce-overview">
     <section class="ce-metrics">
         <div class="metric-intro">

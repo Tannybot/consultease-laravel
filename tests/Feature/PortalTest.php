@@ -136,7 +136,8 @@ class PortalTest extends ConsultEaseTestCase
             ->assertJsonValidationErrors(['subject', 'from_date']);
         $this->postJson('/faculty/submit-review', ['rating' => 9])->assertJsonValidationErrors(['rating', 'appoid']);
         $data = ['rating' => 4, 'appoid' => $booking];
-        $this->post('/faculty/submit-review', $data)->assertRedirect('/faculty/appointment');
+        $this->post('/faculty/submit-review', $data)->assertStatus(409);
+        $this->assertDatabaseCount('feedback', 0);
         $this->asRole('f', 2)->post('/faculty/submit-review', $data)->assertNotFound();
         $this->asRole('f')->post('/faculty/appointment/delete', ['appoid' => $booking])->assertRedirect('/faculty/appointment');
         $this->assertDatabaseCount('appointment', 0);

@@ -15,7 +15,7 @@ test("a second student's reservation protects the session and appears on the fac
   browser,
   baseURL,
 }) => {
-  test.setTimeout(60000);
+  test.setTimeout(110000);
   const errors: string[] = [];
   const viewport = page.viewportSize();
   const faculty = await browser.newPage({ baseURL, viewport, colorScheme: "dark" });
@@ -39,15 +39,7 @@ test("a second student's reservation protects the session and appears on the fac
       await member.route(
         (url) => url.origin !== baseURL,
         (route) => {
-          // Do not load an external delivery SDK or contact a mail provider in tests.
-          return route.fulfill({
-            contentType:
-              route.request().resourceType() === "script" ? "text/javascript" : "text/css",
-            body:
-              member === page && route.request().resourceType() === "script"
-                ? "window.emailjs = {init() {}, async send() {}};"
-                : "",
-          });
+          return route.abort();
         },
       );
       const role = member === faculty ? "faculty" : "student";
@@ -69,8 +61,11 @@ test("a second student's reservation protects the session and appears on the fac
 
     await faculty.goto("/faculty/settings?action=availability");
     await page.goto("/student/schedule?action=add-session");
-    const today = await page.locator("#date").getAttribute("min");
-    const day = new Date(today + "T00:00:00Z").getUTCDay() || 7;
+    const currentDate = await page.locator("#date").getAttribute("min");
+    const tomorrow = new Date(currentDate + "T00:00:00Z");
+    tomorrow.setUTCDate(tomorrow.getUTCDate() + 1);
+    const sessionDate = tomorrow.toISOString().slice(0, 10);
+    const day = new Date(sessionDate + "T00:00:00Z").getUTCDay() || 7;
     await faculty.locator('input[name="start_time[' + day + '][]"]').fill("08:00");
     await faculty.locator('input[name="end_time[' + day + '][]"]').fill("22:00");
     const add = faculty.getByRole("button", { name: /^Add time for/ });
@@ -86,7 +81,7 @@ test("a second student's reservation protects the session and appears on the fac
     await page.locator("#title").fill(title);
     await page.locator("#purpose").fill("Review");
     await page.locator("#docid").selectOption({ label: "Test " + uid });
-    await page.locator("#date").fill(today!);
+    await page.locator("#date").fill(sessionDate);
     await page.locator("#time").fill("07:00");
     await page.locator("#nop").fill("2");
     await page.locator("input[name='shedulesubmit']").click();
@@ -94,7 +89,7 @@ test("a second student's reservation protects the session and appears on the fac
     await expect(page.locator("#title")).toHaveValue(title);
     await expect(page.locator("#purpose")).toHaveValue("Review");
     await expect(page.locator("#docid option:checked")).toHaveText("Test " + uid);
-    await expect(page.locator("#date")).toHaveValue(today!);
+    await expect(page.locator("#date")).toHaveValue(sessionDate);
     await expect(page.locator("#nop")).toHaveValue("2");
     await page.locator("#time").fill("14:00");
     await page.locator("input[name='shedulesubmit']").click();
@@ -116,36 +111,31 @@ test("a second student's reservation protects the session and appears on the fac
     await guest.goto("/student/schedule");
     const otherCard = guest.locator(".record-card").filter({ hasText: title });
     await expect(otherCard.getByText("Delete Session")).toHaveCount(0);
-    const log = guest.waitForResponse((response) =>
-      response.url().endsWith("/api/notifications/log"),
-    );
     await otherCard.getByText("Book Now").click();
-    await expect(guest.getByText(/email to your faculty member could not be sent/)).toBeVisible();
-    expect((await log).status()).toBe(200);
+    await guest.locator('[name="purpose"]').fill("Student request");
+    await guest.getByRole("button", { name: "Book Now" }).click();
+    await expect(guest.getByText(/Awaiting faculty confirmation/)).toBeVisible();
     await guest.goto("/student/dashboard");
     await guest.keyboard.press("/");
     await expect(guest.getByRole("searchbox")).toBeFocused();
     const agenda = guest.locator(".agenda");
-    await agenda.getByRole("button", { name: "Tomorrow" }).click();
-    await expect(agenda.getByRole("status")).toBeVisible();
     await agenda.getByRole("button", { name: "Today" }).click();
+    await expect(agenda.getByRole("status")).toBeVisible();
+    await agenda.getByRole("button", { name: "Tomorrow" }).click();
     await agenda.getByText(title, { exact: true }).click();
     await expect(agenda.getByText(/Booking #/)).toBeVisible();
     await guest.locator(".poster").last().click();
     await expect(guest).toHaveURL("/student/appointment");
-    await guest.getByRole("button", { name: "Today" }).click();
-    await expect(guest.locator('input[name="sheduledate"]')).toHaveValue(today!);
+    await guest.getByRole("button", { name: "Tomorrow" }).click();
+    await expect(guest.locator('input[name="sheduledate"]')).toHaveValue(sessionDate);
     await expect(guest.locator(".record-card")).toContainText(title);
     await page.reload();
     await expect(card.getByText("Delete Session")).toHaveCount(0);
     await expect(card).toContainText("1 / 2");
 
-    // A local SDK stub exercises the success path without a delivery request.
-    const success = page.waitForResponse((response) =>
-      response.url().endsWith("/api/notifications/log"),
-    );
     await card.getByText("Book Now").click();
-    expect((await success).request().postDataJSON().title).toBe("Booking Email Sent");
+    await expect(page.locator('[name="purpose"]')).toHaveValue("Review");
+    await page.getByRole("button", { name: "Book Now" }).click();
     await page.getByText("Cancel Booking", { exact: true }).click();
     await expect(page.getByRole("dialog")).toContainText(title);
     await page.getByRole("button", { name: "Yes, cancel" }).click();
@@ -155,18 +145,28 @@ test("a second student's reservation protects the session and appears on the fac
     await expect(card).toContainText("1 / 2");
 
     await faculty.goto("/faculty/appointment");
-    await faculty.getByRole("button", { name: "Today", exact: true }).click();
-    const current = faculty.locator('[data-date="' + today + '"]');
-    await expect(current).toBeFocused();
-    const forward = today!.endsWith("-01");
-    await current.press(forward ? "ArrowRight" : "ArrowLeft");
-    await expect(current).not.toBeFocused();
-    await faculty.keyboard.press(forward ? "ArrowLeft" : "ArrowRight");
-    await expect(current).toBeFocused();
-    await current.press("Enter");
-    await expect(faculty.locator(".book-meta")).toContainText(title);
-    await expectReadable(faculty);
-    await faculty.getByRole("button", { name: /Done/ }).click();
+    if (currentDate!.slice(0, 7) === sessionDate.slice(0, 7)) {
+      await faculty.getByRole("button", { name: "Today", exact: true }).click();
+      await faculty.locator('[data-date="' + currentDate + '"]').press("ArrowRight");
+      const current = faculty.locator('[data-date="' + sessionDate + '"]');
+      await expect(current).toBeFocused();
+      const forward = sessionDate.endsWith("-01");
+      await current.press(forward ? "ArrowRight" : "ArrowLeft");
+      await expect(current).not.toBeFocused();
+      await faculty.keyboard.press(forward ? "ArrowLeft" : "ArrowRight");
+      await expect(current).toBeFocused();
+      await current.press("Enter");
+      await expect(faculty.locator(".book-meta")).toContainText(title);
+      await expectReadable(faculty);
+      await faculty.getByRole("link", { name: "Manage", exact: true }).click();
+    } else {
+      await faculty.goto("/faculty/consultations");
+    }
+    await faculty.getByRole("button", { name: "Confirm", exact: true }).click();
+    await faculty.getByText("Record outcome").click();
+    await faculty.locator('[name="outcome"]').fill("Reviewed");
+    await faculty.getByRole("button", { name: "Complete consultation" }).click();
+    await faculty.goto("/faculty/appointment");
     await expect(faculty.locator(".has-appointment")).toHaveCount(0);
     await faculty.goto("/faculty/settings?action=history");
     await expect(faculty.locator(".history-table")).toContainText(title);
@@ -180,6 +180,30 @@ test("a second student's reservation protects the session and appears on the fac
     const content = await readFile(await csv.path(), "utf8");
     expect(content).toContain(`"'=Lab, ""quoted"" <b>${uid}"`);
     expect(content.split("\r\n")).toHaveLength(2);
+    await guest.goto("/student/consultations");
+    await guest.getByText("Give feedback").click();
+    await guest.getByLabel("Rating").selectOption("5");
+    await guest.locator('[name="comments"]').fill("Reviewed together");
+    await guest.getByRole("button", { name: "Submit feedback" }).click();
+    await expect(guest.getByText("Feedback saved.")).toBeVisible();
+    await faculty.goto("/faculty/consultations");
+    await expect(faculty.getByText("Reviewed together")).toBeVisible();
+    await guest.goto("/student/messages");
+    const contacts = guest.locator('select[name="with"]');
+    const id = await contacts.locator("option").filter({ hasText: uid }).getAttribute("value");
+    await contacts.selectOption(id!);
+    await guest.getByRole("button", { name: "Open", exact: true }).click();
+    await guest.getByLabel("Private message").fill("Private <text>");
+    await guest.getByRole("button", { name: "Send message" }).click();
+    await expect(guest.getByText("Message sent.")).toBeVisible();
+    await faculty.goto("/faculty/messages");
+    await faculty.locator("a.queue-row").first().click();
+    await expect(faculty.getByText("Private <text>")).toBeVisible();
+    await faculty.getByLabel("Private message").fill("Reply");
+    await faculty.getByRole("button", { name: "Send message" }).click();
+    await expect(faculty.getByText("Message sent.")).toBeVisible();
+    await guest.reload();
+    await expect(guest.getByText("Reply", { exact: true })).toBeVisible();
     expect(errors).toEqual([]);
   } finally {
     await faculty.close();

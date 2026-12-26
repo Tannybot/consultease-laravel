@@ -37,14 +37,16 @@
                 <h3>{{ $record->title }}</h3>
                 <p>{{ $record->facname }} · {{ $record->scheduledate }} at {{ date('g:i A', strtotime($record->scheduletime)) }}</p>
                 @if($bookings)
-                    <p>{{ $record->sname }} · Booking #{{ $record->apponum }} · Booked {{ $record->appodate }}</p>
+                    <p>{{ $record->sname }} · Booking #{{ $record->apponum }} · Booked {{ $record->appodate }} / {{ str_replace('_', ' ', $record->status) }}</p>
                 @else
                     <p>Capacity {{ $record->nop }}</p>
                 @endif
             </div>
             <div class="ce-actions">
                 @if($bookings)
-                    <a class="ce-button danger" href="{{ route($target, ['action' => 'drop', 'id' => $record->appoid, 'name' => $record->sname, 'session' => $record->title, 'apponum' => $record->apponum]) }}">Cancel booking</a>
+                    @if(in_array($record->status, \App\Services\Appointments::OPEN))
+                        <a class="ce-button danger" href="{{ route($target, ['action' => 'drop', 'id' => $record->appoid]) }}">Cancel booking</a>
+                    @endif
                 @else
                     <a class="ce-button soft" href="{{ route($target, ['action' => 'view', 'id' => $record->scheduleid]) }}"><x-icon name="eye" /> View session</a>
                     <a class="ce-button danger" href="{{ route($target, ['action' => 'drop', 'id' => $record->scheduleid, 'name' => $record->title]) }}"><x-icon name="trash" /> Delete session</a>

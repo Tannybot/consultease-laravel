@@ -17,7 +17,18 @@
     ];
     if ($role !== 'faculty') $links['faculty'] = ['faculty', 'Faculty'];
     if ($role !== 'student') $links['student'] = ['users', 'Students'];
-    $links['settings'] = $role === 'admin' ? ['shield', 'Profile'] : ['settings', 'Settings'];
+    if ($role !== 'admin') $links['consultations'] = ['clock', 'Consultations'];
+    if ($role === 'faculty') $links['availability'] = ['calendar', 'Availability'];
+    if (config('college.support')) $links['concerns'] = ['shield', $role === 'student' ? 'My concerns' : 'Concerns'];
+    if ($role !== 'admin' && config('college.support')) $links['messages'] = ['mail', 'Messages'];
+    if ($role !== 'student') $links['academics'] = ['book', $role === 'admin' ? 'Academics' : 'My subjects'];
+    if ($role === 'admin') {
+        $links['accounts'] = ['users', 'Accounts'];
+        $links['audit'] = ['clock', 'Audit log'];
+    }
+    if ($role !== 'student') $links['reports'] = ['grid', 'Reports'];
+    $links['announcements'] = ['bell', 'Announcements'];
+    $links['settings'] = $role === 'admin' ? ['shield', 'System settings'] : ['settings', 'Settings'];
     $title = $links[$page][1];
     $searchLabel = match ($role) {
         'admin' => 'Search faculty by name or email',
@@ -36,6 +47,7 @@
     <link rel="icon" href="{{ asset('img/mark.svg') }}">
     <link rel="stylesheet" href="{{ asset('css/portal.css') }}">
     <link rel="stylesheet" href="{{ asset('css/workspace.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/college.css') }}">
     <script defer src="{{ asset('js/portal.js') }}"></script>
 </head>
 <body class="workspace page-{{ $page }}" data-today="{{ date('Y-m-d') }}" data-tomorrow="{{ date('Y-m-d', strtotime('+1 day')) }}">
@@ -74,6 +86,7 @@
     <div class="ce-stage">
         <div class="ce-frame">
             <header class="ce-top">
+                <button type="button" class="ce-icon-btn rail-toggle" aria-expanded="true" aria-label="Toggle sidebar" aria-controls="sidebar" hidden><x-icon name="menu" /></button>
                 <div class="ce-phone">
                     @include('shared.hamburger')
                     <x-brand :href="route($role.'.dashboard')" />
@@ -103,6 +116,12 @@
                         <button type="button" aria-label="Grid view" aria-pressed="true"><x-icon name="grid" /> Grid</button>
                         <button type="button" aria-label="List view" aria-pressed="false"><x-icon name="list" /> List</button>
                     </div>
+                @endif
+                @if(!in_array($page, ['faculty','student','schedule','appointment','settings']) && $errors->any())
+                    <div class="status-banner status-banner--error" role="alert">{{ $errors->first() }}</div>
+                @endif
+                @if(!in_array($page, ['schedule','settings']) && !request()->routeIs('student.appointment*') && session('success'))
+                    <div class="status-banner status-banner--success" role="status">{{ session('success') }}</div>
                 @endif
                 @yield('content')
             </main>

@@ -16,6 +16,8 @@ class Kernel extends ConsoleKernel
     protected function schedule(Schedule $schedule)
     {
         $schedule->command('appointments:expire')->daily();
+        $schedule->command('appointments:remind')->dailyAt('08:00');
+        $schedule->command('notifications:deliver')->everyMinute()->withoutOverlapping(15);
     }
 
     /**

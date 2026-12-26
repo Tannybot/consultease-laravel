@@ -13,7 +13,7 @@
         'metrics' => [
             ['calendar', 'Sessions today', $upcomingSessions->where('scheduledate', $today)->count(), 'On my calendar', 'faculty.schedule'],
             ['clock', 'Sessions', $upcomingSessions->count(), 'Through next '.date('D'), 'faculty.schedule'],
-            ['check', 'Bookings', $weekBookings->bookings, 'Through next '.date('D'), 'faculty.appointment'],
+            ['check', 'Pending requests', $pendingCount, 'All sessions', 'faculty.consultations'],
             ['users', 'Students', $weekBookings->students, 'With a booking', 'faculty.appointment'],
         ],
         'agenda' => $upcomingSessions,

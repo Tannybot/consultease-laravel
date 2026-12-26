@@ -4,7 +4,7 @@ import { expectReadable } from "./contrast";
 
 for (const role of ["student", "faculty", "admin"]) {
   test(role + " workspace fits the screen", async ({ page }, info) => {
-    test.setTimeout(60000);
+    test.setTimeout(150000);
     const errors: string[] = [];
     let serial: string | undefined;
     page.on("pageerror", (error) => errors.push(error.message));
@@ -46,11 +46,11 @@ for (const role of ["student", "faculty", "admin"]) {
       }
       if (info.project.name === "desktop") {
         const initial = page.viewportSize()!;
-        for (const width of [320, 360, 390, 640, 768, 1024, 1440]) {
+        for (const width of [320, 360, 375, 390, 640, 768, 1024, 1440]) {
           await page.setViewportSize({ width, height: 900 });
           const fits = await page.evaluate(() => {
             const elements = document.querySelectorAll(
-              "html, .overlay, .popup, .poster, .ce-panel, .record-card, .settings-layout, .campus-card, .campus-card__barcode",
+              "html, .overlay, .popup, .poster, .ce-panel, .panel, .record-card, .settings-layout, .campus-card, .campus-card__barcode",
             );
             const fitsWidth = [...elements].every(
               (element) => element.scrollWidth <= element.clientWidth + 1,
@@ -170,11 +170,15 @@ for (const role of ["student", "faculty", "admin"]) {
     await page.getByRole("search").getByRole("searchbox").fill("Algebra");
     await page.getByRole("button", { name: "Search" }).click();
     await expect(page).toHaveURL("/" + role + (role === "admin" ? "/faculty" : "/schedule"));
-    const pages = ["dashboard", "schedule", "appointment", "settings"];
-    if (role !== "student") pages.push("student");
+    const pages = ["dashboard", "schedule", "appointment", "settings", "concerns", "announcements"];
+    if (role !== "admin") pages.push("consultations", "messages");
+    if (role === "faculty") pages.push("availability");
+    if (role !== "student") pages.push("student", "academics", "reports");
+    if (role === "admin") pages.push("accounts", "audit");
     if (role !== "faculty") pages.push("faculty");
     if (role !== "admin") pages.push("settings?action=edit", "settings?action=view");
-    if (role === "student") pages.push("schedule?action=add-session");
+    if (role === "student")
+      pages.push("schedule?action=add-session", "concerns?new=faculty", "concerns?new=dean");
     if (role === "admin") pages.push("faculty?action=add&id=none&error=0");
     if (role === "faculty") pages.push("settings?action=availability", "settings?action=history");
     for (const path of pages) {

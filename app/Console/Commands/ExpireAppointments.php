@@ -32,7 +32,7 @@ class ExpireAppointments extends Command
 
         $expired = DB::table('appointment')
             ->whereIn('scheduleid', DB::table('schedule')->select('scheduleid')->where('scheduledate', '<', $today))
-            ->whereIn('status', ['active', 'booked'])
+            ->whereIn('status', ['active', 'booked', 'pending'])
             ->update(['status' => 'expired']);
 
         $this->info("Expired {$expired} past-date appointment(s).");

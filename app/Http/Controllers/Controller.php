@@ -72,18 +72,37 @@ class Controller extends BaseController
         $onlyDialog = $showHours && $request->ajax();
 
         $query = Faculty::leftJoin('subject as subjects', 'subjects.id', '=', 'faculty.subject')
-            ->select('facid', 'facname', 'facemail', 'factel', 'profile_pic', 'faculty.subject', 'subjects.sname as subject_name');
+            ->leftJoin('courses as main_course', 'main_course.id', '=', 'subjects.course_id')
+            ->leftJoin('faculty_subjects as fs', 'fs.facid', '=', 'faculty.facid')
+            ->leftJoin('subject as extra', 'extra.id', '=', 'fs.subject_id')
+            ->leftJoin('courses as extra_course', 'extra_course.id', '=', 'extra.course_id')
+            ->select('faculty.facid', 'facname', 'facemail', 'factel', 'profile_pic', 'faculty.subject',
+                'subjects.sname as subject_name', 'main_course.name as program', 'extra.sname as extra_name',
+                'extra_course.name as extra_program');
+        if ($request->routeIs('student.*')) {
+            $query->whereNotIn('faculty.facemail', DB::table('webuser')->where('suspended', true)->select('email'));
+        }
         if ($onlyDialog) {
-            $query->where('facid', $id);
+            $query->where('faculty.facid', $id);
         }
         if ($request->isMethod('post') && $request->filled('search')) {
             $keyword = $request->input('search');
             $query->where(function ($q) use ($keyword) {
                 $q->where('facemail', $keyword)->orWhere('facname', 'LIKE', "%{$keyword}%")
-                    ->orWhere('subjects.sname', 'LIKE', "%{$keyword}%");
+                    ->orWhere('subjects.sname', 'LIKE', "%{$keyword}%")->orWhere('main_course.name','LIKE',"%{$keyword}%")
+                    ->orWhereIn('faculty.facid', DB::table('faculty_subjects as links')
+                        ->join('subject as sub', 'sub.id', '=', 'links.subject_id')
+                        ->leftJoin('courses as c', 'c.id', '=', 'sub.course_id')
+                        ->where('sub.sname','LIKE',"%{$keyword}%")->orWhere('c.name','LIKE',"%{$keyword}%")->select('links.facid'));
             });
         }
-        $faculties = $query->orderBy('facid', 'desc')->get();
+        $faculties = $query->orderByDesc('faculty.facid')->orderBy('extra.sname')->get()->groupBy('facid')
+            ->map(function ($group) {
+                $person = $group->first();
+                $person->offerings = $group->pluck('extra_name')->prepend($person->subject_name)->filter()->unique()->implode(', ');
+                $person->programs = $group->pluck('extra_program')->prepend($person->program)->filter()->unique()->implode(', ');
+                return $person;
+            })->values();
         $selectedFaculty = $id ? $faculties->firstWhere('facid', $id) : null;
         if ($showHours) {
             abort_unless($selectedFaculty, 404);
@@ -107,6 +126,7 @@ class Controller extends BaseController
         return DB::table('appointment')
             ->join('student', 'student.sid', '=', 'appointment.pid')
             ->where('appointment.scheduleid', $scheduleId)
+            ->whereNotIn('appointment.status', \App\Services\Appointments::RELEASED)
             ->get(['student.sid', 'student.sname', 'student.stel', 'appointment.apponum']);
     }
 

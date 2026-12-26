@@ -33,7 +33,8 @@ final class Profiles
             }
             WebUser::insert(['email' => $data['email'], 'usertype' => 'f']);
             WebNotification::retire('faculty', $data['email']);
-            Faculty::insert($this->fields('f', $data) + ['facpassword' => Hash::make($data['password'])]);
+            $id = DB::table('faculty')->insertGetId($this->fields('f', $data) + ['facpassword' => Hash::make($data['password'])], 'facid');
+            Activity::audit(request()->attributes->get('role_profile'), 'faculty.create', $id);
 
             return true;
         });
@@ -65,7 +66,15 @@ final class Profiles
                     WebNotification::retire($profile->getTable(), $email);
                     WebNotification::inbox($profile)->toBase()->update(['user_id' => WebNotification::ownerKey($email)]);
                 }
+                if ($role === 'f' && $facultyId === null && !College::enabled('faculty_subjects')) {
+                    $name = DB::table('subject')->where('id', $profile->subject)->value('sname');
+                    abort_unless($data['spec'] === $name || (string) $data['spec'] === (string) $profile->subject, 403);
+                    $data['spec'] = (string) $profile->subject;
+                }
                 $fields = $this->fields($role, $data);
+                if ($facultyId !== null) {
+                    Activity::audit(request()->attributes->get('role_profile'), 'faculty.edit', $facultyId);
+                }
                 if (isset($data['profile_pic'])) {
                     $path = $data['profile_pic']->store('profile_pictures', 'public');
                     if (!$path) {
@@ -128,8 +137,19 @@ final class Profiles
                 : $this->facultyForAdmin($facultyId);
             abort_unless($profile instanceof Faculty || $profile instanceof Student, 403);
 
+            abort_if(DB::table('messages')->where($profile instanceof Faculty ? 'facid' : 'sid', $profile->getKey())->exists(), 409);
+            abort_if(DB::table('concerns')->where($profile instanceof Faculty ? 'facid' : 'sid', $profile->getKey())->exists(), 409);
+            $records = DB::table('appointment as a')->join('schedule as s', 'a.scheduleid', '=', 's.scheduleid')
+                ->where($profile instanceof Faculty ? 's.facid' : 'a.pid', $profile->getKey())
+                ->whereIn('a.status', ['pending', 'confirmed', 'reschedule_requested', 'completed', 'no_show', 'declined', 'cancelled']);
+            abort_if(DB::table('feedback')->join('appointment as a', 'feedback.appoid', '=', 'a.appoid')
+                ->join('schedule as s','a.scheduleid','=','s.scheduleid')
+                ->where($profile instanceof Faculty ? 's.facid' : 'a.pid', $profile->getKey())->exists(), 409);
+            abort_if($records->exists(), 409, 'Consultation history must be retained.');
+
             // Preserve the existing distinction between administrative cleanup and self-deletion.
             if ($facultyId !== null) {
+                Activity::audit(request()->attributes->get('role_profile'), 'faculty.delete', $facultyId);
                 $ids = DB::table('schedule')->where('facid', $facultyId)->orderBy('scheduleid')
                     ->lockForUpdate()->pluck('scheduleid');
                 DB::table('appointment')->whereIntegerInRaw('scheduleid', $ids)->delete();

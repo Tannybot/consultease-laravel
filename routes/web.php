@@ -1,6 +1,14 @@
 <?php
 
 use App\Http\Controllers\AboutController;
+use App\Http\Controllers\AnnouncementController;
+use App\Http\Controllers\ReportController;
+use App\Http\Controllers\AcademicController;
+use App\Http\Controllers\AdministrationController;
+use App\Http\Controllers\ConcernController;
+use App\Http\Controllers\FeedbackController;
+use App\Http\Controllers\MessageController;
+use App\Http\Controllers\AppointmentController;
 use App\Http\Controllers\Admin\AdminController;
 use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Auth\AuthController;
@@ -58,11 +66,12 @@ Route::middleware(['session.auth', 'role:s'])->prefix('student')->name('student.
 
 // Faculty Routes
 Route::middleware(['session.auth', 'role:f'])->prefix('faculty')->name('faculty.')->group(function () {
+    Route::get('/availability', [AppointmentController::class, 'availability'])->name('availability');
+    Route::post('/availability', [AppointmentController::class, 'publish'])->name('publish');
     Route::get('/dashboard', [FacultyController::class, 'dashboard'])->name('dashboard');
     Route::get('/appointment', [FacultyController::class, 'appointment'])->name('appointment');
     Route::match(['get', 'post'], '/appointment/done', [FacultyController::class, 'markDone'])->name('appointment.done');
     Route::post('/appointment/delete', [FacultyController::class, 'deleteAppointment'])->name('appointment.delete');
-    Route::post('/submit-review', [FacultyController::class, 'submitReview'])->name('submit-review');
     Route::get('/schedule', [FacultyController::class, 'schedule'])->name('schedule');
     Route::post('/schedule', [FacultyController::class, 'schedule'])->name('schedule.filter');
     Route::post('/schedule/delete', [FacultyController::class, 'deleteSession'])->name('schedule.delete');
@@ -75,6 +84,12 @@ Route::middleware(['session.auth', 'role:f'])->prefix('faculty')->name('faculty.
 
 // Admin Routes
 Route::middleware(['session.auth', 'role:a'])->prefix('admin')->name('admin.')->group(function () {
+    Route::get('/accounts', [AdministrationController::class, 'accounts'])->name('accounts');
+    Route::post('/accounts/student', [AdministrationController::class, 'student'])->name('accounts.student');
+    Route::post('/accounts/access', [AdministrationController::class, 'access'])->name('accounts.access');
+    Route::post('/settings', [AdministrationController::class, 'settings'])->name('permissions');
+    Route::get('/audit', [AdministrationController::class, 'audit'])->name('audit');
+    Route::post('/catalog', [AcademicController::class, 'catalog'])->name('catalog');
     Route::get('/dashboard', [AdminController::class, 'dashboard'])->name('dashboard');
     Route::get('/faculty', [AdminController::class, 'faculty'])->name('faculty');
     Route::post('/faculty', [AdminController::class, 'faculty'])->name('faculty.search');
@@ -95,3 +110,33 @@ Route::middleware(['session.auth', 'role:a'])->prefix('admin')->name('admin.')->
 
     Route::get('/settings', [AdminController::class, 'settings'])->name('settings');
 });
+
+foreach (['student' => 's', 'faculty' => 'f'] as $prefix => $code) {
+    Route::middleware(['session.auth', 'role:'.$code])->prefix($prefix)->name($prefix.'.')->group(function () {
+        Route::get('/messages', [MessageController::class, 'index'])->name('messages');
+        Route::post('/messages', [MessageController::class, 'send'])->middleware('throttle:40,1,messages')->name('messages.send');
+        Route::post('/submit-review', [FeedbackController::class, 'store'])->name('submit-review');
+        Route::get('/consultations', [AppointmentController::class, 'index'])->name('consultations');
+        Route::post('/consultations', [AppointmentController::class, 'update'])->name('consultations.update');
+    });
+}
+
+foreach (['student' => 's', 'faculty' => 'f', 'admin' => 'a'] as $prefix => $code) {
+    Route::middleware(['session.auth', 'role:'.$code])->prefix($prefix)->name($prefix.'.')->group(function () use ($code) {
+        Route::get('/announcements', [AnnouncementController::class, 'index'])->name('announcements');
+        if ($code === 'a') {
+            Route::post('/announcements', [AnnouncementController::class, 'edit'])->name('announcements.edit');
+        }
+        if ($code !== 's') {
+            Route::get('/reports', [ReportController::class, 'index'])->name('reports');
+            Route::get('/academics', [AcademicController::class, 'index'])->name('academics');
+            Route::post('/academics', [AcademicController::class, 'assign'])->name('assign');
+        }
+        Route::get('/concerns', [ConcernController::class, 'index'])->name('concerns');
+        Route::get('/concerns/file', [ConcernController::class, 'download'])->name('concerns.file');
+        Route::post('/concerns/update', [ConcernController::class, 'update'])->middleware('throttle:30,1,support')->name('concerns.update');
+        if ($code === 's') {
+            Route::post('/concerns', [ConcernController::class, 'create'])->middleware('throttle:10,1,intake')->name('concerns.create');
+        }
+    });
+}

@@ -7,6 +7,7 @@
     <a class="close" aria-label="Close" href="{{ route($role.'.faculty') }}"><x-icon name="close" /></a>
     @include('shared.campus-card', ['person' => $selectedFaculty, 'cardRole' => 'Faculty'])
     <div class="faculty-hours">
+        @if($selectedFaculty->offerings)<p>{{ $selectedFaculty->offerings }} {{ $selectedFaculty->programs }}</p>@endif
         <header>
             <h3 id="hours-title">Consultation hours</h3>
             <p><x-icon name="clock" /> Weekly schedule · Manila time</p>
