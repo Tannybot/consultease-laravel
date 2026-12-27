@@ -26,11 +26,11 @@
                 <div class="intro">
                     <div class="hello"><x-icon name="cap" /> Campus consultations made simple</div>
                     <h1 id="headline">Consult<span>Ease</span></h1>
-                    <p>Find your professor, choose a time and book a consultation in one place.</p>
+                    <p>Find your professor and request a consultation at a time that works for you.</p>
                     <form class="get-started" hidden>
                         <x-icon name="mail" />
                         <input aria-label="Email address" type="email" autocomplete="email" maxlength="255" placeholder="Enter your email" required>
-                        <button class="ce-button" type="submit" data-magnet>Get started <x-icon name="arrow" /></button>
+                        <button class="ce-button" type="submit">Get started <x-icon name="arrow" /></button>
                     </form>
                     <a class="ce-button start-link" href="{{ route('signup') }}">Get started <x-icon name="arrow" /></a>
                     @if(session('error') || $errors->any())
@@ -65,7 +65,7 @@
                                     <p>{{ $text }}</p>
                                 </details>
                             @endforeach
-                            <a href="{{ route('signup.'.$role) }}" class="ce-button" data-magnet>{{ ucfirst($role) }} sign up <x-icon name="arrow" /></a>
+                            <a href="{{ route('signup.'.$role) }}" class="ce-button">{{ ucfirst($role) }} sign up <x-icon name="arrow" /></a>
                         </div>
                     </article>
                 @endforeach
@@ -78,7 +78,7 @@
                 <div>
                     @foreach([
                         'Who can create an account?' => 'Students and faculty can register with an email address and a password. If you have an administrator account, use Sign in.',
-                        'Does scheduling a session reserve a seat?' => 'Scheduling creates a session. To reserve your seat, find it in Sessions, choose Book Now and check My bookings for confirmation.',
+                        'Does scheduling a session reserve a seat?' => 'To reserve a seat, find the session in Sessions and choose Book Now. Check My bookings for faculty confirmation.',
                         'What if a session is full?' => 'Check for another open session or schedule a new one within your professor’s available hours.',
                         'How do I cancel my booking?' => 'Go to My bookings, select the appointment you want to cancel and confirm the cancellation.',
                         'Which time zone does ConsultEase use?' => 'All consultation dates and times use Philippine time (Asia/Manila).',

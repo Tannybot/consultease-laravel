@@ -67,20 +67,20 @@
                 <div class="appt-calendar-panel">
                     {!! $buildCalendar(date('m'), date('Y'), $schedules, $appointments) !!}
                     <div class="cal-legend">
-                        <span><span class="dot dot-session"></span> Has Sessions</span>
-                        <span><span class="dot dot-booked"></span> Has Bookings</span>
+                        <span><span class="dot dot-session"></span> Sessions</span>
+                        <span><span class="dot dot-booked"></span> Bookings</span>
                     </div>
                 </div>
                 <div class="appt-details-panel">
                     <div class="details-card">
                         <div class="details-header">
-                            <div>Booking Details</div>
+                            <div>Booking details</div>
                             <div class="date-label" id="details-date-label">Choose a date</div>
                         </div>
                         <div class="details-body" id="details-body" aria-live="polite">
                             <div class="details-empty">
                                 <img class="planner-art" src="{{ asset('img/arts/planner.svg') }}" width="158" height="107" alt="">
-                                <p>Select a date on the calendar to view sessions and bookings</p>
+                                <p>Select a date to see sessions and bookings.</p>
                             </div>
                         </div>
                     </div>

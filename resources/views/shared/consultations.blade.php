@@ -12,6 +12,7 @@
             </select>
         </label>
         <button class="ce-button">Apply</button>
+        @if(request()->filled('status'))<a class="ce-link" href="{{ route($role.'.consultations') }}">Clear</a>@endif
         <a class="ce-link" href="{{ route($role.'.appointment') }}">View {{ $role === 'student' ? 'bookings' : 'calendar' }}</a>
     </form>
 </section>

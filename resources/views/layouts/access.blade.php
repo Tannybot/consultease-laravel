@@ -13,13 +13,10 @@
 </head>
 <body class="access {{ ($wide ?? false) ? 'wide' : '' }}">
     <main class="access-shell">
-        <section class="campus">
+        <header class="campus">
             <x-brand />
-            <div class="pitch">
-                <h2>Every question<br>deserves time.</h2>
-                <a href="{{ url('/') }}#about" class="ce-link">How it works <x-icon name="arrow" /></a>
-            </div>
-        </section>
+            <a href="{{ url('/') }}#about" class="ce-link">How it works <x-icon name="arrow" /></a>
+        </header>
         <div class="access-form">
             <section class="access-card">
                 <div class="theme-row">
@@ -33,8 +30,12 @@
                 @endif
                 @if($errors->any())
                     <div class="auth-error" role="alert">
-                        @foreach($errors->all() as $err)
-                            <p>{{ $err }}</p>
+                        @foreach($errors->messages() as $field => $messages)
+                            <div id="error-{{ $field }}">
+                                @foreach($messages as $message)
+                                    <p>{{ $message }}</p>
+                                @endforeach
+                            </div>
                         @endforeach
                     </div>
                 @endif

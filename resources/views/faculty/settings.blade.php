@@ -140,7 +140,7 @@
                                         <td data-label="Time">{{ $booking->scheduletime }}</td>
                                         <td data-label="Session">{{ $booking->title }}</td>
                                         <td data-label="Subject">{{ $booking->subject_name }}</td>
-                                        <td data-label="Status"><span class="status-badge {{ $sc }}">{{ $booking->status }}</span></td>
+                                        <td data-label="Status"><span class="status-badge {{ $sc }}" data-state="{{ $sc }}">{{ $booking->status }}</span></td>
                                     </tr>
                                 @endforeach
                             @endif

@@ -37,7 +37,8 @@
                 <h3>{{ $record->title }}</h3>
                 <p>{{ $record->facname }} · {{ $record->scheduledate }} at {{ date('g:i A', strtotime($record->scheduletime)) }}</p>
                 @if($bookings)
-                    <p>{{ $record->sname }} · Booking #{{ $record->apponum }} · Booked {{ $record->appodate }} / {{ str_replace('_', ' ', $record->status) }}</p>
+                    <p>{{ $record->sname }} · Booking #{{ $record->apponum }} · Booked {{ $record->appodate }}</p>
+                    <span class="state" data-state="{{ $record->status }}">{{ str_replace('_', ' ', $record->status) }}</span>
                 @else
                     <p>Capacity {{ $record->nop }}</p>
                 @endif

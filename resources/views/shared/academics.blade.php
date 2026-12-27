@@ -48,6 +48,7 @@
                 <form class="flow line" method="get">
                     <label>Subject search<input type="search" name="search" maxlength="150" value="{{ request('search') }}"></label>
                     <button class="ce-button soft">Search</button>
+                    @if(request()->filled('search'))<a class="ce-link" href="{{ route($role.'.academics') }}">Clear</a>@endif
                 </form>
             @endif
             <details><summary>Add {{ $entity }}</summary>

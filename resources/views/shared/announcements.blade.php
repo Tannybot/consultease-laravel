@@ -3,7 +3,7 @@
 <section class="panel">
     <form class="flow line" method="get">
         <label>Find announcements<input type="search" name="search" maxlength="120" value="{{ request('search') }}"></label>
-        <button class="ce-button soft">Search</button>
+        <button class="ce-button">Search</button>
         @if(request('search'))<a class="ce-link" href="{{ route($role.'.announcements') }}">Clear</a>@endif
     </form>
     @if($role === 'admin')

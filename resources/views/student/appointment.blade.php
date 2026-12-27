@@ -5,18 +5,16 @@
         <div class="status-banner status-banner--success" role="status">{{ session('success') }}</div>
     @endif
 
-    <a class="ce-link" href="{{ route('student.consultations') }}">History, decisions and rescheduling <x-icon name="arrow" /></a>
     <div class="page-card">
         <div class="page-card__header">
-            <div>
-                <h2 class="page-card__title"><x-icon name="calendar" /> Filter by date</h2>
-            </div>
+            <h2 class="page-card__title">Filter by date</h2>
+            <a class="ce-link" href="{{ route('student.consultations') }}">History and rescheduling <x-icon name="arrow" /></a>
         </div>
 
         <form action="{{ url('/student/appointment') }}" method="post" class="toolbar-search">
             @csrf
             <input type="date" name="sheduledate" value="{{ request('sheduledate') }}" id="date" class="input-text" aria-label="Filter appointments by date">
-            <button type="submit" name="filter" value="Filter" class="btn-primary-soft btn"><x-icon name="filter" /> Filter</button>
+            <button type="submit" name="filter" value="Filter" class="btn-primary btn"><x-icon name="filter" /> Filter</button>
             @if(request('sheduledate'))
                 <a class="ce-link" href="{{ route('student.appointment') }}">Clear</a>
             @endif
@@ -41,7 +39,7 @@
                 @foreach($appointments as $appo)
                     <div class="record-card">
                         <div>
-                            <span class="state">{{ str_replace('_', ' ', $appo->status) }}</span>
+                            <span class="state" data-state="{{ $appo->status }}">{{ str_replace('_', ' ', $appo->status) }}</span>
                             <h3 class="record-card__title">{{ $appo->title }}</h3>
                             <p class="record-card__copy">{{ $appo->facname }}</p>
                         </div>
@@ -58,7 +56,7 @@
                         </div>
 
                         <div class="record-card__actions">
-                            <a class="ce-link" href="{{ route('student.consultations', ['id' => $appo->appoid]) }}">Manage</a>
+                            <a class="ce-button" href="{{ route('student.consultations', ['id' => $appo->appoid]) }}">Manage</a>
                             <a href="?action=drop&id={{ $appo->appoid }}" class="login-btn btn-primary-soft btn"><x-icon name="cancel" /> Cancel Booking</a>
                         </div>
                     </div>
@@ -72,23 +70,21 @@
 @if($action=='drop')
         <div id="popup1" class="overlay">
             <div class="popup">
-                <center>
-                    <h2>Cancel this booking?</h2>
-                    <a class="close" aria-label="Close" href="{{ url('/student/appointment') }}"><x-icon name="close" /></a>
-                    <div class="content">
-                        This releases your seat.<br><br>
-                        Faculty name: <b>{{ $docParam }}</b><br>
-                        Session title: <b>{{ $titleParam }}</b>
-                    </div>
-                    <div class="dialog-actions">
-                        <form action="{{ route('student.appointment.delete') }}" method="POST">
-                            @csrf
-                            <input type="hidden" name="appoid" value="{{ $id }}">
-                            <button type="submit" class="ce-button destructive">Yes, cancel</button>
-                        </form>
-                        <a href="{{ url('/student/appointment') }}" class="btn-primary-soft btn">Keep booking</a>
-                    </div>
-                </center>
+                <h2>Cancel this booking?</h2>
+                <a class="close" aria-label="Close" href="{{ url('/student/appointment') }}"><x-icon name="close" /></a>
+                <div class="content">
+                    This releases your seat.<br><br>
+                    Faculty name: <b>{{ $docParam }}</b><br>
+                    Session title: <b>{{ $titleParam }}</b>
+                </div>
+                <div class="dialog-actions">
+                    <form action="{{ route('student.appointment.delete') }}" method="POST">
+                        @csrf
+                        <input type="hidden" name="appoid" value="{{ $id }}">
+                        <button type="submit" class="ce-button destructive">Yes, cancel</button>
+                    </form>
+                    <a href="{{ url('/student/appointment') }}" class="btn-primary-soft btn">Keep booking</a>
+                </div>
             </div>
         </div>
     @endif

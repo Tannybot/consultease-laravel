@@ -16,6 +16,6 @@
     <form method="post" action="{{ route('admin.catalog') }}" data-confirm="Remove this unused {{ $entity }}?">@csrf
         <input type="hidden" name="entity" value="{{ $entity }}">
         <input type="hidden" name="id" value="{{ $entry->id }}">
-        <button class="ce-button soft" name="action" value="remove">Remove {{ $entity }}</button>
+        <button class="ce-button danger" name="action" value="remove">Remove {{ $entity }}</button>
     </form>
 @endif

@@ -217,7 +217,9 @@
         loading = new AbortController();
         const { signal } = loading;
         minimized = null;
-        launcher.hidden = true;
+        launcher.replaceChildren(icon);
+        launcher.setAttribute('aria-label', 'Minimize chat');
+        launcher.title = 'Minimize chat';
         launcher.setAttribute('aria-expanded', 'true');
         showNotice('Loading messages…');
         if (!root.open) mobile.matches ? root.showModal() : root.show();
@@ -259,10 +261,11 @@
         launcher.hidden = false;
         root.close();
         root.replaceChildren();
-        (minimize || !opener?.offsetWidth || opener.closest('.menu') ? launcher : opener).focus({ preventScroll: true });
+        (minimize || !opener?.offsetWidth || opener.closest('.menu') ? launcher : opener).focus();
     }
 
     launcher.addEventListener('click', () => {
+        if (root.open) return close(true);
         opener = launcher;
         open(minimized?.url || base, minimized?.draft);
     });

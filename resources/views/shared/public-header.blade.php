@@ -49,7 +49,7 @@
                 <a href="{{ route('about') }}">About Us</a>
             @endunless
             <a href="{{ route('login') }}" data-login>Sign in</a>
-            <a href="{{ route('signup') }}" class="ce-button" data-magnet>Create account</a>
+            <a href="{{ route('signup') }}" class="ce-button">Create account</a>
         @endisset
     </div>
 </header>

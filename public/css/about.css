@@ -11,7 +11,7 @@
 }
 .developer .intro { align-self: center; padding: clamp(28px, 3.5vw, 60px); padding-right: 0; }
 .developer .intro .hello { margin: 0; color: var(--ink); }
-.developer .intro h1 { font-size: clamp(42px, 4.65vw, 82px); margin: .42em 0 .63em; }
+.developer .intro h1 { font-size: clamp(36px, 3.6vw, 56px); margin: .42em 0 .63em; }
 .college { display: flex; align-items: center; gap: 16px; line-height: 1.45; }
 .college img { flex: none; width: clamp(64px, 6vw, 94px); height: auto; }
 .college strong { display: block; font-weight: 600; letter-spacing: -.02em; font-size: clamp(16px, 1.25vw, 20px); text-wrap: balance; }
@@ -31,9 +31,9 @@
     gap: clamp(28px, 5vw, 92px); padding: clamp(36px, 4vw, 72px) 0;
 }
 .story + .story { border-top: 1px solid var(--line); }
-.story h2 { font-size: clamp(30px, 2.9vw, 48px); }
+.story h2 { font-size: var(--title); }
 .story img { display: block; margin-top: 24px; width: min(75%, 156px); height: auto; }
-.story-copy { font-size: clamp(16px, 1.2vw, 19px); color: #48463f; line-height: 1.75; max-width: 72ch; text-wrap: pretty; }
+.story-copy { font-size: 1rem; color: #48463f; line-height: 1.75; max-width: 72ch; text-wrap: pretty; }
 [data-theme="dark"] .story-copy { color: var(--ink); }
 .story-copy p + p { margin-top: 1em; }
 .story-copy strong { color: var(--ink); font-weight: 600; }
@@ -43,18 +43,18 @@
     padding: clamp(28px, 3.5vw, 60px); padding-right: 13%;
 }
 .principle figcaption { color: var(--iris); font-weight: 500; font-size: 15px; }
-.principle blockquote { margin: .5em 0 0; font-size: clamp(24px, 2.35vw, 40px); font-weight: 500; letter-spacing: -.04em; line-height: 1.24; text-wrap: balance; }
+.principle blockquote { margin: .5em 0 0; font-size: clamp(20px, 1.75vw, 28px); font-weight: 500; letter-spacing: -.04em; line-height: 1.24; text-wrap: balance; }
 .principle .ce-icon { position: absolute; right: 4%; top: 18%; width: 6%; height: auto; }
 
-@media (max-width: 1000px) {
+@media (max-width: 1023px) {
     .about-crumb { display: none; }
-    .developer .intro h1 { font-size: 5.55vw; }
+    .developer .intro h1 { font-size: 4.5vw; }
 }
 @media (max-width: 670px) {
     .developer { grid-template-columns: minmax(0, 1fr); }
-    .developer .intro { padding: 28px 6% 0; }
+    .developer .intro { padding: var(--inset) var(--inset) 0; }
     .developer .intro .hello { display: flex; }
-    .developer .intro h1 { font-size: clamp(34px, 10.2vw, 56px); }
+    .developer .intro h1 { font-size: clamp(28px, 8vw, 40px); }
     .college { gap: 12px; }
     .college img { width: clamp(54px, 15vw, 76px); }
     .developer-art { margin-top: 20px; width: min(100%, 390px); justify-self: center; }

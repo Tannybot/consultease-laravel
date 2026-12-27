@@ -13,7 +13,7 @@
     </form>
 </section>
 <section class="panel">
-    <h2>Blocked dates</h2>
+    <header class="split"><h2>Blocked dates</h2></header>
     <form class="flow line" method="post">@csrf
         <label>Day off<input type="date" name="date" required min="{{ date('Y-m-d') }}"></label>
         <button class="ce-button soft" name="action" value="block">Block date</button>

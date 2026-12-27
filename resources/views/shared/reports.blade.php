@@ -2,7 +2,7 @@
 @section('content')
 <section class="panel">
     <header class="split"><h2>{{ $role === 'admin' ? 'College activity' : 'My activity' }}</h2>
-        <a class="ce-link" href="{{ route($role.'.reports', ['month'=>$from->format('Y-m'), 'period'=>request('period') ?: 'month', 'export'=>'csv']) }}">Export CSV</a>
+        <a class="ce-button soft" href="{{ route($role.'.reports', ['month'=>$from->format('Y-m'), 'period'=>request('period') ?: 'month', 'export'=>'csv']) }}"><x-icon name="download" /> Export CSV</a>
     </header>
     <form class="flow line" method="get">
         <label>Start month<input type="month" required name="month" value="{{ $from->format('Y-m') }}"></label>
@@ -13,12 +13,32 @@
         <button class="ce-button">Generate report</button>
     </form>
     <p>{{ $from->format('M j, Y') }} through {{ $until->subDay()->format('M j, Y') }} · Manila</p>
-    <p>Appointments by session date. Concerns by submission date and current status.</p>
-    <div class="figures">
-        @foreach($summary as $key => $value)
-            <div><p>{{ $key }}</p><strong>{{ $value }}</strong></div>
-        @endforeach
-        <div><p>Student ratings ({{ $ratings->total }})</p><strong>{{ $ratings->total ? number_format($ratings->score, 1).'/5' : '—' }}</strong></div>
+    @php
+        $concernTotals = array_intersect_key($summary, array_flip(['Concerns received', 'Resolved or closed', 'Escalated', 'Confidential']));
+        $appointmentTotals = array_diff_key($summary, $concernTotals);
+    @endphp
+    <div class="report-summary">
+        <div>
+            <h3>Appointments by session date</h3>
+            <dl class="figures">
+                @foreach($appointmentTotals as $key => $value)
+                    <div><dt>{{ $key }}</dt><dd>{{ $value }}</dd></div>
+                @endforeach
+            </dl>
+        </div>
+        <div>
+            @if($concernTotals)
+                <h3>Concerns by submission date</h3>
+                <dl class="figures">
+                    @foreach($concernTotals as $key => $value)
+                        <div><dt>{{ $key }}</dt><dd>{{ $value }}</dd></div>
+                    @endforeach
+                </dl>
+                <p>Counts reflect the current status of each concern.</p>
+            @endif
+            <h3>Student ratings ({{ $ratings->total }})</h3>
+            <p>{{ $ratings->total ? number_format($ratings->score, 1).' out of 5' : 'No ratings for this period.' }}</p>
+        </div>
     </div>
 </section>
 @if($trends)
@@ -32,7 +52,7 @@
     </section>
     <section class="panel">
         <h2>Faculty response rate</h2>
-        <p>Assigned concerns with at least one faculty update, including referrals, divided by assigned concerns in this view.</p>
+        <p>Share of assigned concerns with a faculty update, including referrals.</p>
         @forelse($responses as $row)
             <label class="chart">{{ $row->facname }} · {{ $row->answered }}/{{ $row->total }} ({{ round(100*$row->answered/$row->total) }}%)
                 <progress value="{{ $row->answered }}" max="{{ $row->total }}"></progress>

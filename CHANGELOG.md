@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Refined the public pages, sign-in, registration and all three workspaces with consistent spacing, clearer actions, keyboard focus styles and field errors. Below 1024px, the navigation opens as a drawer. Messages now open beside notifications in the header so the launcher leaves page actions accessible.
+- Reorganized dashboards, filters, booking forms, directories and settings for smaller screens. Reports now group appointments and concerns separately. Existing filters, exports and public URLs remain available.
+
 - Students and faculty can chat in a floating window or a full inbox. Search contacts, send with Enter, use Shift+Enter for a new line, minimize a draft and resume it on the same page. Faculty cards now include a message shortcut. Open conversations check for replies every five seconds.
 
 - Fixed the PHP dependency lock, updated CommonMark, phpseclib and Express, and added a combined production build for Mix and the React inbox. The Windows launcher checks the application key, writable directories and database readiness before opening the site.

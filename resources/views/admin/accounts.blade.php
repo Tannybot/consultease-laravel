@@ -38,13 +38,17 @@
     </details>
     <form class="flow line" method="get">
         <label>Find an account<input name="search" type="search" value="{{ request('search') }}" placeholder="Name or email"></label>
-        <button class="ce-button soft">Search</button>
+        <button class="ce-button">Search</button>
+        @if(request()->filled('search'))<a class="ce-link" href="{{ route('admin.accounts') }}">Clear</a>@endif
     </form>
     @forelse($items as $account)
         <article class="queue-row split">
             <div>
-                <strong>{{ $account->sname ?? $account->facname }}</strong>
-                <p>{{ $account->sid ? 'Student' : 'Faculty' }} · {{ $account->email }} · {{ $account->suspended ? 'Suspended' : 'Active' }}</p>
+                <div class="line">
+                    <strong>{{ $account->sname ?? $account->facname }}</strong>
+                    <span class="state" data-state="{{ $account->suspended ? 'suspended' : 'active' }}">{{ $account->suspended ? 'Suspended' : 'Active' }}</span>
+                </div>
+                <p>{{ $account->sid ? 'Student' : 'Faculty' }} · {{ $account->email }}</p>
             </div>
             <form class="line" method="post" action="{{ route('admin.accounts.access') }}" data-confirm="Change access for this account?">@csrf
                 <a class="ce-link" href="{{ $account->sid ? route('admin.accounts', ['edit'=>$account->sid]) : route('admin.faculty', ['action'=>'edit','id'=>$account->facid]) }}">Edit</a>

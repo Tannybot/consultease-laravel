@@ -112,7 +112,17 @@ test("a second student's reservation protects the session and appears on the fac
     const otherCard = guest.locator(".record-card").filter({ hasText: title });
     await expect(otherCard.getByText("Delete Session")).toHaveCount(0);
     await otherCard.getByText("Book Now").click();
-    await guest.locator('[name="purpose"]').fill("Student request");
+    const purpose = guest.getByLabel("Purpose", { exact: true });
+    await expect(purpose).toBeVisible();
+    const confirmation = guest.locator(".confirmation-form");
+    const size = await confirmation.evaluate((form) =>
+      [...form.querySelectorAll("input:not([type=hidden]),select,button")].every((field) => {
+        const rect = field.getBoundingClientRect();
+        return rect.height >= 44 && rect.right <= innerWidth;
+      }),
+    );
+    expect(size).toBeTruthy();
+    await purpose.fill("Student request");
     await guest.getByRole("button", { name: "Book Now" }).click();
     await expect(guest.getByText(/Awaiting faculty confirmation/)).toBeVisible();
     await guest.goto("/student/dashboard");

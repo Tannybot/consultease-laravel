@@ -10,18 +10,19 @@
 
     function setMenu(visible) {
         mast.classList.toggle('menu-visible', visible);
+        if (visible) nav.querySelector('[aria-current]')?.focus();
         menu.setAttribute('aria-expanded', String(visible));
         if (!visible) nav.querySelectorAll('details').forEach(item => item.open = false);
     }
     menu.hidden = false;
     menu.addEventListener('click', () => setMenu(!mast.classList.contains('menu-visible')));
-    matchMedia('(max-width: 1000px)').addEventListener('change', () => setMenu(false));
+    matchMedia('(max-width: 1023px)').addEventListener('change', () => setMenu(false));
     document.addEventListener('click', event => {
         if (menu.contains(event.target) || event.target.closest('nav summary')) return;
         setMenu(false);
     });
-    mast.addEventListener('focusout', event => {
-        if (event.relatedTarget && !mast.contains(event.relatedTarget)) setMenu(false);
+    nav.addEventListener('focusout', event => {
+        if (event.relatedTarget && event.relatedTarget !== menu && !nav.contains(event.relatedTarget)) setMenu(false);
     });
     document.addEventListener('keydown', event => {
         if (event.key !== 'Escape') return;

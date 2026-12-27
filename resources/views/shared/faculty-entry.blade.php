@@ -8,7 +8,6 @@
        aria-haspopup="dialog" aria-label="View profile for {{ $person->facname }}">
         <span class="faculty-portrait" aria-hidden="true">
             @include('shared.portrait', ['portraitName' => $person->facname])
-            <x-icon name="spark" />
         </span>
         <div>
             <h2>{{ $person->facname }} <x-icon name="diagonal" /></h2>

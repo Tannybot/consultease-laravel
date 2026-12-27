@@ -1,7 +1,7 @@
 <section class="agenda">
     <div class="ce-panel-head">
         <h2>{{ $heading }}</h2>
-        <a class="ce-link" href="{{ $destination }}">See all</a>
+        <a class="ce-link" href="{{ $destination }}" aria-label="See all {{ strtolower($heading) }}">See all</a>
     </div>
     @if($agenda->isNotEmpty())
         <div class="agenda-filter" role="group" aria-label="Filter {{ strtolower($heading) }}" hidden>
@@ -46,7 +46,7 @@
     @else
         <div class="agenda-clear">
             <img class="planner-art" src="{{ asset('img/arts/planner.svg') }}" width="158" height="107" alt="">
-            <h3>Your calendar is clear</h3>
+            <h3>{{ isset($admin) ? 'No '.strtolower($heading) : 'Your calendar is clear' }}</h3>
             <p>{{ $empty }}</p>
         </div>
     @endif

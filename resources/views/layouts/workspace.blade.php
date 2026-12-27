@@ -58,11 +58,17 @@
     <a class="ce-skip" href="#main">Skip to content</a>
     <aside class="menu" id="sidebar">
         <div class="ce-side-top">
-            <x-brand :href="route($role.'.dashboard')" />
+            <div>
+                <x-brand :href="route($role.'.dashboard')" />
+                <p>{{ $roleLabel }} workspace</p>
+            </div>
             <button class="ce-icon-btn" type="button" aria-label="Close navigation" onclick="toggleMenu(false)"><x-icon name="close" /></button>
         </div>
         <nav aria-label="{{ $roleLabel }} navigation">
             @foreach($links as $key => [$icon, $label])
+                @if(in_array($key, ['concerns', 'academics']) || ($key === 'announcements' && $role === 'student' && !config('college.support')))
+                    <hr>
+                @endif
                 @if($key === 'settings')
                     <button type="button" class="ce-inbox" hidden><x-icon name="bell" />Notifications</button>
                 @endif
@@ -73,14 +79,6 @@
             @endforeach
         </nav>
         <div class="ce-account">
-            @php
-                $promo = match ($role) {
-                    'student' => ['Need guidance?', 'Find faculty', route('student.faculty')],
-                    'faculty' => ['Your office hours', 'Set availability', route('faculty.settings', ['action' => 'availability'])],
-                    'admin' => ['New faculty member?', 'Add faculty', route('admin.faculty', ['action' => 'add', 'id' => 'none'])],
-                };
-            @endphp
-            @include('shared.promo', ['title' => $promo[0], 'label' => $promo[1], 'href' => $promo[2]])
             <form action="{{ route('logout') }}" method="POST">
                 @csrf
                 <button type="submit"><x-icon name="logout" /> Log out</button>
@@ -97,7 +95,6 @@
                     <x-brand :href="route($role.'.dashboard')" />
                 </div>
                 <div class="ce-heading">
-                    <p class="ce-kicker">{{ $roleLabel }} workspace</p>
                     <h1>{{ $title }}</h1>
                 </div>
                 @if($page === 'dashboard')
@@ -110,22 +107,28 @@
                 @endif
                 <div class="ce-tools">
                     <x-theme-toggle />
+                    @if(isset($links['messages']) && $page !== 'messages')
+                        <button type="button" class="ce-icon-btn chat-launch" aria-label="Open messages" aria-haspopup="dialog"
+                                aria-controls="chat-window" aria-expanded="false" title="Messages" hidden>
+                            <x-icon name="messages" />
+                        </button>
+                    @endif
                     <button type="button" id="notification-btn" aria-label="Notifications" aria-haspopup="dialog" class="ce-icon-btn"><x-icon name="bell" /></button>
                     <time datetime="{{ date('Y-m-d') }}"><x-icon name="clock" /> {{ date('D, M j') }}</time>
                     <a href="{{ route($role.'.settings') }}" aria-label="My account" title="{{ $displayName }}">@include('shared.avatar')</a>
                 </div>
             </header>
-            <main id="main">
+            <main id="main" tabindex="-1">
                 @if(in_array($page, ['faculty', 'student', 'schedule', 'appointment']))
                     <div class="view-options" role="group" aria-label="Results layout" hidden>
                         <button type="button" aria-label="Grid view" aria-pressed="true"><x-icon name="grid" /> Grid</button>
                         <button type="button" aria-label="List view" aria-pressed="false"><x-icon name="list" /> List</button>
                     </div>
                 @endif
-                @if(!in_array($page, ['faculty','student','schedule','appointment','settings']) && $errors->any())
+                @if((!in_array($page, ['faculty','student','schedule','appointment','settings']) || request()->routeIs('admin.settings')) && $errors->any())
                     <div class="status-banner status-banner--error" role="alert">{{ $errors->first() }}</div>
                 @endif
-                @if(!in_array($page, ['schedule','settings']) && !request()->routeIs('student.appointment*') && session('success'))
+                @if($page !== 'schedule' && !request()->routeIs('student.appointment*') && ($role === 'admin' || $page !== 'settings') && session('success'))
                     <div class="status-banner status-banner--success" role="status">{{ session('success') }}</div>
                 @endif
                 @yield('content')
@@ -138,10 +141,6 @@
     </div>
     @yield('dialogs')
     @if(isset($links['messages']) && $page !== 'messages')
-        <button type="button" class="chat-launch" aria-label="Open messages" aria-haspopup="dialog"
-                aria-controls="chat-window" aria-expanded="false" title="Messages" hidden>
-            <x-icon name="messages" />
-        </button>
         <dialog id="chat-window" class="chat-window" aria-label="Messages" data-chat-root
                 data-base="{{ route($role.'.messages') }}" data-login="{{ route('login') }}" data-token="{{ csrf_token() }}"></dialog>
     @endif

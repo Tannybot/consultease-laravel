@@ -12,7 +12,7 @@
 
 <script>
     (function () {
-        const mobileQuery = window.matchMedia('(max-width: 768px)');
+        const mobileQuery = window.matchMedia('(max-width: 1023px)');
 
         window.toggleMenu = function (forceState) {
             const menu = document.querySelector('.menu');
@@ -23,9 +23,7 @@
                 return;
             }
 
-            const nextState = typeof forceState === 'boolean'
-                ? forceState
-                : !menu.classList.contains('open');
+            const nextState = mobileQuery.matches && (forceState ?? !menu.classList.contains('open'));
 
             if (nextState && typeof window.setNotificationPanelState === 'function') {
                 window.setNotificationPanelState(false);
@@ -41,7 +39,7 @@
             document.body.classList.toggle('menu-open', nextState);
             toggleButton.setAttribute('aria-expanded', nextState ? 'true' : 'false');
             if (nextState) {
-                menu.querySelector('nav a')?.focus({ preventScroll: true });
+                menu.querySelector('nav a[aria-current]')?.focus();
             } else if (wasOpen && mobileQuery.matches) {
                 toggleButton.focus({ preventScroll: true });
             }

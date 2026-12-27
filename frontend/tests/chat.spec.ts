@@ -58,6 +58,12 @@ test("chat opens over the workspace, preserves a minimized draft and receives a 
         animations: "disabled",
       });
     }
+    if (!isMobile) {
+      await page.locator(".chat-launch").click();
+      await expect(chat).toBeHidden();
+      await page.getByRole("button", { name: "Open messages" }).click();
+      await expect(search).toBeVisible();
+    }
     await search.fill("No match " + uid);
     await expect(chat.getByText("No matching contacts.")).toBeVisible();
     await search.fill(uid);

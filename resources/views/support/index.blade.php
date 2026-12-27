@@ -26,6 +26,9 @@
             @endforeach
         </select></label>
         <button class="ce-button soft">Filter</button>
+        @if(request()->filled('status') || request()->filled('queue'))
+            <a class="ce-link" href="{{ route($role.'.concerns') }}">Clear</a>
+        @endif
     </form>
     @forelse($items as $item)
         <a class="split queue-row" href="{{ route($role.'.concerns', ['id' => $item->id]) }}">

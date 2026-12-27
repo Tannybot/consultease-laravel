@@ -14,13 +14,31 @@ for (const role of ["student", "faculty", "admin"]) {
         errors.push(response.status() + " " + url.pathname);
       }
     });
+    await page.emulateMedia({ reducedMotion: "reduce" });
     await page.route("https://**", (route) => route.abort());
     async function visit(path: string) {
       const response = await page.goto(path);
       expect(response?.status(), path).toEqual(200);
       await page.evaluate(() => document.fonts.ready);
+      const unlabeled = await page.evaluate(() =>
+        [...document.querySelectorAll<HTMLInputElement>("input, select, textarea")]
+          .filter(
+            (field) =>
+              field.checkVisibility() &&
+              !field.matches('[type="submit"],[type="reset"],[aria-label],[aria-labelledby]') &&
+              !field.labels?.length,
+          )
+          .map((field) => field.name),
+      );
+      expect.soft(unlabeled, path + " field labels").toEqual([]);
       if (path.startsWith("/" + role + "/")) {
         await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+        await expectReadable(page);
+        // Exercise the same rendered records in light mode, including inert-page dialogs.
+        await page.evaluate(() => (document.documentElement.dataset.theme = "light"));
+        await expectReadable(page);
+        await page.evaluate(() => (document.documentElement.dataset.theme = "dark"));
+      } else {
         await expectReadable(page);
       }
       const settings = role !== "admin" && path === "/" + role + "/settings";
@@ -55,11 +73,11 @@ for (const role of ["student", "faculty", "admin"]) {
       }
       if (info.project.name === "desktop") {
         const initial = page.viewportSize()!;
-        for (const width of [320, 360, 375, 390, 640, 768, 1024, 1440]) {
+        for (const width of [320, 360, 375, 390, 640, 767, 768, 1023, 1024, 1440, 1920]) {
           await page.setViewportSize({ width, height: 900 });
           const fits = await page.evaluate(() => {
             const elements = document.querySelectorAll(
-              "html, .overlay, .popup, .poster, .ce-panel, .panel, .record-card, .settings-layout, .campus-card, .campus-card__barcode",
+              "html, .overlay, .popup, .poster, .ce-panel, .panel, .record-card, .settings-layout, .campus-card, .campus-card__barcode, .ce-top, .toolbar-search, .app-form-grid, .flow, .figures, .chat-page",
             );
             const fitsWidth = [...elements].every(
               (element) => element.scrollWidth <= element.clientWidth + 1,
@@ -197,11 +215,11 @@ for (const role of ["student", "faculty", "admin"]) {
     await page.keyboard.press("Escape");
     await expect(page.locator(".overlay")).toHaveCount(0);
     await page.goto("/" + role + "/dashboard");
-    for (const width of [320, 768, 820, 1024]) {
+    for (const width of [320, 360, 375, 390, 410, 767, 768, 820, 1023, 1024, 1440]) {
       await page.setViewportSize({ width, height: 800 });
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
-      await expect(page.locator("#menuToggleButton")).toBeVisible({ visible: width <= 768 });
-      if (width <= 768) {
+      await expect(page.locator("#menuToggleButton")).toBeVisible({ visible: width < 1024 });
+      if (width < 1024) {
         const header = page.locator(".ce-top");
         const menu = await header.locator("#menuToggleButton").boundingBox();
         const bell = await header.locator("#notification-btn").boundingBox();
@@ -209,7 +227,29 @@ for (const role of ["student", "faculty", "admin"]) {
         expect((await darkMode.boundingBox())?.y).toBe(menu?.y);
         expect(bell!.width).toBeGreaterThanOrEqual(44);
         expect(bell!.height).toBeGreaterThanOrEqual(44);
+        if (role !== "admin") {
+          const messages = await header
+            .getByRole("button", { name: "Open messages" })
+            .boundingBox();
+          expect(messages?.y).toBe(menu?.y);
+          expect(messages!.width).toBeGreaterThanOrEqual(44);
+        }
+        const toggle = header.locator("#menuToggleButton");
+        await toggle.click();
+        await expect(page.locator("#sidebar [aria-current]")).toBeFocused();
+        await expect(page.locator(".ce-frame")).toHaveJSProperty("inert", true);
+        await page.keyboard.press("Escape");
+        await expect(toggle).toBeFocused();
+        await expect(page.locator("#sidebar")).toHaveJSProperty("inert", true);
       }
+    }
+    if (role === "student") {
+      await page.goto("/student/schedule");
+      await page.getByLabel("Seat availability").selectOption("mine");
+      await page.getByRole("search").getByRole("button", { name: "Search" }).click();
+      await expect(page.getByText("No sessions match these filters.")).toBeVisible();
+      await page.getByRole("link", { name: "Clear", exact: true }).click();
+      await expect(page.getByLabel("Seat availability")).toHaveValue("");
     }
     if (role !== "admin") {
       await page.goto("/" + role + "/settings?action=edit");
