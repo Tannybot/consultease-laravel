@@ -2,7 +2,16 @@
 
 @section('content')
 <section class="panel">
+    @if($role === 'faculty' && request()->filled('sid'))
+        <div class="split">
+            <h2>Student #{{ request('sid') }}</h2>
+            <a class="ce-link" href="{{ route('faculty.student') }}">Back to students</a>
+        </div>
+    @endif
     <form class="flow line" method="get">
+        @if($role === 'faculty' && request()->filled('sid'))
+            <input type="hidden" name="sid" value="{{ request('sid') }}">
+        @endif
         <label>Appointment status
             <select name="status">
                 <option value="">All appointments</option>
@@ -12,7 +21,7 @@
             </select>
         </label>
         <button class="ce-button">Apply</button>
-        @if(request()->filled('status'))<a class="ce-link" href="{{ route($role.'.consultations') }}">Clear</a>@endif
+        @if(request()->anyFilled(['status', 'id', 'sid']))<a class="ce-link" href="{{ route($role.'.consultations') }}">Clear</a>@endif
         <a class="ce-link" href="{{ route($role.'.appointment') }}">View {{ $role === 'student' ? 'bookings' : 'calendar' }}</a>
     </form>
 </section>
@@ -39,6 +48,9 @@
             <p>Proposed by {{ $item->proposed_by }} for {{ $item->new_date }} at {{ $item->new_time }}. Your original seat is held until agreement.</p>
         @endif
         <div class="line">
+            @if($role === 'student' && !empty($item->available_contact))
+                <a class="ce-link" href="{{ route('student.concerns', ['new' => 'faculty', 'appoid' => $item->appoid]) }}">Ask about this consultation</a>
+            @endif
             @if($role === 'faculty' && $state === 'pending')
                 <form method="post" action="{{ route($role.'.consultations.update') }}">@csrf
                     <input type="hidden" name="appoid" value="{{ $item->appoid }}">

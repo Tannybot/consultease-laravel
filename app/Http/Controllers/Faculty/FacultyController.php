@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Faculty;
 
 use App\Http\Controllers\Controller;
 use App\Services\Appointments;
+use App\Services\College;
 use App\Services\Profiles;
 use App\Services\Scheduling;
 use Illuminate\Http\Request;
@@ -167,13 +168,26 @@ class FacultyController extends Controller
         return redirect()->route('faculty.schedule');
     }
 
-    public function student()
+    public function student(Request $request)
     {
+        $request->validate(['search' => 'nullable|string|max:120', 'page' => 'nullable|integer|min:1']);
         $faculty = $this->authenticatedFaculty();
+        $query = DB::table('appointment as a')
+            ->join('schedule as s', 's.scheduleid', '=', 'a.scheduleid')
+            ->join('student as p', 'p.sid', '=', 'a.pid')
+            ->leftJoin('webuser as w', fn ($join) => $join->on('w.email', '=', 'p.semail')
+                ->where('w.usertype', 's')->where('w.suspended', false))
+            ->where('s.facid', $faculty->facid)
+            ->whereIn('a.status', [...Appointments::OPEN, ...Appointments::COMPLETED])
+            ->select('p.sid', 'p.sname')->selectRaw('count(*) as bookings, count(w.email) as contactable')
+            ->groupBy('p.sid', 'p.sname');
+        if ($request->filled('search')) {
+            $query->where('p.sname', 'like', '%'.$request->input('search').'%');
+        }
+        $items = $query->orderBy('p.sname')->orderBy('p.sid')->simplePaginate(20)->withQueryString();
+        $canMessage = College::enabled('messaging');
 
-        $message = 'Student records are managed by the administration. Faculty members can continue using appointments and schedules from the dashboard.';
-
-        return view('faculty.student', compact('faculty', 'message'));
+        return view('faculty.student', compact('faculty', 'items', 'canMessage'));
     }
 
     public function settings(Request $request)

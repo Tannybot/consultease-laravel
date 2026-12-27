@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Services\Appointments;
+use App\Services\College;
 use App\Services\Scheduling;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -17,6 +18,7 @@ class AppointmentController extends Controller
         $filters = $request->validate([
             'status' => ['nullable', Rule::in(Appointments::FILTERS)],
             'id' => 'nullable|integer|min:1',
+            'sid' => 'nullable|integer|min:1',
         ]);
         $query = DB::table('appointment as a')->join('schedule as s', 'a.scheduleid', '=', 's.scheduleid')
             ->join('faculty as f', 's.facid', '=', 'f.facid')->join('student as p', 'a.pid', '=', 'p.sid')
@@ -24,6 +26,11 @@ class AppointmentController extends Controller
             ->where($role === 'faculty' ? 's.facid' : 'p.sid', $actor->getKey())
             ->select('a.*', 's.title', 's.scheduledate', 's.scheduletime', 's.facid', 'p.sname', 'f.facname',
                 't.scheduledate as new_date', 't.scheduletime as new_time');
+        if ($role === 'student' && College::supportEnabled()) {
+            $query->leftJoin('webuser as w', fn ($join) => $join->on('w.email', '=', 'f.facemail')
+                ->where('w.usertype', 'f')->where('w.suspended', false))
+                ->addSelect('w.usertype as available_contact');
+        }
         if ($filters['status'] ?? null) {
             $query->whereIn('a.status', match ($filters['status']) {
                 'confirmed' => Appointments::CONFIRMED,
@@ -34,6 +41,9 @@ class AppointmentController extends Controller
         }
         if ($filters['id'] ?? null) {
             $query->where('a.appoid', $filters['id']);
+        }
+        if ($role === 'faculty' && !empty($filters['sid'])) {
+            $query->where('a.pid', $filters['sid']);
         }
         $records = $query->orderByRaw("case when a.status in ('pending','reschedule_requested') then 0 when a.status in ('confirmed','active','booked') then 1 else 2 end")
             ->orderByDesc('a.appoid')->simplePaginate(12)->withQueryString();

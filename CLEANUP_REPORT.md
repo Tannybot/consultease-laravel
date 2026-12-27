@@ -6,6 +6,8 @@ The initial checkout was clean. The audit covered 375 tracked files, the Compose
 
 **Deployment remains pending.** The route inventory is unchanged. No existing database, migration, profile storage, application key, local environment file, Railway service or live provider was modified. No real email was sent.
 
+The subsequent [workspace changes](IMPLEMENTATION_PROGRESS.md#2026-12-27--menus-and-forms-for-deployed-users) reuse the existing routes and dependencies. The measurements below describe the cleanup baseline. [Progress](PROGRESS.md) records the additional regression checks.
+
 ## Measured changes
 
 | Measure | Before | After |

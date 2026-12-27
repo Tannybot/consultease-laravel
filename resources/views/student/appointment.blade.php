@@ -8,7 +8,10 @@
     <div class="page-card">
         <div class="page-card__header">
             <h2 class="page-card__title">Filter by date</h2>
-            <a class="ce-link" href="{{ route('student.consultations') }}">History and rescheduling <x-icon name="arrow" /></a>
+            <div class="line">
+                <a class="ce-link" href="{{ route('student.consultations') }}">History and rescheduling <x-icon name="arrow" /></a>
+                <a class="ce-link" href="{{ route('student.consultations', ['status' => 'completed']) }}">Outcomes and feedback <x-icon name="arrow" /></a>
+            </div>
         </div>
 
         <form action="{{ url('/student/appointment') }}" method="post" class="toolbar-search">

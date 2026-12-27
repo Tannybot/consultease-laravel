@@ -24,6 +24,25 @@ test("Dean navigation, academic catalog, notices, reports and audit", async ({
     await expect(page.locator("#sidebar")).toBeHidden();
     await toggle.click();
   }
+  await visit("Students");
+  await page.getByRole("link", { name: "Add student" }).click();
+  const password = randomBytes(16).toString("hex");
+  await page.getByLabel("Full name").fill("Student " + uid);
+  await page.getByLabel("Sign-in email").fill(uid + "@example.test");
+  await page.getByLabel("Password", { exact: true }).fill(password);
+  await page.getByLabel("Confirm password").fill(password);
+  await page.getByRole("button", { name: "Save student" }).click();
+  await expect(page.getByText("Student saved.")).toBeVisible();
+  await visit("Students");
+  const student = page.locator(".ce-person").filter({ hasText: uid });
+  await student.getByRole("link", { name: "Edit student" }).click();
+  await expect(page.getByLabel("Sign-in email")).toHaveAttribute("readonly", "");
+  await page.getByLabel("Full name").fill("Edited " + uid);
+  await page.getByRole("button", { name: "Save student" }).click();
+  await visit("Students");
+  await expect(student).toContainText("Edited " + uid);
+  await visit("System settings");
+  await expect(page.getByRole("heading", { name: "Concerns and private messages" })).toBeVisible();
   await visit("Academics");
   await page.getByText("Add course", { exact: true }).click();
   await page

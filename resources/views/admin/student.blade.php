@@ -2,6 +2,7 @@
 
 @section('content')
 @include('shared.directory', [
+    'role' => 'admin',
     'path' => route('admin.student'),
     'isFaculty' => false,
     'people' => $students,

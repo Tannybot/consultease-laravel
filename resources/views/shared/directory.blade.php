@@ -3,6 +3,8 @@
         <h2 aria-live="polite"><x-icon :name="$isFaculty ? 'faculty' : 'users'" /> <span>{{ $isFaculty ? 'Faculty' : 'Student' }} directory (<span data-count>{{ $people->count() }}</span>)</span></h2>
         @if($isFaculty && $role === 'admin')
             <a href="{{ route('admin.faculty', ['action' => 'add', 'id' => 'none', 'error' => 0]) }}" class="btn"><x-icon name="plus" /> Add New Faculty</a>
+        @elseif($role === 'admin')
+            <a href="{{ route('admin.accounts', ['action' => 'add']) }}" class="btn"><x-icon name="plus" /> Add student</a>
         @endif
     </div>
     <form class="toolbar-search" role="search" action="{{ $path }}" method="POST">
@@ -46,6 +48,7 @@
             <p>{{ $person->stel }}</p>
             <p>{{ $person->semail }}</p>
             <div class="ce-actions">
+                <a class="ce-button soft" href="{{ route('admin.accounts', ['edit' => $person->sid]) }}"><x-icon name="edit" /> Edit student</a>
                 <a class="ce-button soft" href="{{ route('admin.student', ['action' => 'view', 'id' => $person->sid]) }}">View profile <x-icon name="arrow" /></a>
             </div>
         </article>

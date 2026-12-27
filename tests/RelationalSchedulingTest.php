@@ -104,6 +104,22 @@ class RelationalSchedulingTest extends TestCase
             $this->post('/admin/announcements', [
                 'action'=>'publish', 'title'=>'Fixture', 'body'=>'Notice', 'audience'=>'all',
             ])->assertSessionHas('success');
+
+            config(['college.support' => 'managed']);
+            $this->get('/admin/settings')->assertOk()->assertSeeText('Enable support');
+            $this->post('/admin/settings', ['setting' => 'support', 'enabled' => 1, 'approval' => 1])
+                ->assertSessionHas('success');
+            $this->get("/admin/concerns?id=$case")->assertOk();
+            RoleSession::start(RoleSession::find($email, 's'), 's');
+            $this->assertTrue($service->create($creator, [
+                'docid' => $faculty, 'title' => 'Review', 'nop' => 1, 'date' => date('Y-m-d', strtotime('+1 day')), 'time' => '09:00',
+            ]));
+            $this->assertNull($service->book($creator, DB::table('schedule')->sole()->scheduleid));
+            $this->get('/student/consultations')->assertOk()->assertSeeText('Ask about this consultation');
+            RoleSession::start(RoleSession::find('faculty@example.test', 'f'), 'f');
+            $this->get('/faculty/student?search=Creator')->assertOk()->assertSeeText('Creator')
+                ->assertSee(route('faculty.messages', ['with' => $creator->sid]));
+            $this->get('/faculty/consultations?sid='.$creator->sid)->assertOk()->assertSeeText('Review');
         } finally {
             DB::rollBack();
         }

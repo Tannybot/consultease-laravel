@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Students can open feedback from My bookings and start a concern with the right faculty member and appointment selected. Faculty can search their own students and open their consultations or a private conversation. The Dean can add or edit students from the directory.
+- Added an optional [Dean-managed support setting](COLLEGE_ROLLOUT.md#enabling-concerns-and-private-messages). Existing server locks remain in force. Managed access starts disabled on a new database. Set the server flag to `false` before reverting to earlier code. Local browser and database checks are recorded in [Progress](PROGRESS.md). Production verification is pending.
+
 - Consolidated the Faculty and Dean session lists and confirmation dialogs. Reduced database queries for the Dean dashboard, consultation history and monthly and semester reports. The report filters, private assignments and CSV format are unchanged.
 - Removed retired navigation, wallpaper, styles and artwork. Shared the font and theme setup across Blade layouts and reduced the notification bundle with Zod Mini. Kept the Blade fallback and the public Mix entry points.
 - Removed the unused Sail development dependency and its YAML dependency, deduplicated the Mix lock and added regression checks for roster access and report month boundaries. See the [cleanup report](CLEANUP_REPORT.md) for the remaining advisories and rollback.

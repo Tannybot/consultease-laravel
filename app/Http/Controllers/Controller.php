@@ -7,6 +7,7 @@ use App\Models\Auth\WebNotification;
 use App\Models\Faculty\Faculty;
 use App\Models\Student\Student;
 use App\Services\Appointments;
+use App\Services\College;
 use App\Services\Concerns;
 use App\Services\Profiles;
 use App\Services\RoleSession;
@@ -51,7 +52,7 @@ class Controller extends BaseController
         $latest = WebNotification::inbox($owner)->where('is_read', false)
             ->orderByDesc('id')->first(['title', 'created_at']);
         $support = null;
-        if (config('college.support')) {
+        if (College::supportEnabled()) {
             $query = Concerns::visible($owner)->whereNotIn('status', ['resolved', 'closed'])
                 ->selectRaw('count(*) as total');
             if ($owner instanceof Admin) {

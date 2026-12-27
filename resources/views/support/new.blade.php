@@ -13,11 +13,15 @@
         @unless($private)
             <label>Faculty member<select required name="facid">
                 <option value="">Select faculty</option>
-                @foreach($members as $person)<option value="{{ $person->facid }}">{{ $person->facname }} · F-{{ $person->facid }}</option>@endforeach
+                @foreach($members as $person)
+                    <option value="{{ $person->facid }}" {{ $selectedBooking?->facid == $person->facid ? 'selected' : '' }}>{{ $person->facname }} · F-{{ $person->facid }}</option>
+                @endforeach
             </select></label>
             <label>Related appointment with this faculty member (optional)<select name="appoid">
                 <option value="">No appointment</option>
-                @foreach($bookings as $booking)<option value="{{ $booking->appoid }}">#{{ $booking->appoid }} · {{ $booking->facname }} · {{ $booking->scheduledate }}</option>@endforeach
+                @foreach($bookings as $booking)
+                    <option value="{{ $booking->appoid }}" {{ $selectedBooking?->appoid == $booking->appoid ? 'selected' : '' }}>#{{ $booking->appoid }} · {{ $booking->facname }} · {{ $booking->scheduledate }}</option>
+                @endforeach
             </select></label>
         @endunless
         <label>Category<select name="category" required>

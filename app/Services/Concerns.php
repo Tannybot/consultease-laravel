@@ -23,12 +23,7 @@ final class Concerns
 
     private static function dean()
     {
-        $email = config('college.dean');
-        if (!$email) {
-            $admins = DB::table('admin')->limit(2)->pluck('aemail');
-            $email = $admins->count() === 1 ? $admins->first() : null;
-        }
-        $dean = $email ? RoleSession::find($email, 'a', true) : null;
+        $dean = College::dean(true);
         if (!$dean) {
             throw ValidationException::withMessages(['channel' => 'The Dean channel is unavailable. Contact administration.']);
         }

@@ -33,7 +33,7 @@ class MessageController extends Controller
 
     public function index(Request $request)
     {
-        abort_unless(config('college.support'), 403);
+        abort_unless(College::supportEnabled(), 403);
         $actor = $request->attributes->get('role_profile');
         $role = $actor->getTable();
         $popup = $request->header('X-Chat') === 'popup';
@@ -94,7 +94,7 @@ class MessageController extends Controller
     public function send(Request $request)
     {
         $data = $request->validate(['with' => 'required|integer|min:1', 'body' => 'required|string|max:3000']);
-        abort_unless(config('college.support'), 403);
+        abort_unless(College::supportEnabled(), 403);
         $actor = $request->attributes->get('role_profile');
         $role = $actor->getTable();
         DB::transaction(function () use ($actor, $role, $data) {

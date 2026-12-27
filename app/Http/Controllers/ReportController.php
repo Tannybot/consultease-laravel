@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Services\Activity;
 use App\Services\Appointments;
+use App\Services\College;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Http\Request;
@@ -47,7 +48,7 @@ class ReportController extends Controller
         ];
         $trends = [];
         $responses = collect();
-        if (config('college.support')) {
+        if (College::supportEnabled()) {
             $trends = $this->intakeMonths(clone $cases, $from, $until);
             $summary['Concerns received'] = array_sum(array_column($trends, 'total'));
             $summary['Resolved or closed'] = array_sum(array_column($trends, 'resolved'));

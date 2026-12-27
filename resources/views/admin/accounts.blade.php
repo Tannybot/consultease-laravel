@@ -5,7 +5,7 @@
         <h2>Student and faculty access</h2>
         <a class="ce-link" href="{{ route('admin.faculty', ['action'=>'add','id'=>'none']) }}">Add faculty</a>
     </div>
-    <details {{ $entry || $errors->any() ? 'open' : '' }}>
+    <details {{ $entry || request()->query('action') === 'add' || $errors->any() ? 'open' : '' }}>
         <summary>{{ $entry ? 'Edit student' : 'Add student' }}</summary>
         <form class="flow" action="{{ route('admin.accounts.student') }}" method="post">@csrf
             @if($entry)<input type="hidden" name="id" value="{{ $entry->sid }}">@endif

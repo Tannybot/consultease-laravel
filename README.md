@@ -8,6 +8,20 @@ Start with [architecture](ARCHITECTURE.md), [route inventory](FEATURE_INVENTORY.
 
 See the [cleanup report](CLEANUP_REPORT.md) for the current dependency audits, schema checks and test results. The [engineering review](ENGINEERING_REVIEW.md) covers deployment precautions. Existing sessions must sign in again when the profile binding is deployed.
 
+## Using the deployed workspaces
+
+Sign in with a college account. The sidebar shows the pages available to that role. On a phone, open the menu in the header.
+
+| Account | Where to go |
+| --- | --- |
+| Student | Choose **Faculty → Book Now** or browse **Sessions**. Use **My bookings → Manage** to review a request, propose a different time or ask faculty about that consultation. **My bookings → Outcomes and feedback** opens completed appointments. |
+| Faculty | Use **Availability → Edit weekly hours**, then publish a session. In **Students**, search by name and select **View consultations** to confirm requests, record outcomes and leave feedback. **Settings → Booking history** includes the CSV export. |
+| Administrator (Dean) | Use **Students → Add student** or **Edit student** for profiles. Use **Accounts** to suspend or restore access, **Academics** for course assignments, and **Reports** for summaries and exports. |
+
+With college approval, the operator can delegate support access to the Dean. Follow the [support setup and rollback instructions](COLLEGE_ROLLOUT.md#enabling-concerns-and-private-messages). Once enabled, **My concerns** lets students open a faculty case or a confidential report to the Dean. Faculty and the Dean use **Concerns** for their respective queues. **Messages** connects students and faculty.
+
+The PHP backend lives in `routes/web.php`, `app/Http/Controllers` and `app/Services`. Blade renders the forms in `resources/views`. Serve the `public/` directory. The `tests/` and `frontend/tests/` directories exercise the application with isolated data and have no public entry point.
+
 ## Local development
 
 On an already configured Windows checkout, double-click `Start-ConsultEase.cmd` in the project folder. It checks the installation, verifies the sign-in page and opens [ConsultEase](http://127.0.0.1:8000/) in your browser. It reuses a running server or starts PHP in the background on the local loopback address. Run it again after restarting Windows. It uses the project-local PHP 8.2 executable when present, then falls back to PHP on PATH. It does not install packages or run migrations.

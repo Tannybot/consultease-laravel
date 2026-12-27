@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Auth\WebNotification;
 use App\Services\Activity;
 use App\Services\College;
+use App\Services\RoleSession;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -93,8 +94,21 @@ class AdministrationController extends Controller
 
     public function settings(Request $request)
     {
-        $data = $request->validate(['setting' => ['required', Rule::in(array_keys(College::OPTIONS))], 'enabled' => 'required|boolean']);
+        $data = $request->validate([
+            'setting' => ['required', 'string', Rule::in(['support', ...array_keys(College::OPTIONS)])],
+            'enabled' => 'required|boolean',
+        ]);
+        if ($data['setting'] === 'support') {
+            abort_unless(config('college.support') === 'managed', 403);
+            if ($data['enabled']) {
+                $request->validate(['approval' => 'accepted']);
+            }
+        }
         DB::transaction(function () use ($data) {
+            if ($data['setting'] === 'support') {
+                $actor = RoleSession::current(false, true);
+                abort_unless($actor && $actor->is(College::dean(true)), 403);
+            }
             DB::table('college_settings')->updateOrInsert(['setting' => $data['setting']], ['enabled' => (bool) $data['enabled']]);
             Activity::audit($this->authenticatedAdmin(), $data['setting'].($data['enabled'] ? '.enabled' : '.disabled'));
         });

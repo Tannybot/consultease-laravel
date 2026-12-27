@@ -139,6 +139,13 @@ test("a second student's reservation protects the session and appears on the fac
     await guest.getByRole("button", { name: "Tomorrow" }).click();
     await expect(guest.locator('input[name="sheduledate"]')).toHaveValue(sessionDate);
     await expect(guest.locator(".record-card")).toContainText(title);
+    await guest.getByRole("link", { name: "Manage", exact: true }).click();
+    await guest.getByRole("link", { name: "Ask about this consultation" }).click();
+    await expect(guest.locator("select[name=facid] option:checked")).toContainText(uid);
+    await expect(guest.locator("select[name=appoid] option:checked")).toContainText(sessionDate);
+    await guest.getByLabel("Describe your concern").fill("Question " + uid);
+    await guest.getByRole("button", { name: "Submit concern" }).click();
+    await expect(guest.getByText("Concern submitted.")).toBeVisible();
     await page.reload();
     await expect(card.getByText("Delete Session")).toHaveCount(0);
     await expect(card).toContainText("1 / 2");
@@ -173,6 +180,13 @@ test("a second student's reservation protects the session and appears on the fac
       await faculty.goto("/faculty/consultations");
     }
     await faculty.getByRole("button", { name: "Confirm", exact: true }).click();
+    await faculty.goto("/faculty/student");
+    await faculty.getByLabel("Student name").fill(uid);
+    await faculty.getByRole("button", { name: "Search", exact: true }).click();
+    await expect(faculty.locator(".queue-row")).toHaveCount(1);
+    await expect(faculty.locator(".queue-row")).toContainText(uid);
+    await faculty.getByRole("link", { name: "View consultations" }).click();
+    await expect(faculty.locator("article")).toContainText(title);
     await faculty.getByText("Record outcome").click();
     await faculty.locator('[name="outcome"]').fill("Reviewed");
     await faculty.getByRole("button", { name: "Complete consultation" }).click();
@@ -190,7 +204,8 @@ test("a second student's reservation protects the session and appears on the fac
     const content = await readFile(await csv.path(), "utf8");
     expect(content).toContain(`"'=Lab, ""quoted"" <b>${uid}"`);
     expect(content.split("\r\n")).toHaveLength(2);
-    await guest.goto("/student/consultations");
+    await guest.goto("/student/appointment");
+    await guest.getByRole("link", { name: "Outcomes and feedback" }).click();
     await guest.getByText("Give feedback").click();
     await guest.getByLabel("Rating").selectOption("5");
     await guest.locator('[name="comments"]').fill("Reviewed together");

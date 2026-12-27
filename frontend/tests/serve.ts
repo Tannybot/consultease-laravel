@@ -18,7 +18,7 @@ const env = {
   APP_KEY: "base64:" + randomBytes(32).toString("base64"),
   APP_URL: "http://127.0.0.1:18763",
   APP_ENV: "browser",
-  COLLEGE_SUPPORT_ENABLED: "true",
+  COLLEGE_SUPPORT_ENABLED: process.env.BROWSER_SUPPORT_MODE === "managed" ? "managed" : "true",
   COLLEGE_DEAN_EMAIL: "admin@example.test",
   GOOGLE_CLIENT_ID: "",
   GOOGLE_CLIENT_SECRET: "",

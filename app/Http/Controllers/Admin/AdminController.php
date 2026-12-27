@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Services\Activity;
 use App\Services\Appointments;
+use App\Services\College;
 use App\Services\Profiles;
 use App\Services\Scheduling;
 use Illuminate\Database\Query\Builder;
@@ -42,7 +43,7 @@ class AdminController extends Controller
         $upcomingSessions = $week->get([...$fields, 'schedule.nop']);
 
         $trend = null;
-        if (config('college.support')) {
+        if (College::supportEnabled()) {
             $trend = DB::table('concerns')->where('created_at', '>=', now()->startOfMonth())
                 ->where(fn ($q) => $q->whereNull('dean_ref')->orWhere('dean_ref', Activity::ref($admin)))
                 ->selectRaw("count(*) as total, count(case when status in ('resolved', 'closed') then 1 end) as resolved")->first();
@@ -195,7 +196,10 @@ class AdminController extends Controller
         $this->validateList($request);
         $admin = $this->authenticatedAdmin();
         $permissions = DB::table('college_settings')->pluck('enabled', 'setting');
+        $managed = config('college.support') === 'managed';
+        $canManageSupport = $managed && $admin->is(College::dean());
+        $supportEnabled = College::supportEnabled();
 
-        return view('admin.settings', compact('admin', 'permissions'));
+        return view('admin.settings', compact('admin', 'permissions', 'managed', 'canManageSupport', 'supportEnabled'));
     }
 }

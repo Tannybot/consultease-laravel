@@ -10,6 +10,7 @@
         'faculty' => $faculty->profile_pic ?? null,
         'student' => $student->profile_pic ?? null,
     };
+    $supportEnabled = \App\Services\College::supportEnabled();
     $links = [
         'dashboard' => ['dashboard', 'Dashboard'],
         'schedule' => ['calendar', 'Sessions'],
@@ -19,8 +20,8 @@
     if ($role !== 'student') $links['student'] = ['users', 'Students'];
     if ($role !== 'admin') $links['consultations'] = ['clock', 'Consultations'];
     if ($role === 'faculty') $links['availability'] = ['calendar', 'Availability'];
-    if (config('college.support')) $links['concerns'] = ['shield', $role === 'student' ? 'My concerns' : 'Concerns'];
-    if ($role !== 'admin' && config('college.support')) $links['messages'] = ['messages', 'Messages'];
+    if ($supportEnabled) $links['concerns'] = ['shield', $role === 'student' ? 'My concerns' : 'Concerns'];
+    if ($role !== 'admin' && $supportEnabled) $links['messages'] = ['messages', 'Messages'];
     if ($role !== 'student') $links['academics'] = ['book', $role === 'admin' ? 'Academics' : 'My subjects'];
     if ($role === 'admin') {
         $links['accounts'] = ['users', 'Accounts'];
@@ -61,7 +62,7 @@
         </div>
         <nav aria-label="{{ $roleLabel }} navigation">
             @foreach($links as $key => [$icon, $label])
-                @if(in_array($key, ['concerns', 'academics']) || ($key === 'announcements' && $role === 'student' && !config('college.support')))
+                @if(in_array($key, ['concerns', 'academics']) || ($key === 'announcements' && $role === 'student' && !$supportEnabled))
                     <hr>
                 @endif
                 @if($key === 'settings')

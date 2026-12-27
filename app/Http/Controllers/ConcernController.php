@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Services\Activity;
 use App\Services\Appointments;
+use App\Services\College;
 use App\Services\Concerns;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Crypt;
@@ -14,7 +15,7 @@ class ConcernController extends Controller
 {
     public function index(Request $request)
     {
-        abort_unless(config('college.support'), 403);
+        abort_unless(College::supportEnabled(), 403);
         $actor = $request->attributes->get('role_profile');
         $role = $actor->getTable();
         $request->validate([
@@ -36,12 +37,18 @@ class ConcernController extends Controller
         if ($request->filled('new')) {
             abort_unless($role === 'student', 403);
             $private = $request->new === 'dean';
+            $selectedBooking = null;
             $members = $private ? [] : DB::table('faculty')->join('webuser', 'facemail', '=', 'email')
                 ->where('usertype', 'f')->where('suspended', false)->orderBy('facname')->get(['facid','facname']);
             $bookings = $private ? [] : DB::table('appointment as a')->join('schedule as s','a.scheduleid','=','s.scheduleid')
                 ->join('faculty as f','s.facid','=','f.facid')->where('a.pid', $actor->sid)->orderByDesc('a.appoid')
-                ->get(['a.appoid','s.scheduledate','f.facname']);
-            return view('support.new', compact('private', 'members', 'bookings') + $data);
+                ->get(['a.appoid','s.scheduledate','f.facid','f.facname']);
+            if (!$private && $request->filled('appoid')) {
+                $id = $request->validate(['appoid' => 'integer|min:1'])['appoid'];
+                $selectedBooking = $bookings->firstWhere('appoid', $id);
+                abort_unless($selectedBooking && $members->contains('facid', $selectedBooking->facid), 404);
+            }
+            return view('support.new', compact('private', 'members', 'bookings', 'selectedBooking') + $data);
         }
         $query = Concerns::visible($actor);
         if ($request->filled('queue')) {
@@ -56,7 +63,7 @@ class ConcernController extends Controller
 
     public function create(Request $request)
     {
-        abort_unless(config('college.support'), 403);
+        abort_unless(College::supportEnabled(), 403);
         $data = $request->validate([
             'channel' => 'required|in:dean,faculty', 'facid' => 'exclude_if:channel,dean|required|integer|min:1',
             'category' => ['required', Rule::in(Appointments::CATEGORIES)], 'body' => 'required|string|max:6000',
@@ -70,7 +77,7 @@ class ConcernController extends Controller
 
     public function update(Request $request)
     {
-        abort_unless(config('college.support'), 403);
+        abort_unless(College::supportEnabled(), 403);
         $actor = $request->attributes->get('role_profile');
         $data = $request->validate([
             'id' => 'required|integer|min:1', 'action' => 'required|string|max:24',
@@ -84,7 +91,7 @@ class ConcernController extends Controller
 
     public function download(Request $request)
     {
-        abort_unless(config('college.support'), 403);
+        abort_unless(College::supportEnabled(), 403);
         $actor = $request->attributes->get('role_profile');
         $id = $request->validate(['id' => 'required|integer|min:1'])['id'];
         $file = DB::table('concern_files')->whereIn('concern_id', Concerns::visible($actor)->select('id'))

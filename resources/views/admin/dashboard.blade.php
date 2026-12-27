@@ -27,7 +27,7 @@
     ])
 <section class="panel">
     <header class="split"><h2>College activity</h2><a class="ce-link" href="{{ route('admin.reports') }}">Reports and analytics</a></header>
-    @if(config('college.support'))
+    @if(\App\Services\College::supportEnabled())
         <label class="chart">{{ $trend->resolved }} of {{ $trend->total }} concerns received this month resolved or closed
             <progress max="{{ max(1,$trend->total) }}" value="{{ $trend->resolved }}"></progress>
         </label>

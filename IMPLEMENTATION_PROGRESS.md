@@ -100,3 +100,16 @@ The [cleanup report](CLEANUP_REPORT.md) lists the 59 files retired from baseline
 - With synthetic SQLite fixtures, Dean semester reports went from 14 queries to 5, Faculty semester reports from 12 to 5 and empty consultations from 5 to 2. Notification JS fell from 95,619 to 76,387 gzip bytes.
 - Passed 101 PHPUnit tests / 1,506 assertions and 37 cached-route tests / 782 assertions. A fresh MySQL 8.0.44 instance applied 19 migrations, passed 43 relational assertions and accepted one of two concurrent requests for one seat. Both production builds, TypeScript, lint, formatting, four Vitest tests and the desktop and phone browser workflows passed locally, including the Blade inbox fallback.
 - Registry audits still report 42 Composer advisories and 22 root npm findings including one critical. Frontend npm reported zero. Prioritize supported tooling, review the three retained legacy PNGs privately, and check real query plans and course constraints on an authorized restore before rollout. No live services or existing data were tested. Roll back with matching baseline code, locks and assets, rebuild package discovery and refresh route and view caches. Retain the database, application key and outbox.
+
+## 2026-12-27 | Menus and forms for deployed users
+
+Laravel and Blade serve the [role workflows](README.md#using-the-deployed-workspaces). The test suites stay outside the public document root. No new route, table, scheduled task, application dependency or database migration is required for this change.
+
+| Workspace | Entry point | Server behavior |
+| --- | --- | --- |
+| Student | My bookings → Outcomes and feedback, or Manage → Ask about this consultation | Opens completed records or preselects a booking belonging to the signed-in student and its active faculty member. Submission rechecks the relationship. Confidential Dean intake ignores booking and faculty fields. |
+| Faculty | Students → View consultations or Message | Lists each student once for open or completed appointments in the faculty member's own sessions. Consultation filters retain that scope. The message shortcut requires an active student account and permission to send. |
+| Dean | Students → Add student or Edit student | Opens the existing account form. Existing validation, login restrictions and audit records apply. |
+| Dean | System settings → Concerns and private messages | In managed mode only the designated Dean or unambiguous sole administrator can change support access. Saving the choice and audit event is atomic. Turning it off retains case and message history. |
+
+Local checks passed with synthetic accounts on SQLite, MySQL and desktop and phone Chromium. See [Progress](PROGRESS.md) for counts and [rollout](COLLEGE_ROLLOUT.md#enabling-concerns-and-private-messages) for the required approval, environment settings and rollback order. Existing deployments retain their server configuration. Railway, live email delivery and Google sign-in remain unverified.
