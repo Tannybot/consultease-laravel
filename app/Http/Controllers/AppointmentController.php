@@ -6,6 +6,7 @@ use App\Services\Appointments;
 use App\Services\Scheduling;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 
 class AppointmentController extends Controller
 {
@@ -14,7 +15,7 @@ class AppointmentController extends Controller
         $actor = $request->attributes->get('role_profile');
         $role = $actor->getTable();
         $filters = $request->validate([
-            'status' => 'nullable|in:pending,confirmed,reschedule_requested,declined,cancelled,completed,no_show,expired',
+            'status' => ['nullable', Rule::in(Appointments::FILTERS)],
             'id' => 'nullable|integer|min:1',
         ]);
         $query = DB::table('appointment as a')->join('schedule as s', 'a.scheduleid', '=', 's.scheduleid')
@@ -25,8 +26,10 @@ class AppointmentController extends Controller
                 't.scheduledate as new_date', 't.scheduletime as new_time');
         if ($filters['status'] ?? null) {
             $query->whereIn('a.status', match ($filters['status']) {
-                'confirmed' => ['confirmed', 'active', 'booked'], 'completed' => ['done', 'completed'],
-                'cancelled' => ['cancelled', 'canceled'], default => [$filters['status']],
+                'confirmed' => Appointments::CONFIRMED,
+                'completed' => Appointments::COMPLETED,
+                'cancelled' => Appointments::CANCELLED,
+                default => [$filters['status']],
             });
         }
         if ($filters['id'] ?? null) {
@@ -34,16 +37,20 @@ class AppointmentController extends Controller
         }
         $records = $query->orderByRaw("case when a.status in ('pending','reschedule_requested') then 0 when a.status in ('confirmed','active','booked') then 1 else 2 end")
             ->orderByDesc('a.appoid')->simplePaginate(12)->withQueryString();
-        $feedback = DB::table('feedback')->whereIn('appoid', $records->pluck('appoid'))->get()->groupBy('appoid');
-        $events = DB::table('appointment_events')->whereIn('appoid', $records->pluck('appoid'))
-            ->orderBy('id')->get()->groupBy('appoid');
-        $slots = DB::table('schedule')->whereIn('facid', $records->pluck('facid'))
+        $completed = $records->whereIn('status', Appointments::COMPLETED)->pluck('appoid');
+        $feedback = $completed->isEmpty() ? collect() : DB::table('feedback')->whereIn('appoid', $completed)
+            ->get(['appoid', 'author', 'rating', 'comments'])->groupBy('appoid');
+        $events = $records->isEmpty() ? collect() : DB::table('appointment_events')->whereIn('appoid', $records->pluck('appoid'))
+            ->orderBy('id')->get(['appoid', 'created_at', 'actor', 'state', 'note'])->groupBy('appoid');
+        $facultyIds = $records->whereIn('status', Appointments::MOVABLE)->pluck('facid')->unique();
+        $slots = $facultyIds->isEmpty() ? collect() : DB::table('schedule')->whereIn('facid', $facultyIds)
             ->where(fn ($q) => $q->where('scheduledate', '>', date('Y-m-d'))
                 ->orWhere(fn ($q) => $q->where('scheduledate', date('Y-m-d'))->whereTime('scheduletime', '>', date('H:i:s'))))
             ->addWhereExistsQuery(Appointments::hours())
             ->where('nop', '>', fn ($q) => $q->from('appointment as booked')->selectRaw('count(*)')
                 ->whereColumn('booked.scheduleid', 'schedule.scheduleid')->whereNotIn('booked.status', Appointments::RELEASED))
-            ->orderBy('scheduledate')->orderBy('scheduletime')->get()->groupBy('facid');
+            ->orderBy('scheduledate')->orderBy('scheduletime')
+            ->get(['facid', 'scheduleid', 'scheduledate', 'scheduletime', 'title'])->groupBy('facid');
 
         return view('shared.consultations', compact('role', 'records', 'slots', 'events', 'feedback') + [$role => $actor]);
     }

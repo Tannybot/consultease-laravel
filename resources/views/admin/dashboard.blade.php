@@ -14,7 +14,7 @@
             ['faculty', 'Faculty', $facultyCount, 'Registered faculty', 'admin.faculty'],
             ['users', 'Students', $studentCount, 'Registered students', 'admin.student'],
             ['calendar', 'Sessions today', $scheduleCount, 'Across campus', 'admin.schedule'],
-            ['check', 'New bookings', $appointmentCount, 'Booked today', 'admin.appointment'],
+            ['check', 'New bookings', $counts->booked_today, 'Booked today', 'admin.appointment'],
         ],
         'agenda' => $upcomingAppointments,
         'heading' => 'Upcoming appointments',
@@ -32,6 +32,6 @@
             <progress max="{{ max(1,$trend->total) }}" value="{{ $trend->resolved }}"></progress>
         </label>
     @endif
-    <p>{{ $pending }} pending appointment requests</p>
+    <p>{{ $counts->pending }} pending appointment requests</p>
 </section>
 @endsection

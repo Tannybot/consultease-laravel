@@ -11,7 +11,6 @@
 </section>
 <section class="panel">
     <h2>College permissions</h2>
-    @php($permissions = DB::table('college_settings')->pluck('enabled','setting'))
     @foreach(\App\Services\College::OPTIONS as $key => $label)
         @continue($key === 'messaging' && !config('college.support'))
         @php($enabled = $permissions->get($key, true))

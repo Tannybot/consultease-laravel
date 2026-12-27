@@ -1,13 +1,8 @@
 <!doctype html>
 <html lang="en">
 <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#fbf8ed">
-    <script src="{{ asset('js/theme.js') }}"></script>
+    @include('shared.head')
     <title>{{ $title }} · ConsultEase</title>
-    <link rel="icon" href="{{ asset('img/mark.svg') }}">
-    <link rel="stylesheet" href="{{ asset('css/portal.css') }}">
     <link rel="stylesheet" href="{{ asset('css/access.css') }}">
     <script defer src="{{ asset('js/portal.js') }}"></script>
 </head>

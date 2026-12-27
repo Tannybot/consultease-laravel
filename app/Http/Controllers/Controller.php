@@ -3,16 +3,22 @@
 namespace App\Http\Controllers;
 
 use App\Models\Admin\Admin;
+use App\Models\Auth\WebNotification;
 use App\Models\Faculty\Faculty;
 use App\Models\Student\Student;
+use App\Services\Appointments;
+use App\Services\Concerns;
 use App\Services\Profiles;
 use App\Services\RoleSession;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Foundation\Bus\DispatchesJobs;
 use Illuminate\Foundation\Validation\ValidatesRequests;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller as BaseController;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 
@@ -38,6 +44,24 @@ class Controller extends BaseController
     protected function authenticatedAdmin(): Admin
     {
         return request()->attributes->get('role_profile');
+    }
+
+    protected function dashboardActivity(Model $owner): array
+    {
+        $latest = WebNotification::inbox($owner)->where('is_read', false)
+            ->orderByDesc('id')->first(['title', 'created_at']);
+        $support = null;
+        if (config('college.support')) {
+            $query = Concerns::visible($owner)->whereNotIn('status', ['resolved', 'closed'])
+                ->selectRaw('count(*) as total');
+            if ($owner instanceof Admin) {
+                $query->selectRaw('count(case when confidential then 1 end) as confidential')
+                    ->selectRaw('count(case when not confidential then 1 end) as escalated');
+            }
+            $support = $query->first();
+        }
+
+        return ['role' => $owner->getTable(), 'latest' => $latest, 'support' => $support];
     }
 
     /** Values used by legacy list filters and modal links, including the original field spelling. */
@@ -121,12 +145,54 @@ class Controller extends BaseController
         return compact('action', 'id', 'faculties', 'selectedFaculty', 'showHours', 'onlyDialog', 'hours', 'weekdays');
     }
 
-    protected function roster(int $scheduleId)
+    protected function staffSchedules(Admin|Faculty $actor): Builder
+    {
+        $query = DB::table('schedule')
+            ->join('faculty', 'schedule.facid', '=', 'faculty.facid')
+            ->select('schedule.scheduleid', 'schedule.title', 'faculty.facname',
+                'schedule.scheduledate', 'schedule.scheduletime', 'schedule.nop');
+        if ($actor instanceof Faculty) {
+            $query->where('schedule.facid', $actor->facid);
+        }
+
+        return $query;
+    }
+
+    /** Resolve dialogs only from the records visible in the current filtered list. */
+    protected function staffRecords(Request $request, Admin|Faculty $actor, Collection $records, bool $bookings = false)
+    {
+        $role = $actor->getTable();
+        $action = $request->query('action', '');
+        $id = $request->query('id', '');
+        $selected = null;
+        $attendees = [];
+        if ($action === 'drop') {
+            $selected = $records->firstWhere($bookings ? 'appoid' : 'scheduleid', $id);
+            abort_unless($selected, 404);
+        } elseif (!$bookings && $action === 'view') {
+            $selected = $records->firstWhere('scheduleid', $id);
+            if ($actor instanceof Faculty) {
+                $request->validate(['id' => 'required|integer|min:1']);
+                abort_unless($selected, 404);
+            }
+            if ($selected) {
+                $attendees = $this->roster($selected->scheduleid);
+            }
+        }
+
+        return view('shared.staff-records', compact('role', 'bookings', 'action', 'id', 'selected', 'attendees') + [
+            $role => $actor,
+            ($bookings ? 'appointments' : 'schedules') => $records,
+            'facultyList' => $actor instanceof Admin ? DB::table('faculty')->orderBy('facname')->get(['facid', 'facname']) : [],
+        ]);
+    }
+
+    private function roster(int $scheduleId)
     {
         return DB::table('appointment')
             ->join('student', 'student.sid', '=', 'appointment.pid')
             ->where('appointment.scheduleid', $scheduleId)
-            ->whereNotIn('appointment.status', \App\Services\Appointments::RELEASED)
+            ->whereNotIn('appointment.status', Appointments::RELEASED)
             ->get(['student.sid', 'student.sname', 'student.stel', 'appointment.apponum']);
     }
 

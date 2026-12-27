@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Consolidated the Faculty and Dean session lists and confirmation dialogs. Reduced database queries for the Dean dashboard, consultation history and monthly and semester reports. The report filters, private assignments and CSV format are unchanged.
+- Removed retired navigation, wallpaper, styles and artwork. Shared the font and theme setup across Blade layouts and reduced the notification bundle with Zod Mini. Kept the Blade fallback and the public Mix entry points.
+- Removed the unused Sail development dependency and its YAML dependency, deduplicated the Mix lock and added regression checks for roster access and report month boundaries. See the [cleanup report](CLEANUP_REPORT.md) for the remaining advisories and rollback.
+
 - Refined the public pages, sign-in, registration and all three workspaces with consistent spacing, clearer actions, keyboard focus styles and field errors. Below 1024px, the navigation opens as a drawer. Messages now open beside notifications in the header so the launcher leaves page actions accessible.
 - Reorganized dashboards, filters, booking forms, directories and settings for smaller screens. Reports now group appointments and concerns separately. Existing filters, exports and public URLs remain available.
 

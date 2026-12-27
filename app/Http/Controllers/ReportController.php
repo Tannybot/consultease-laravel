@@ -3,7 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Services\Activity;
+use App\Services\Appointments;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -35,27 +37,23 @@ class ReportController extends Controller
         $summary = [
             'Appointments' => $status->sum(),
             'Pending' => $status->get('pending',0),
-            'Confirmed' => $status->only(['confirmed','booked','active'])->sum(),
+            'Confirmed' => $status->only(Appointments::CONFIRMED)->sum(),
             'Rescheduling' => $status->get('reschedule_requested',0),
-            'Completed' => $status->only(['completed','done'])->sum(),
+            'Completed' => $status->only(Appointments::COMPLETED)->sum(),
             'No-show' => $status->get('no_show',0),
             'Declined' => $status->get('declined',0),
-            'Cancelled' => $status->only(['cancelled','canceled'])->sum(),
+            'Cancelled' => $status->only(Appointments::CANCELLED)->sum(),
             'Expired' => $status->get('expired',0),
         ];
         $trends = [];
         $responses = collect();
         if (config('college.support')) {
-            $summary['Concerns received'] = (clone $cases)->count();
-            $summary['Resolved or closed'] = (clone $cases)->whereIn('c.status', ['resolved','closed'])->count();
+            $trends = $this->intakeMonths(clone $cases, $from, $until);
+            $summary['Concerns received'] = array_sum(array_column($trends, 'total'));
+            $summary['Resolved or closed'] = array_sum(array_column($trends, 'resolved'));
             if (!$personal) {
-                $summary['Escalated'] = (clone $cases)->whereNotNull('c.dean_ref')->where('confidential', false)->count();
-                $summary['Confidential'] = (clone $cases)->where('confidential', true)->count();
-            }
-            for ($month = $from; $month < $until; $month = $month->addMonth()) {
-                $row = (clone $cases)->where('c.created_at','>=',$month)->where('c.created_at','<',$month->addMonth())
-                    ->selectRaw("count(*) as total, count(case when c.status in ('resolved','closed') then 1 end) as resolved")->first();
-                $trends[$month->format('M Y')] = $row;
+                $summary['Escalated'] = array_sum(array_column($trends, 'escalated'));
+                $summary['Confidential'] = array_sum(array_column($trends, 'confidential'));
             }
             $answered = DB::table('concern_updates')->where('actor', 'faculty')->distinct()->select('concern_id');
             $responses = (clone $cases)->where('c.confidential', false)
@@ -85,5 +83,34 @@ class ReportController extends Controller
             }, 'consultations-'.$from->format('Y-m').'.csv', ['Content-Type'=>'text/csv']);
         }
         return view('shared.reports', compact('role','from','until','summary','trends','ratings','responses') + [$role => $actor]);
+    }
+
+    /** Group the already scoped period by Manila month and keep empty months in the export. */
+    private function intakeMonths(Builder $cases, CarbonImmutable $from, CarbonImmutable $until): array
+    {
+        $labels = $boundaries = $conditions = [];
+        for ($month = $from; $month < $until; $month = $month->addMonth()) {
+            $conditions[] = 'when c.created_at < ? then '.count($labels);
+            $boundaries[] = $month->addMonth();
+            $labels[] = $month->format('M Y');
+        }
+
+        $cases->select('c.status', 'c.confidential', 'c.dean_ref')
+            ->selectRaw('case '.implode(' ', $conditions).' end as intake_month', $boundaries);
+        $rows = DB::query()->fromSub($cases, 'intake')
+            ->selectRaw('intake_month, count(*) as total')
+            ->selectRaw("count(case when status in ('resolved', 'closed') then 1 end) as resolved")
+            ->selectRaw('count(case when dean_ref is not null and not confidential then 1 end) as escalated')
+            ->selectRaw('count(case when confidential then 1 end) as confidential')
+            ->groupBy('intake_month')->get()->keyBy('intake_month');
+
+        $trends = [];
+        foreach ($labels as $index => $label) {
+            $trends[$label] = $rows->get($index) ?? (object) [
+                'total' => 0, 'resolved' => 0, 'escalated' => 0, 'confidential' => 0,
+            ];
+        }
+
+        return $trends;
     }
 }

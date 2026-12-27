@@ -16,7 +16,7 @@
         @endforeach
     </div>
     <div class="settings-security">
-        @php $enabled = $webuser && $webuser->google_2fa_enabled; @endphp
+        @php $enabled = $account->google_2fa_enabled; @endphp
         @if(!$enabled && !\App\Services\IntegrationSettings::googleConfigured())
         <div class="ce-setting">
             <span class="ce-tile"><x-icon name="shield" /></span>

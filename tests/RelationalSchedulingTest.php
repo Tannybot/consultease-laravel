@@ -88,12 +88,18 @@ class RelationalSchedulingTest extends TestCase
             ])->assertSessionHas('success');
             $case = DB::table('concerns')->sole()->id;
             RoleSession::start(RoleSession::find('faculty@example.test', 'f'), 'f');
+            $this->get('/faculty/schedule')->assertOk()->assertSeeText('No sessions found');
             $this->get('/faculty/messages?with='.$creator->sid)->assertOk()->assertSee('Test message');
             $this->get('/faculty/concerns?id='.$case)->assertNotFound();
             $this->get('/faculty/consultations')->assertOk();
             RoleSession::start(RoleSession::find('dean@example.test', 'a'), 'a');
+            $this->get('/admin/dashboard')->assertOk()->assertSeeText('Confidential (1)');
+            $this->get('/admin/appointment')->assertOk()->assertSeeText('No appointments found');
             $this->get('/admin/concerns?id='.$case)->assertOk()->assertSee('Restricted fixture');
             $this->get('/admin/reports')->assertOk()->assertDontSee('Restricted fixture');
+            $this->get('/admin/reports?period=semester')->assertOk()
+                ->assertViewHas('summary', fn ($summary) => $summary['Confidential'] === 1)
+                ->assertViewHas('trends', fn ($rows) => array_column($rows, 'total') === [1, 0, 0, 0, 0, 0]);
             $this->get('/admin/accounts')->assertOk();
             $this->post('/admin/announcements', [
                 'action'=>'publish', 'title'=>'Fixture', 'body'=>'Notice', 'audience'=>'all',

@@ -14,7 +14,7 @@ class Scheduling
     public function create(Model $creator, array $data, ?int &$created = null): bool
     {
         return DB::transaction(function () use ($creator, $data, &$created) {
-            $faculty = DB::table('faculty')->where('facid', $data['docid'])->lockForUpdate()->first();
+            $faculty = DB::table('faculty')->where('facid', $data['docid'])->lockForUpdate()->first(['facid']);
             if (!$faculty) {
                 return false;
             }
@@ -41,8 +41,8 @@ class Scheduling
         $faculty = DB::table('schedule')->where('scheduleid', $id)->value('facid');
 
         return DB::transaction(function () use ($student, $faculty, $id, $details) {
-            abort_unless(DB::table('student')->where('sid', $student->sid)->lockForUpdate()->first(), 404);
-            if (!DB::table('faculty')->where('facid', $faculty)->lockForUpdate()->first()) {
+            abort_unless(DB::table('student')->where('sid', $student->sid)->lockForUpdate()->first(['sid']), 404);
+            if (!DB::table('faculty')->where('facid', $faculty)->lockForUpdate()->first(['facid'])) {
                 return 'This session is no longer available.';
             }
             $slot = DB::table('schedule')->where('scheduleid', $id)->where('facid', $faculty)->lockForUpdate()->first();
@@ -87,11 +87,11 @@ class Scheduling
                 abort_unless($actor instanceof Admin, 403);
             }
 
-            $bookings = DB::table('appointment')->where('scheduleid', $id)->lockForUpdate()->get();
+            $bookings = DB::table('appointment')->where('scheduleid', $id)->lockForUpdate()
+                ->get(['appoid', 'scheduleid', 'status', 'pid']);
             abort_if(DB::table('feedback')->whereIn('appoid', $bookings->pluck('appoid'))->exists(), 409);
-            $protected = ['pending', 'confirmed', 'reschedule_requested', 'completed', 'no_show'];
             foreach ($bookings as $booking) {
-                abort_if(in_array($booking->status, $protected), 409,
+                abort_if(in_array($booking->status, Appointments::PREVENT_SESSION_DELETE, true), 409,
                     'This session has consultation records. Manage individual appointments instead.');
                 if (in_array($booking->status, Appointments::OPEN)) {
                     $booking->facid = $schedule->facid;

@@ -41,13 +41,7 @@
             @continue
         @endif
         <article class="ce-person">
-            <span class="ce-avatar">
-                @if($person->profile_pic)
-                    <img src="{{ asset('storage/'.$person->profile_pic) }}" alt="">
-                @else
-                    {{ mb_strtoupper(mb_substr($person->sname, 0, 1)) }}
-                @endif
-            </span>
+            @include('shared.avatar', ['picture' => $person->profile_pic, 'displayName' => $person->sname])
             <h2><a href="{{ $path }}?action=view&amp;id={{ $person->sid }}">{{ $person->sname }}</a></h2>
             <p>{{ $person->stel }}</p>
             <p>{{ $person->semail }}</p>

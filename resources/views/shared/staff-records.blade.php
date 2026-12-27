@@ -1,3 +1,6 @@
+@extends('layouts.workspace', ['page' => $bookings ? 'appointment' : 'schedule'])
+
+@section('content')
 @php
     $target = $role.($bookings ? '.appointment' : '.schedule');
     $records = $bookings ? $appointments : $schedules;
@@ -66,3 +69,8 @@
         </div>
     @endforelse
 </section>
+@endsection
+
+@section('dialogs')
+    @include('shared.staff-record-dialogs')
+@endsection

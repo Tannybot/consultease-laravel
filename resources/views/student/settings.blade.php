@@ -16,9 +16,9 @@
 @section('dialogs')
 @if($action=='drop')
     @include('shared.delete-account', ['role' => 'student', 'name' => $student->sname, 'accountId' => $student->sid])
-@elseif($action=='view' && $viewStudent)
-    @include('shared.student-profile', ['person' => $viewStudent, 'back' => 'student.settings'])
-@elseif($action=='edit' && $viewStudent && $error != '4')
+@elseif($action=='view')
+    @include('shared.student-profile', ['person' => $student, 'back' => 'student.settings'])
+@elseif($action=='edit' && $error != '4')
     <div id="popup1" class="overlay">
         <div class="popup">
             <a class="close" aria-label="Close" href="{{ url('/student/settings') }}"><x-icon name="close" /></a>
@@ -26,7 +26,7 @@
                 <div class="page-card__header">
                     <div>
                         <h2 class="page-card__title">Edit profile</h2>
-                        <p class="page-card__description">Student ID S-{{ $viewStudent->sid }}</p>
+                        <p class="page-card__description">Student ID S-{{ $student->sid }}</p>
                     </div>
                 </div>
 
@@ -38,13 +38,13 @@
 
                 <form action="{{ url('/student/settings/edit') }}" method="POST" class="auth-form" enctype="multipart/form-data">
                     @csrf
-                    <input type="hidden" value="{{ $viewStudent->sid }}" name="id00">
-                    <input type="hidden" name="oldemail" value="{{ $viewStudent->semail }}">
+                    <input type="hidden" value="{{ $student->sid }}" name="id00">
+                    <input type="hidden" name="oldemail" value="{{ $student->semail }}">
 
                     <div class="app-form-grid">
                         <div class="full auth-field">
                             <label for="email" class="form-label">Email</label>
-                            <input id="email" type="email" name="email" class="input-text" placeholder="Email address" value="{{ is_scalar(old('email')) ? old('email') : $viewStudent->semail }}" required>
+                            <input id="email" type="email" name="email" class="input-text" placeholder="Email address" value="{{ is_scalar(old('email')) ? old('email') : $student->semail }}" required>
                         </div>
                         <div class="full auth-field">
                             <label for="profile_pic" class="form-label">Profile picture</label>
@@ -52,15 +52,15 @@
                         </div>
                         <div class="full auth-field">
                             <label for="name" class="form-label">Name</label>
-                            <input id="name" type="text" name="name" class="input-text" placeholder="Student name" value="{{ is_scalar(old('name')) ? old('name') : $viewStudent->sname }}" required>
+                            <input id="name" type="text" name="name" class="input-text" placeholder="Student name" value="{{ is_scalar(old('name')) ? old('name') : $student->sname }}" required>
                         </div>
                         <div class="auth-field">
                             <label for="tele" class="form-label">Telephone</label>
-                            <input id="tele" type="tel" name="Tele" class="input-text" placeholder="Telephone number" value="{{ is_scalar(old('Tele')) ? old('Tele') : $viewStudent->stel }}" required>
+                            <input id="tele" type="tel" name="Tele" class="input-text" placeholder="Telephone number" value="{{ is_scalar(old('Tele')) ? old('Tele') : $student->stel }}" required>
                         </div>
                         <div class="auth-field">
                             <label for="address" class="form-label">Address</label>
-                            <input id="address" type="text" name="address" class="input-text" placeholder="Address" value="{{ is_scalar(old('address')) ? old('address') : $viewStudent->saddress }}" required>
+                            <input id="address" type="text" name="address" class="input-text" placeholder="Address" value="{{ is_scalar(old('address')) ? old('address') : $student->saddress }}" required>
                         </div>
                     </div>
 

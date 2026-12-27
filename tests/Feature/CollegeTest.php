@@ -2,12 +2,53 @@
 
 namespace Tests\Feature;
 
+use App\Services\Activity;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Tests\ConsultEaseTestCase;
 
 class CollegeTest extends ConsultEaseTestCase
 {
+    public function test_dean_totals_exclude_other_deans_and_preserve_empty_months_and_boundaries(): void
+    {
+        $this->asRole('a');
+        $dean = Activity::ref(\App\Models\Admin\Admin::firstOrFail());
+        foreach ([
+            ['2025-12-31 23:59:59', 'closed', null, false],
+            ['2026-01-01 00:00:00', 'referred', $dean, false],
+            ['2026-01-31 23:59:59', 'resolved', null, false],
+            ['2026-02-01 00:00:00', 'submitted', $dean, true],
+            ['2026-02-02 00:00:00', 'submitted', str_repeat('x', 64), true],
+            ['2026-06-30 23:59:59', 'closed', $dean, true],
+            ['2026-07-01 00:00:00', 'closed', $dean, true],
+        ] as [$created, $status, $owner, $private]) {
+            DB::table('concerns')->insert([
+                'sid' => 1, 'facid' => $private ? null : 1, 'category' => 'Other',
+                'created_at' => $created, 'status' => $status, 'dean_ref' => $owner, 'confidential' => $private,
+            ]);
+        }
+        $this->get('/admin/dashboard')->assertOk()->assertSeeText('Open concerns (2)')
+            ->assertSeeText('Escalated (1)')->assertSeeText('Confidential (1)');
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        $report = $this->get('/admin/reports?period=semester&month=2026-01')->assertOk();
+        DB::disableQueryLog();
+        $this->assertLessThanOrEqual(5, count(DB::getQueryLog()));
+        $summary = $report->viewData('summary');
+        $this->assertSame(4, $summary['Concerns received']);
+        $this->assertSame(2, $summary['Resolved or closed']);
+        $this->assertSame(1, $summary['Escalated']);
+        $this->assertSame(2, $summary['Confidential']);
+        $trends = $report->viewData('trends');
+        $this->assertSame([2, 1, 0, 0, 0, 1], array_column($trends, 'total'));
+        $this->assertSame([1, 0, 0, 0, 0, 1], array_column($trends, 'resolved'));
+        $this->asRole('f')->get('/faculty/reports?month=2026-01')->assertOk()
+            ->assertViewHas('summary', fn ($data) => $data['Concerns received'] === 1 && !isset($data['Confidential']));
+        config(['college.support' => false]);
+        $this->asRole('a')->get('/admin/dashboard')->assertOk()->assertDontSeeText('Open concerns');
+        $this->get('/admin/reports')->assertOk()->assertViewHas('trends', []);
+    }
+
     public function test_edit_and_removal_of_unused_catalog_records_are_audited(): void
     {
         $this->asRole('a');

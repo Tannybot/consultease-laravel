@@ -5,6 +5,9 @@
 /public/build
 /public/hot
 /public/storage
+# Keep legacy upload names out of new commits.
+/public/img/faculty_[0-9]*_[0-9]*.png
+/public/img/student_[0-9]*_[0-9]*.png
 /storage/*.key
 /vendor
 .env

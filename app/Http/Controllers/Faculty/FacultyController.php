@@ -3,8 +3,8 @@
 namespace App\Http\Controllers\Faculty;
 
 use App\Http\Controllers\Controller;
-use App\Services\Profiles;
 use App\Services\Appointments;
+use App\Services\Profiles;
 use App\Services\Scheduling;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -30,22 +30,29 @@ class FacultyController extends Controller
             ->orderBy('schedule.scheduletime')
             ->get();
 
-        $weekBookings = DB::table('appointment')
+        $weekStudents = DB::table('appointment')
             ->whereIntegerInRaw('scheduleid', $upcomingSessions->pluck('scheduleid'))
             ->whereIn('status', Appointments::OPEN)
-            ->selectRaw('count(*) as bookings, count(distinct pid) as students')
-            ->first();
+            ->distinct()->count('pid');
 
         $pendingCount = DB::table('appointment')->join('schedule', 'schedule.scheduleid', '=', 'appointment.scheduleid')
             ->where('facid', $faculty->facid)->whereIn('status', ['pending', 'reschedule_requested'])->count();
 
-        return view('faculty.dashboard', compact('faculty', 'today', 'upcomingSessions', 'weekBookings', 'pendingCount'));
+        return view('faculty.dashboard', compact(
+            'faculty', 'today', 'upcomingSessions', 'weekStudents', 'pendingCount'
+        ) + $this->dashboardActivity($faculty));
     }
 
     public function appointment(Request $request)
     {
         $this->validateList($request);
         $faculty = $this->authenticatedFaculty();
+
+        if ($request->query('action') === 'review') {
+            $id = $request->validate(['id' => 'required|integer|min:1'])['id'];
+            abort_unless($this->assignedAppointment($id)->exists(), 404);
+            return redirect()->route('faculty.consultations', ['id' => $id]);
+        }
 
         $today = date('Y-m-d');
 
@@ -59,11 +66,6 @@ class FacultyController extends Controller
             ->get(['scheduledate', 'scheduletime', 'title'])
             ->map(fn ($record) => (array) $record)->groupBy('scheduledate')->toArray();
 
-        if ($request->query('action') === 'review') {
-            $id = $request->validate(['id' => 'required|integer|min:1'])['id'];
-            abort_unless($this->assignedAppointment($id)->exists(), 404);
-            return redirect()->route('faculty.consultations', ['id' => $id]);
-        }
         $appointmentRecords = DB::table('schedule')
             ->join('appointment', 'schedule.scheduleid', '=', 'appointment.scheduleid')
             ->join('student', 'student.sid', '=', 'appointment.pid')
@@ -90,7 +92,7 @@ class FacultyController extends Controller
         }
 
         return view('faculty.appointment', compact(
-            'faculty', 'today', 'schedules', 'appointments', 'id', 'action', 'nameget', 'apponum'
+            'faculty', 'schedules', 'appointments', 'id', 'action', 'nameget', 'apponum'
         ));
     }
 
@@ -140,17 +142,10 @@ class FacultyController extends Controller
     {
         $this->validateList($request);
         $faculty = $this->authenticatedFaculty();
+        $query = $this->staffSchedules($faculty);
 
-        $today = date('Y-m-d');
-
-        $query = DB::table('schedule')
-            ->join('faculty', 'schedule.facid', '=', 'faculty.facid')
-            ->where('faculty.facid', $faculty->facid)
-            ->select('schedule.*', 'faculty.facname');
-
-        if ($request->isMethod('post') && $request->has('sheduledate') && !empty($request->input('sheduledate'))) {
-            $sheduledate = $request->input('sheduledate');
-            $query->where('schedule.scheduledate', $sheduledate);
+        if ($request->isMethod('post') && $request->filled('sheduledate')) {
+            $query->where('schedule.scheduledate', $request->input('sheduledate'));
         }
 
         if ($request->filled('search')) {
@@ -159,28 +154,7 @@ class FacultyController extends Controller
 
         $schedules = $query->orderBy('schedule.scheduledate')->orderBy('schedule.scheduletime')->get();
 
-        $action = $request->query('action', '');
-        $id = $request->query('id', '');
-        $nameget = '';
-        if ($action === 'drop') {
-            $record = $schedules->firstWhere('scheduleid', $id);
-            abort_unless($record, 404);
-            $nameget = $record->title;
-        }
-
-        $sessionDetails = null;
-        $sessionStudents = [];
-
-        if ($action === 'view') {
-            $request->validate(['id' => 'required|integer|min:1']);
-            $sessionDetails = $schedules->firstWhere('scheduleid', $id);
-            abort_unless($sessionDetails, 404);
-            $sessionStudents = $this->roster($sessionDetails->scheduleid);
-        }
-
-        return view('faculty.schedule', compact(
-            'faculty', 'today', 'schedules', 'action', 'id', 'nameget', 'sessionDetails', 'sessionStudents'
-        ));
+        return $this->staffRecords($request, $faculty, $schedules);
     }
 
     public function deleteSession(Request $request, Scheduling $scheduling)
@@ -197,10 +171,9 @@ class FacultyController extends Controller
     {
         $faculty = $this->authenticatedFaculty();
 
-        $today = date('Y-m-d');
         $message = 'Student records are managed by the administration. Faculty members can continue using appointments and schedules from the dashboard.';
 
-        return view('faculty.student', compact('faculty', 'today', 'message'));
+        return view('faculty.student', compact('faculty', 'message'));
     }
 
     public function settings(Request $request)
@@ -208,7 +181,6 @@ class FacultyController extends Controller
         $this->validateList($request);
         $faculty = $this->authenticatedFaculty();
 
-        $today = date('Y-m-d');
         $action = $request->query('action', $request->input('action', ''));
         $id = (string) $faculty->facid;
         $error_1 = $request->query('error', '0');
@@ -260,10 +232,8 @@ class FacultyController extends Controller
             ? optional($subjects->firstWhere('id', $faculty->subject))->sname
             : DB::table('subject')->where('id', $faculty->subject)->value('sname');
 
-        $webuser = $faculty;
-
         return view('faculty.settings', compact(
-            'faculty', 'today', 'action', 'id', 'error_1', 'availabilities', 'bookings', 'subjects', 'request', 'webuser'
+            'faculty', 'action', 'error_1', 'availabilities', 'bookings', 'subjects', 'request'
         ));
     }
 

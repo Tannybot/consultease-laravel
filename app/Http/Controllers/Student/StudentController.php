@@ -4,12 +4,12 @@ namespace App\Http\Controllers\Student;
 
 use App\Http\Controllers\Controller;
 use App\Models\Faculty\Faculty;
-use App\Services\Profiles;
 use App\Services\Appointments;
-use Illuminate\Validation\Rule;
+use App\Services\Profiles;
 use App\Services\Scheduling;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 
 class StudentController extends Controller
 {
@@ -34,7 +34,7 @@ class StudentController extends Controller
 
         return view('student.dashboard', compact(
             'student', 'today', 'facultyCount', 'scheduleCount', 'upcomingBookings'
-        ));
+        ) + $this->dashboardActivity($student));
     }
 
     public function faculty(Request $request)
@@ -60,7 +60,8 @@ class StudentController extends Controller
             ->join('faculty', 'schedule.facid', '=', 'faculty.facid')
             ->leftJoin('schedule_creators', 'schedule.scheduleid', '=', 'schedule_creators.scheduleid')
             ->select('schedule.*', 'faculty.facname', 'schedule_creators.sid as creator')
-            ->selectSub(Appointments::hours(), 'within_hours')
+            // The outer query already excludes blocked dates for every card.
+            ->selectSub(Appointments::hours(excludeBlocked: false), 'within_hours')
             ->whereNotIn('faculty.facemail', DB::table('webuser')->where('suspended', true)->select('email'))
             ->whereNotExists(function ($q) {
                 $q->from('blocked_dates as b')->whereColumn('b.facid', 'schedule.facid')
@@ -96,13 +97,15 @@ class StudentController extends Controller
             ? $schedules->keyBy('title')
             : DB::table('schedule')->where('scheduledate', '>=', $today)->distinct()->get(['title']);
 
+        $open = implode(',', array_fill(0, count(Appointments::OPEN), '?'));
+        $protected = implode(',', array_fill(0, count(Appointments::PREVENT_SESSION_DELETE), '?'));
         $bookings = DB::table('appointment')
             ->whereIntegerInRaw('scheduleid', $schedules->pluck('scheduleid'))
             ->whereNotIn('status', Appointments::RELEASED)
             ->select('scheduleid')
             ->selectRaw('count(*) as total, count(case when pid = ? then 1 end) as mine', [$student->sid])
-            ->selectRaw("max(case when pid = ? and status in ('confirmed','pending','active','booked','reschedule_requested') then appoid end) as booking_id", [$student->sid])
-            ->selectRaw("count(case when status in ('pending','confirmed','reschedule_requested','completed','no_show') then 1 end) as protected_count")
+            ->selectRaw("max(case when pid = ? and status in ($open) then appoid end) as booking_id", [$student->sid, ...Appointments::OPEN])
+            ->selectRaw("count(case when status in ($protected) then 1 end) as protected_count", Appointments::PREVENT_SESSION_DELETE)
             ->groupBy('scheduleid')->get()->keyBy('scheduleid');
 
         foreach ($schedules as $session) {
@@ -137,7 +140,7 @@ class StudentController extends Controller
         }
 
         return view('student.schedule', compact(
-            'student', 'today', 'schedules', 'searchQuery', 'allFaculties', 'allTitles', 'action', 'error', 'id', 'titleParam', 'docParam'
+            'student', 'schedules', 'searchQuery', 'allFaculties', 'allTitles', 'action', 'error', 'id', 'titleParam', 'docParam'
         ));
     }
 
@@ -226,7 +229,6 @@ class StudentController extends Controller
                     ->with('success', 'Request sent. Awaiting faculty confirmation.');
         }
 
-        $today = date('Y-m-d');
         $query = DB::table('schedule')
             ->join('appointment', 'schedule.scheduleid', '=', 'appointment.scheduleid')
             ->join('faculty', 'schedule.facid', '=', 'faculty.facid')
@@ -246,7 +248,7 @@ class StudentController extends Controller
             $docParam = $record->facname;
         }
 
-        return view('student.appointment', compact('student', 'today', 'appointments', 'action', 'id', 'titleParam', 'docParam'));
+        return view('student.appointment', compact('student', 'appointments', 'action', 'id', 'titleParam', 'docParam'));
     }
 
     public function settings(Request $request)
@@ -254,15 +256,10 @@ class StudentController extends Controller
         $this->validateList($request);
         $student = $this->authenticatedStudent();
 
-        $today = date('Y-m-d');
         $action = $request->query('action', '');
-        $id = (string) $student->sid;
         $error = $request->query('error', '0');
-        $viewStudent = null;
-        if ($action == 'view' || $action == 'edit') { $viewStudent = $student; }
-        $webuser = $student;
 
-        return view('student.settings', compact('student', 'today', 'action', 'id', 'error', 'viewStudent', 'webuser'));
+        return view('student.settings', compact('student', 'action', 'error'));
     }
 
     public function editStudent(Request $request, Profiles $profiles)

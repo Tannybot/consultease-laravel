@@ -1,13 +1,12 @@
-@php $target = $role.($bookings ? '.appointment' : '.schedule'); @endphp
 @if($action === 'drop')
     <div class="overlay">
         <div class="popup">
             <a class="close" aria-label="Close" href="{{ route($target) }}"><x-icon name="close" /></a>
             <h2>{{ $bookings ? 'Cancel booking?' : 'Delete session?' }}</h2>
             @if($bookings)
-                <p>This will cancel booking #{{ $apponum }} for {{ $nameget }} in {{ $session }}.</p>
+                <p>This will cancel booking #{{ $selected->apponum }} for {{ $selected->sname }} in {{ $selected->title }}.</p>
             @else
-                <p>This will remove “{{ $nameget }}” and its bookings for everyone.</p>
+                <p>This will remove “{{ $selected->title }}” and its bookings for everyone.</p>
             @endif
             <form class="ce-actions" method="POST" action="{{ route($target.'.delete') }}">
                 @csrf
@@ -17,16 +16,15 @@
             </form>
         </div>
     </div>
-@elseif(!$bookings && $action === 'view' && $sessionDetails)
+@elseif(!$bookings && $action === 'view' && $selected)
     <div class="overlay">
         <section class="popup">
             <a class="close" aria-label="Close" href="{{ route($target) }}"><x-icon name="close" /></a>
             <div class="ce-kicker">Session details</div>
-            <h2>{{ $sessionDetails->title }}</h2>
-            <p>{{ $sessionDetails->facname }} · {{ $sessionDetails->scheduledate }} at {{ substr($sessionDetails->scheduletime, 0, 5) }}</p>
-            @php $attendees = $role === 'admin' ? $appointments : $sessionStudents; @endphp
+            <h2>{{ $selected->title }}</h2>
+            <p>{{ $selected->facname }} · {{ $selected->scheduledate }} at {{ substr($selected->scheduletime, 0, 5) }}</p>
             <div class="ce-roster">
-                <h3>Registered students ({{ count($attendees) }} / {{ $sessionDetails->nop }})</h3>
+                <h3>Registered students ({{ count($attendees) }} / {{ $selected->nop }})</h3>
                 @forelse($attendees as $person)
                     <div class="ce-event">
                         <div class="ce-day">No.<strong>{{ $person->apponum }}</strong></div>

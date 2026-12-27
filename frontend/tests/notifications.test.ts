@@ -15,6 +15,12 @@ afterEach(() => vi.unstubAllGlobals());
 
 it("validates the actual wire types before acknowledging data", () => {
   expect(inbox.safeParse({ unread_count: 1, notifications: [notice] }).success).toBe(true);
+  for (const id of [0, -1, 1.5, Number.MAX_SAFE_INTEGER + 1, "3"]) {
+    expect(inbox.safeParse({ unread_count: 1, notifications: [{ ...notice, id }] }).success).toBe(
+      false,
+    );
+  }
+  expect(inbox.safeParse({ unread_count: -1, notifications: [] }).success).toBe(false);
   expect(
     inbox.safeParse({ unread_count: 1, notifications: [{ ...notice, is_read: "false" }] }).success,
   ).toBe(false);

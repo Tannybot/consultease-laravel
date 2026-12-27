@@ -14,7 +14,7 @@
             ['calendar', 'Sessions today', $upcomingSessions->where('scheduledate', $today)->count(), 'On my calendar', 'faculty.schedule'],
             ['clock', 'Sessions', $upcomingSessions->count(), 'Through next '.date('D'), 'faculty.schedule'],
             ['check', 'Pending requests', $pendingCount, 'All sessions', 'faculty.consultations'],
-            ['users', 'Students', $weekBookings->students, 'With a booking', 'faculty.appointment'],
+            ['users', 'Students', $weekStudents, 'With a booking', 'faculty.appointment'],
         ],
         'agenda' => $upcomingSessions,
         'heading' => 'Sessions this week',

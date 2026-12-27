@@ -6,7 +6,7 @@
         <label>Appointment status
             <select name="status">
                 <option value="">All appointments</option>
-                @foreach(['pending','confirmed','reschedule_requested','declined','cancelled','completed','no_show','expired'] as $value)
+                @foreach(\App\Services\Appointments::FILTERS as $value)
                     <option value="{{ $value }}" {{ request('status') === $value ? 'selected' : '' }}>{{ ucfirst(str_replace('_', ' ', $value)) }}</option>
                 @endforeach
             </select>
@@ -21,8 +21,7 @@
         $state = match ($item->status) {
             'active', 'booked' => 'confirmed', 'done' => 'completed', 'canceled' => 'cancelled', default => $item->status,
         };
-        $canMove = in_array($state, ['pending','confirmed']);
-        $choices = $slots->get($item->facid, collect())->where('scheduleid', '!=', $item->scheduleid);
+        $canMove = in_array($item->status, \App\Services\Appointments::MOVABLE, true);
     @endphp
     <article class="panel">
         <header class="split">
@@ -70,6 +69,7 @@
             </details>
         @endif
         @if($canMove)
+            @php($choices = $slots->get($item->facid, collect())->where('scheduleid', '!=', $item->scheduleid))
             <details><summary>Propose a new time</summary>
                 @if($choices->isEmpty())
                     <a class="ce-link" href="{{ route($role === 'faculty' ? 'faculty.availability' : 'student.schedule', $role === 'student' ? ['action'=>'add-session'] : []) }}">Create another session first</a>

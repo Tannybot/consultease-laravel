@@ -1,17 +1,18 @@
-import { z } from "zod";
+import { z } from "zod/mini";
 
 export const inbox = z.object({
-  unread_count: z.number().int().nonnegative(),
+  unread_count: z.int().check(z.nonnegative()),
   notifications: z.array(
     z.object({
-      id: z.number().int().positive(),
+      id: z.int().check(z.positive()),
       title: z.string(),
       message: z.string(),
       is_read: z.boolean(),
-      created_at: z.string().nullable(),
+      created_at: z.nullable(z.string()),
     }),
   ),
 });
+const receipt = z.object({ success: z.literal(true) });
 
 export type Notice = z.infer<typeof inbox>["notifications"][number];
 
@@ -54,7 +55,7 @@ export async function markRead(api: Endpoints, items: Notice[], signal: AbortSig
     body: JSON.stringify({ through_id }),
     signal,
   });
-  z.object({ success: z.literal(true) }).parse(result);
+  receipt.parse(result);
 }
 
 export function formatDate(value: string | null) {

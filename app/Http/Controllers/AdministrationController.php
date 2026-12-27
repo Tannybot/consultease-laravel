@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use App\Models\Auth\WebNotification;
 use App\Services\Activity;
 use App\Services\College;
-use App\Services\RoleSession;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;

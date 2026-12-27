@@ -41,17 +41,21 @@
     const finder = mast.querySelector('.guide-search');
     const query = finder.querySelector('input');
     const results = finder.querySelector('#guide-results');
-    const topics = [...document.querySelectorAll('.tour details, .questions details')];
+    const topics = [...document.querySelectorAll('.tour details, .questions details')].map(item => ({
+        href: '#' + item.id,
+        text: item.textContent.toLowerCase(),
+        label: item.closest('.guide')?.querySelector('.ce-kicker')?.textContent || 'FAQs',
+        title: item.querySelector('summary').textContent.trim(),
+    }));
     finder.hidden = false;
     function suggest() {
         const phrase = query.value.trim().toLowerCase();
-        const matches = topics.filter(item => item.textContent.toLowerCase().includes(phrase));
+        const matches = topics.filter(item => item.text.includes(phrase));
         results.replaceChildren();
         for (const item of matches.slice(0, 6)) {
             const link = document.createElement('a');
-            const label = item.closest('.guide')?.querySelector('.ce-kicker')?.textContent || 'FAQs';
-            link.textContent = item.querySelector('summary').textContent.trim() + ' · ' + label;
-            link.href = '#' + item.id;
+            link.textContent = item.title + ' · ' + item.label;
+            link.href = item.href;
             results.append(link);
         }
         if (!matches.length) results.textContent = 'No matching guides. Try “booking” or “hours”.';

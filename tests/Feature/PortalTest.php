@@ -113,7 +113,12 @@ class PortalTest extends ConsultEaseTestCase
         $this->asRole('s', 2)->get('/student/appointment'.$query)->assertNotFound();
         $this->asRole('f')->post('/faculty/schedule', $filter)->assertOk()->assertSee('Lab questions');
         $this->get("/faculty/schedule?action=drop&id=$schedule&name=Untrusted")->assertOk()->assertDontSee('Untrusted');
+        $this->get("/faculty/schedule?action=view&id=$schedule")->assertOk()->assertSeeText('Student 1');
+        $this->asRole('f', 2)->get("/faculty/schedule?action=view&id=$schedule")->assertNotFound();
+        $this->get("/faculty/schedule?action=drop&id=$schedule")->assertNotFound();
         $this->asRole('a')->get("/admin/schedule?action=view&id=$schedule")->assertOk()->assertSee('Student 1');
+        $this->get('/admin/schedule?action=view&id=9999')->assertOk()->assertDontSeeText('Registered students');
+        $this->get('/admin/schedule?action=drop&id=9999')->assertNotFound();
         $this->get('/admin/appointment'.$query)->assertOk()->assertSee('Student 1')->assertDontSee('Untrusted');
         foreach (['schedule', 'appointment'] as $path) {
             $this->post('/admin/'.$path, $filter)->assertOk()->assertSee('Lab questions');

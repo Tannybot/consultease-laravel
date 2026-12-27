@@ -8,13 +8,20 @@ use Illuminate\Validation\ValidationException;
 
 final class Appointments
 {
-    public const OPEN = ['pending', 'confirmed', 'reschedule_requested', 'active', 'booked'];
-    public const RELEASED = ['declined', 'cancelled', 'canceled', 'expired'];
+    public const CONFIRMED = ['confirmed', 'active', 'booked'];
+    public const COMPLETED = ['completed', 'done'];
+    public const CANCELLED = ['cancelled', 'canceled'];
+    public const MOVABLE = ['pending', ...self::CONFIRMED];
+    public const OPEN = [...self::MOVABLE, 'reschedule_requested'];
+    public const RELEASED = ['declined', ...self::CANCELLED, 'expired'];
+    // Legacy bookings can be removed with a session. New consultation records are retained.
+    public const PREVENT_SESSION_DELETE = ['pending', 'confirmed', 'reschedule_requested', 'completed', 'no_show'];
+    public const FILTERS = ['pending', 'confirmed', 'reschedule_requested', 'declined', 'cancelled', 'completed', 'no_show', 'expired'];
     public const CATEGORIES = ['Academic assistance', 'Grades and assessment', 'Attendance', 'Requirements',
         'Research and capstone', 'Enrollment', 'Internship/OJT', 'Personal academic support', 'Faculty-related concern', 'Other'];
 
     /** Correlate a list of schedules with current Manila hours without per-card lookups. */
-    public static function hours()
+    public static function hours(bool $excludeBlocked = true)
     {
         [$weekday, $time, $start, $end] = match (DB::connection()->getDriverName()) {
             'sqlite' => ["((cast(strftime('%w', schedule.scheduledate) as integer)+6)%7)+1",
@@ -25,8 +32,9 @@ final class Appointments
 
         return DB::table('faculty_availability as hours')->selectRaw('1')->whereColumn('hours.facid', 'schedule.facid')
             ->whereRaw("hours.day_of_week = $weekday and $time between $start and $end")
-            ->whereNotExists(fn ($q) => $q->from('blocked_dates as b')->whereColumn('b.facid', 'schedule.facid')
-                ->whereColumn('b.day', 'schedule.scheduledate'))->limit(1);
+            ->when($excludeBlocked, fn ($query) => $query->whereNotExists(fn ($q) => $q->from('blocked_dates as b')
+                ->whereColumn('b.facid', 'schedule.facid')->whereColumn('b.day', 'schedule.scheduledate')))
+            ->limit(1);
     }
 
     public static function available(int $faculty, string $date, string $time): bool
